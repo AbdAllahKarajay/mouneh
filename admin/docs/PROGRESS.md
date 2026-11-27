@@ -512,3 +512,63 @@
   - **النتيجة:** Checkpoint 1 مكتمل، مع بنود معلّقة خارجياً: تأكيد العقود، الحقول المالية (Contract 4)، فلتر الجدة، أيام/فترات التوصيل (س12).
 
 - **Next Step:** ADM-20 — Order Actions & Status Flow (Stage 2).
+
+---
+
+### Stage 2 — Order Actions & Filtered Views (ADM-20 → ADM-23)
+
+- **Date:** 2026-11-28
+- **Status:** Completed (كلها جاهزة للربط؛ التنفيذ الفعلي ينتظر Backend)
+
+#### Decisions (ضمن القيود، موثّقة)
+- **مكان Status Flow:** `src/features/orders/lib/status-flow.ts` بدل `shared/lib/status-flow.ts` المقترح في §8.6، لأن §5.1 يمنع وضع منطق الطلبات في `shared`. مصدر واحد تستخدمه كل الشاشات.
+- **الـ Backend أولاً:** إذا أعاد `available_actions` تُستخدم كما هي؛ وإلا يُستخدم المسار المتفق عليه كاحتياط. خطوة تالية واحدة فقط (لا Dropdown حالات). الأدمن لا ينقل `awaiting_payment → confirmed` أبداً، ولا رفض خارج `pending`.
+- **بعد أي إجراء:** يُعاد تحميل الطلب من الـ Backend (لا تغيير محلي، لا تحديث تفاؤلي). أُضيف `keepPreviousData` لـ `useApiQuery` لتبقى الصفحة ظاهرة أثناء إعادة التحميل.
+- **سبب الرفض إلزامي؛ سبب الإلغاء اختياري** حتى يحدد العقد خلاف ذلك. زر الإلغاء يظهر معطّلاً مع توضيح عند `can_cancel = false`.
+- **شركات الشحن في Ship:** تُقرأ من نفس Endpoint عقد delivery-shipping عبر `orders-lookups.api.ts` (مسار فقط، دون استيراد Feature أخرى).
+- **العروض المفلترة:** صفحة واحدة (`OrdersPage`) مع إعداد لكل عرض (`views/order-views.ts`: فلتر ثابت + ترتيب افتراضي + أعمدة) — نفس الـ API والجدول والحالات، بلا تكرار. صف القائمة أصبح `OrderListItem` (إضافات اختيارية للأعمدة الخاصة، PROVISIONAL).
+- **ملخص الجدة:** بلا بيانات العميل أو المستلم أو رسالة البطاقة أو الدفع أو أي سعر. الطباعة تطبع البطاقة فقط (CSS طباعة في `index.css`). النسخ: Clipboard API مع بديل للمتصفحات التي تمنعه.
+
+#### ADM-20 — Order Actions & Status Flow
+- `api/orders.endpoints.ts` + `api/orders.api.ts`: approve، reject، status، ship، cancel (PROPOSED).
+- `lib/status-flow.ts`: `ORDER_STATUS_FLOWS`، `nextStatus`، `approveTarget`، `getOrderActions`.
+- `hooks/useOrderActions.ts`، `components/OrderActionsBar.tsx` (قبول، رفض بسبب، نقل للحالة التالية، تسجيل الشحن، إلغاء + ملاحظة «بانتظار الدفع»)، `components/PaymentCountdown.tsx` (عدّ تنازلي كل 30 ثانية؛ عند الانتهاء يعرض «بانتظار تحديث الحالة من الخادم» ولا يلغي شيئاً).
+- `OrderDetailsPage`: شريط الإجراءات أعلى الصفحة، والعدّاد بجانب مهلة الدفع.
+
+#### ADM-21 — Grandma Order Summary
+- `lib/grandma-summary.ts` (`buildGrandmaSummary`): رقم الطلب، الجدة، النوع، موعد/فترة التسليم، بدء التحضير، بيانات المناسبة (التاريخ والوقت وعدد الأشخاص)، تغليف الهدية، ملاحظات التحضير، المنتجات والكميات.
+- `components/GrandmaSummaryCard.tsx`: عرض + نسخ + طباعة.
+
+#### ADM-22 — Filtered Orders Views
+- `views/order-views.ts` (all، scheduled، events، shipping، gifts)، `components/orders-columns.tsx` (كل الأعمدة مرة واحدة)، `components/OrdersViewsNav.tsx` (تنقل بين العروض؛ المناسبات تظهر فقط بصلاحية `events`).
+- `useOrdersQueryParams({ fixed, defaultSort })`: الفلتر الثابت لا يُكتب في الـ URL ولا يظهر في الفلاتر.
+- المسارات: `/admin/orders/scheduled` (ترتيب افتراضي بـ `prepare_start_date` تصاعدياً)، `/admin/orders/shipping`، `/admin/orders/gifts`، و`/admin/events` (قسم المناسبات في الـ Sidebar).
+
+#### ADM-23 — Shipping Tracking
+- `components/ShipOrderDialog.tsx`: شركة شحن (من الشركات المفعّلة) + رقم تتبع، كلاهما إلزامي → `shipped`. ثم `shipped → in_transit → delivered` عبر «نقل إلى…». الشركة ورقم التتبع يظهران في تفاصيل الشحن وفي عرض طلبات الشحن.
+
+#### Files
+- **Created:** `src/features/orders/{lib/status-flow.ts, lib/grandma-summary.ts, api/orders-lookups.api.ts, hooks/useOrderActions.ts, components/OrderActionsBar.tsx, components/PaymentCountdown.tsx, components/ShipOrderDialog.tsx, components/GrandmaSummaryCard.tsx, components/orders-columns.tsx, components/OrdersViewsNav.tsx, views/order-views.ts}`.
+- **Modified:** `src/features/orders/{api/orders.endpoints.ts, api/orders.api.ts, types/order-api.types.ts, labels.ts, hooks/useOrdersQueryParams.ts, hooks/useOrderDetails.ts, components/OrdersFilters.tsx, pages/OrdersPage.tsx, pages/OrderDetailsPage.tsx}`، `src/shared/hooks/useApiQuery.ts`، `src/index.css` (طباعة)، `src/app/router/routes/part-b-routes.tsx`، `docs/api-contracts/orders.md`.
+
+#### Validation
+- Type Check ✅، Build ✅، Lint: الخطأ الوحيد السابق في `chart-area-interactive.tsx` (غير معروض).
+
+#### Manual Testing (وضع المعاينة، بلا Backend)
+- **Status flow** (استيراد الوحدة في المتصفح): regular pending → قبول(→confirmed)/رفض/إلغاء؛ shipping pending → قبول(→awaiting_payment)؛ event awaiting_payment → إلغاء فقط (لا تأكيد يدوي للدفع)؛ shipping preparing → تسجيل الشحن؛ shipped → in_transit؛ in_transit → delivered؛ delivered → لا شيء؛ `can_cancel=false` → إلغاء معطّل؛ `available_actions` من الـ Backend تُحترم.
+- **ملخص الجدة:** لا يحتوي اسم العميل أو هواتفه أو العنوان (فحص نصي)، ويحتوي المنتجات والكميات والتواريخ والملاحظات.
+- **التفاصيل مع الإجراءات** (تركيب مؤقت بكائن اختبار داخل جلسة الاختبار، أُزيل بعدها): ملاحظة «بانتظار الدفع» + إلغاء معطّل مع التوضيح؛ العدّاد «متبقٍ 1 يوم و2 ساعة و4 دقيقة»؛ حوار الشحن يعرض خطأ تحميل الشركات و«حفظ» معطّل؛ الرفض بلا سبب → «يجب إدخال السبب.»، ومع سبب → «الخدمة غير متصلة بعد» ويبقى الحوار مفتوحاً؛ النسخ بنقرة حقيقية → «تم النسخ».
+- **العروض:** كل عرض بأعمدته الخاصة، والفلتر الثابت مخفي، والتنقل يحدد العرض الحالي، والمجدولة مرتبة بـ «بدء التحضير». Mobile 375 بلا Overflow (شريط العروض يتمرر داخله). لا أخطاء Console.
+- **لم يُختبر:** نافذة الطباعة الفعلية، وكل الإجراءات مع Backend حقيقي.
+
+#### Checkpoint 2 — المراجعة
+- ✅ Order Details مكتملة (أقسام + إجراءات + عدّاد + ملخص).
+- ✅ Actions جاهزة للربط.
+- ✅ Status Flow موحّد (`features/orders/lib/status-flow.ts`).
+- ✅ Filtered Views جاهزة (4 عروض على نفس الجدول).
+- ✅ Copy/Print Summary جاهز.
+- ✅ Shipping Tracking جاهز.
+- ✅ لا يوجد تكرار لبيانات Orders (API واحد، جدول واحد، أعمدة من مصدر واحد).
+- **معلّق خارجياً:** تأكيد Endpoints وشكل `available_actions` (س10، س11)، إلزامية سبب الإلغاء، الحقول المالية (Contract 4)، إضافات صف القائمة للعروض.
+
+- **Next Step:** Stage 3 — ADM-30 Dashboard Home.

@@ -9,7 +9,7 @@
  *          Orders feature (plan §9); they inherit the orders permission.
  *        - Static view paths are declared before `:orderId` for readability; React Router
  *          ranks static segments above dynamic ones anyway.
- * @uses sectionRoute, pendingRoute, getSidebarItem, ROUTES, OrdersPage, OrderDetailsPage, DeliveryShippingPage
+ * @uses sectionRoute, getSidebarItem, ROUTES, OrdersPage, OrderDetailsPage, DeliveryShippingPage
  * @used-by router.tsx
  */
 import { Navigate, type RouteObject } from "react-router-dom"
@@ -18,7 +18,7 @@ import { getSidebarItem } from "@/app/config/sidebar-config"
 import { appLabels } from "@/app/labels"
 import { ROUTES } from "@/app/router/paths"
 import type { RouteHandle } from "@/app/router/route-handle"
-import { pendingRoute, sectionRoute } from "@/app/router/route-helpers"
+import { sectionRoute } from "@/app/router/route-helpers"
 import { DeliveryShippingPage } from "@/features/delivery-shipping/pages/DeliveryShippingPage"
 import { OrderDetailsPage } from "@/features/orders/pages/OrderDetailsPage"
 import { OrdersPage } from "@/features/orders/pages/OrdersPage"
@@ -28,17 +28,32 @@ const titles = appLabels.routeTitles
 export const partBRoutes: RouteObject[] = [
   // Orders domain (concept §11.2, plan §8–§9)
   sectionRoute(getSidebarItem(ROUTES.orders), [
-    { index: true, element: <OrdersPage /> }, // ADM-10
-    pendingRoute(ROUTES.ordersScheduled, titles.ordersScheduled),
-    pendingRoute(ROUTES.ordersShipping, titles.ordersShipping),
-    pendingRoute(ROUTES.ordersGifts, titles.ordersGifts),
+    { index: true, element: <OrdersPage key="all" view="all" /> }, // ADM-10
+    // Filtered views (ADM-22): same page, fixed filters. `key` resets view state on switch.
+    {
+      path: ROUTES.ordersScheduled,
+      element: <OrdersPage key="scheduled" view="scheduled" />,
+      handle: { title: titles.ordersScheduled } satisfies RouteHandle,
+    },
+    {
+      path: ROUTES.ordersShipping,
+      element: <OrdersPage key="shipping" view="shipping" />,
+      handle: { title: titles.ordersShipping } satisfies RouteHandle,
+    },
+    {
+      path: ROUTES.ordersGifts,
+      element: <OrdersPage key="gifts" view="gifts" />,
+      handle: { title: titles.ordersGifts } satisfies RouteHandle,
+    },
     {
       path: ROUTES.orderDetails,
-      element: <OrderDetailsPage />, // ADM-11
+      element: <OrderDetailsPage />, // ADM-11 (+ ADM-20/21/23)
       handle: { title: titles.orderDetails } satisfies RouteHandle,
     },
   ]),
-  sectionRoute(getSidebarItem(ROUTES.events)),
+  sectionRoute(getSidebarItem(ROUTES.events), [
+    { index: true, element: <OrdersPage key="events" view="events" /> }, // ADM-22
+  ]),
 
   // Delivery & shipping (concept §11.9: one section, two tabs)
   sectionRoute(getSidebarItem(ROUTES.deliveryShipping), [

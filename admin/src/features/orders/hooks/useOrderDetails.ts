@@ -17,5 +17,6 @@ export function useOrderDetails(orderId: string | undefined) {
     (signal: AbortSignal) => ordersApi.details(orderId ?? "", signal),
     [orderId]
   )
-  return useApiQuery(orderId ? `order:${orderId}` : null, fetcher)
+  // keepPreviousData: after an action the order stays visible while it reloads.
+  return useApiQuery(orderId ? `order:${orderId}` : null, fetcher, { keepPreviousData: true })
 }

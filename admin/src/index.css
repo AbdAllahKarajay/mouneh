@@ -161,3 +161,20 @@
     @apply font-sans;
     }
 }
+/* Print only the marked area (e.g. the grandma order summary, ADM-21). */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  [data-print-area],
+  [data-print-area] * {
+    visibility: visible;
+  }
+  [data-print-area] {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    border: 0;
+    box-shadow: none;
+  }
+}

@@ -1,15 +1,18 @@
 /**
  * @page OrderDetailsPage
  * @feature orders
- * @purpose Full order details for admins (ADM-11): general, customer, items, grandma,
+ * @purpose Full order details for admins (ADM-11) with actions (ADM-20/23), payment countdown
+ *          and the grandma summary (ADM-21): general, customer, items, grandma,
  *          delivery or shipping, scheduled, event, gift, payment, reasons.
  * @data useOrderDetails(orderId) → ordersApi.details (PROPOSED contract).
  * @rules - Shows only the sections that apply to the order's type and flags.
  *        - Displays Backend values only: no price/fee/total calculation; financial fields are
  *          not shown until agreed (Contract 4).
  *        - Grandma operational info is admin-only (never shown to customers).
- *        - Actions (approve / reject / status / cancel) arrive in ADM-20; grandma summary in ADM-21.
- * @uses OrderSection, DescriptionList, DataTable, status badges, type indicators,
+ *        - Actions come from status-flow (Backend available_actions first); after a success the
+ *          order is reloaded from the Backend (no local status change).
+ * @uses OrderActionsBar, PaymentCountdown, GrandmaSummaryCard, OrderSection, DescriptionList,
+ *       DataTable, status badges, type indicators,
  *       LoadingState, ErrorState, EmptyState
  * @used-by part-b-routes.tsx (/admin/orders/:orderId)
  * @spec concept.md §4, §7, §8, §9, §11.2 · IMPLEMENTATION_PLAN §8.5
@@ -35,7 +38,10 @@ import { Link, useParams } from "react-router-dom"
 
 import { ROUTES } from "@/app/router/paths"
 import { Button } from "@/components/ui/button"
+import { GrandmaSummaryCard } from "@/features/orders/components/GrandmaSummaryCard"
+import { OrderActionsBar } from "@/features/orders/components/OrderActionsBar"
 import { OrderSection } from "@/features/orders/components/OrderSection"
+import { PaymentCountdown } from "@/features/orders/components/PaymentCountdown"
 import { OrderStatusBadge, PaymentStatusBadge } from "@/features/orders/components/OrderStatusBadges"
 import {
   GiftIndicator,
@@ -81,8 +87,13 @@ export function OrderDetailsPage() {
   const { orderId } = useParams<{ orderId: string }>()
   const { data: order, error, isLoading, isRetrying, refetch } = useOrderDetails(orderId)
 
+  // Previous data is kept during a reload, but only for the same order.
+  const current = order && order.id === orderId ? order : undefined
+
   let content
-  if (isLoading) {
+  if (current && !error) {
+    content = <OrderDetailsContent order={current} onChanged={refetch} />
+  } else if (isLoading) {
     content = <LoadingState className="min-h-64" />
   } else if (error?.kind === "not_found") {
     content = (
@@ -90,8 +101,6 @@ export function OrderDetailsPage() {
     )
   } else if (error) {
     content = <ErrorState description={error.message} onRetry={refetch} isRetrying={isRetrying} />
-  } else if (order) {
-    content = <OrderDetailsContent order={order} />
   }
 
   return (
@@ -103,7 +112,7 @@ export function OrderDetailsPage() {
 }
 
 /** Section layout for a loaded order (exported for reuse in the grandma summary / print, ADM-21). */
-export function OrderDetailsContent({ order }: { order: OrderDetails }) {
+export function OrderDetailsContent({ order, onChanged }: { order: OrderDetails; onChanged?: () => void }) {
   const itemColumns = useMemo(
     () =>
       itemCol.columns([
@@ -118,6 +127,13 @@ export function OrderDetailsContent({ order }: { order: OrderDetails }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      {/* Actions (ADM-20 / ADM-23) */}
+      {onChanged && (
+        <div className="lg:col-span-2">
+          <OrderActionsBar order={order} onChanged={onChanged} />
+        </div>
+      )}
+
       {/* General */}
       <OrderSection title={d.sections.general} icon={InfoIcon} className="lg:col-span-2">
         <DescriptionList
@@ -263,7 +279,14 @@ export function OrderDetailsContent({ order }: { order: OrderDetails }) {
             { label: fl.paymentStatus, value: <PaymentStatusBadge status={order.payment_status} /> },
             {
               label: fl.paymentDeadline,
-              value: formatDateTime(order.payment_deadline),
+              value: (
+                <span className="flex flex-col gap-1">
+                  {formatDateTime(order.payment_deadline)}
+                  {order.status === "awaiting_payment" && order.payment_deadline && (
+                    <PaymentCountdown deadline={order.payment_deadline} />
+                  )}
+                </span>
+              ),
               hidden: !order.payment_deadline,
             },
             {
@@ -297,6 +320,9 @@ export function OrderDetailsContent({ order }: { order: OrderDetails }) {
           />
         </OrderSection>
       )}
+
+      {/* Grandma preparation summary (ADM-21) */}
+      <GrandmaSummaryCard order={order} />
     </div>
   )
 }

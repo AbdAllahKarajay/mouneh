@@ -37,6 +37,11 @@
 > ⚠️ **الحقول المالية غير معرّفة عمداً:** سعر الوحدة، إجمالي البند، رسوم التوصيل/الشحن على
 > الطلب، الإجمالي. تُتفق مع الـ Backend وPart A (Contract 4 — تقارير مستحقات الجدّات) قبل إضافتها.
 
+## List rows for filtered views (ADM-22 — PROVISIONAL)
+
+`OrderListItem = Order & Partial<{ items, shipping, event, gift }>`: العروض المفلترة تحتاج أعمدة خاصة
+(نوع المناسبة، بلد الوجهة، المستلم، التغليف…). يُقترح أن يعيدها الـ List Endpoint عند توفرها؛ وإلا تظهر «—».
+
 ## Status flows (concept §10.2)
 
 | النوع | المسار |
@@ -61,8 +66,15 @@
 | Ship | `POST /admin/orders/:id/ship` | `{ shipping_company_id, tracking_number }` | `OrderDetails` |
 | Cancel | `POST /admin/orders/:id/cancel` | `{ reason? }` | `OrderDetails` |
 
+Code: `src/features/orders/api/orders.endpoints.ts` + `orders.api.ts` (ADM-20/23). شركات الشحن للـ Ship تُقرأ من
+`GET /admin/shipping-companies?active=true` (عقد delivery-shipping) عبر `orders-lookups.api.ts`.
+
 Approve: regular/scheduled → `confirmed`؛ shipping/event → `awaiting_payment` (يحددها الـ Backend).
 انتقال غير مسموح → `409`. كل Mutation تعيد الطلب المحدّث.
+
+**Frontend (ADM-20):** الإجراءات المعروضة من `available_actions` إن أعادها الـ Backend، وإلا من
+`src/features/orders/lib/status-flow.ts` (خطوة واحدة تالية فقط، لا قائمة حالات حرة). لا ينقل الأدمن
+`awaiting_payment → confirmed`. الإلغاء يظهر معطّلاً مع توضيح عندما `can_cancel = false`.
 
 ### Frontend URL (ADM-10)
 

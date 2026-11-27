@@ -1638,6 +1638,7 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 - **(ADM-05) Contracts:** كل العقود PROPOSED في `docs/api-contracts/`. Pagination مؤقتاً `page/limit` + `meta.total` (س9). الحقول المالية للطلب غير معرّفة حتى الاتفاق (Contract 4). مسارات الـ Endpoints في التوثيق فقط حتى تأكيدها.
 - **(2026-11-28) استثناء No Mock — Dev Preview:** جلسة دخول تجريبية في `npm run dev` فقط عبر `VITE_DEV_PREVIEW_ROLE` (+ `VITE_DEV_PREVIEW_PERMISSIONS`) في `.env.local`، مع شريط تحذير دائم، ومحذوفة من الـ Build. لا يشمل الاستثناء أي بيانات Domain.
 - **(ADM-10) Orders table:** حالة الجدول في الـ URL؛ `useApiQuery` بدل مكتبة بيانات؛ تواريخ `ar-u-nu-latn`؛ `date_from/date_to` على تاريخ إنشاء الطلب (مقترح)؛ حقلا عرض PROVISIONAL `customer_name`/`grandma_name`.
+- **(Stage 2) Status Flow:** في `src/features/orders/lib/status-flow.ts` (لا `shared/`، احتراماً لـ §5.1). `available_actions` من الـ Backend أولاً. سبب الرفض إلزامي والإلغاء اختياري حتى يحدد العقد. العروض المفلترة = إعداد فوق `OrdersPage`.
 - **(ADM-02) مسارات Part A:** مقترحة (`/admin/products`…) وتحتاج موافقة A؛ المسار بلا صفحة يعرض «قيد الإنشاء».
 
 ## اقتراحات أولية تحتاج الموافقة
@@ -1883,6 +1884,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 
 ### ADM-20 — Order Actions & Status Flow
 
+- [x] **Status:** Completed — 2026-11-28 — تفاصيل في `docs/PROGRESS.md` (Stage 2). إجراءات من `available_actions` أو `features/orders/lib/status-flow.ts`، عدّاد مهلة الدفع، إعادة تحميل بعد كل إجراء.
+
 المطلوب:
 - Approve.
 - Reject.
@@ -1900,6 +1903,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 
 ### ADM-21 — Grandma Order Summary
 
+- [x] **Status:** Completed — 2026-11-28 — ملخص بلا بيانات حساسة، نسخ وطباعة.
+
 المطلوب:
 - Generate Summary from Order Data.
 - Copy Summary.
@@ -1907,6 +1912,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 - Hide unnecessary sensitive data.
 
 ### ADM-22 — Filtered Orders Views
+
+- [x] **Status:** Completed — 2026-11-28 — المجدولة والمناسبات والشحن والهدايا كعروض على نفس الجدول والـ API.
 
 أنشئ:
 
@@ -1921,6 +1928,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 
 ### ADM-23 — Shipping Tracking
 
+- [x] **Status:** Completed — 2026-11-28 — تسجيل الشحن (شركة + رقم تتبع إلزاميان) ثم في الطريق ثم تم التسليم.
+
 المطلوب:
 - Shipping Company.
 - Tracking Number.
@@ -1931,6 +1940,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 الحقول مطلوبة وفق Backend Contract.
 
 ### Checkpoint 2
+
+- [x] **Status (2026-11-28):** مكتمل. معلّق خارجياً: Endpoints وشكل `available_actions` (س10، س11)، إلزامية سبب الإلغاء، Contract 4.
 
 - Order Details مكتملة.
 - Actions جاهزة للربط.
@@ -2311,6 +2322,9 @@ refactor(shared): extract reusable data table
 - 2026-11-28 — ADM-12 — Delivery & Shipping Foundation — Completed
   - Two route-driven tabs; zones / countries / companies management via one ManagedListSection; edits gated by delivery_settings.
   - Checkpoint 1 complete (external items pending). Note: ADM-13 / ADM-14 do not exist; next task is ADM-20.
+- 2026-11-28 — Stage 2 (ADM-20, ADM-21, ADM-22, ADM-23) — Completed
+  - Order actions + status flow + payment countdown; grandma summary copy/print; 4 filtered views on one table; ship dialog.
+  - Type Check and Build passed; logic and UI tested in preview + temporary harness; Checkpoint 2 complete.
 
 ---
 

@@ -1,50 +1,42 @@
 /**
  * @page OrdersPage
  * @feature orders
- * @purpose Unified orders table: every order type in one list, with combinable filters,
- *          search, server-side sorting and pagination (ADM-10).
- * @data useOrdersQueryParams (URL state) → useOrders → ordersApi.list (PROPOSED contract).
- * @rules - No mock data: shows real loading / error / empty states.
+ * @purpose Unified orders table (ADM-10) and its filtered views (ADM-22: scheduled, events,
+ *          shipping, gifts) — one page, one API, one table; a view only adds fixed filters,
+ *          a default sort and its own columns.
+ * @props view: which view the route opened (default "all").
+ * @data useOrdersQueryParams (URL state + view fixed filters) → useOrders → ordersApi.list.
+ * @rules - No mock data: real loading / error / empty states.
  *        - No business logic: statuses are displayed, never computed; no local filtering/paging.
  *        - Contract 5: `/admin/orders?customer=ID` opens the table filtered by customer.
  *        - Totals column is omitted until the financial fields are agreed (Contract 4).
- * @uses DataTable, OrdersFilters, OrderStatusBadge, PaymentStatusBadge, OrderTypeBadge,
- *       ScheduledIndicator, GiftIndicator, DataTableRowActions
- * @used-by part-b-routes.tsx (/admin/orders)
- * @spec concept.md §11.2 · IMPLEMENTATION_PLAN §8.4
+ * @uses DataTable, OrdersFilters, OrdersViewsNav, buildOrderColumns, ORDER_VIEWS
+ * @used-by part-b-routes.tsx (/admin/orders, /admin/orders/scheduled|shipping|gifts, /admin/events)
+ * @spec concept.md §11.2, §11.3, §11.8 · IMPLEMENTATION_PLAN §8.4, §9
  */
 import type { SortingState, Updater } from "@tanstack/react-table"
-import { EyeIcon, SearchXIcon, ShoppingBagIcon } from "lucide-react"
+import { SearchXIcon, ShoppingBagIcon } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { useNavigate } from "react-router-dom"
 
-import { orderDetailsPath } from "@/app/router/paths"
-import { OrderStatusBadge, PaymentStatusBadge } from "@/features/orders/components/OrderStatusBadges"
-import {
-  GiftIndicator,
-  OrderTypeBadge,
-  ScheduledIndicator,
-} from "@/features/orders/components/OrderTypeIndicators"
+import { buildOrderColumns } from "@/features/orders/components/orders-columns"
 import { OrdersFilters } from "@/features/orders/components/OrdersFilters"
+import { OrdersViewsNav } from "@/features/orders/components/OrdersViewsNav"
 import { ordersLabels } from "@/features/orders/labels"
 import { useOrders } from "@/features/orders/hooks/useOrders"
 import { ORDERS_PAGE_SIZES, useOrdersQueryParams } from "@/features/orders/hooks/useOrdersQueryParams"
-import type { OrdersSortField } from "@/features/orders/types/order-api.types"
-import type { Order } from "@/features/orders/types/order.types"
+import type { OrdersQuery, OrdersSortField } from "@/features/orders/types/order-api.types"
+import { ORDER_VIEWS, type OrdersViewId } from "@/features/orders/views/order-views"
 import { DataTable } from "@/shared/components/data-table/DataTable"
-import { DataTableColumnHeader } from "@/shared/components/data-table/DataTableColumnHeader"
-import { DataTableRowActions } from "@/shared/components/data-table/DataTableRowActions"
-import { createDataTableColumnHelper } from "@/shared/components/data-table/data-table-features"
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue"
-import { formatDate, formatDateTime } from "@/shared/lib/format/date"
 
 const t = ordersLabels.table
-const col = createDataTableColumnHelper<Order>()
 
-export function OrdersPage() {
+export function OrdersPage({ view: viewId = "all" }: { view?: OrdersViewId }) {
+  const view = ORDER_VIEWS[viewId]
   const navigate = useNavigate()
   const { query, updateFilters, setSearch, setSorting, setPage, setLimit, resetFilters, hasFilters } =
-    useOrdersQueryParams()
+    useOrdersQueryParams({ fixed: view.fixed, defaultSort: view.defaultSort })
   const { data, error, isLoading, isRetrying, refetch } = useOrders(query)
 
   // Search: local text, debounced into the URL (no-op when unchanged).
@@ -54,76 +46,8 @@ export function OrdersPage() {
     setSearch(debouncedSearch)
   }, [debouncedSearch, setSearch])
 
-  const columns = useMemo(
-    () =>
-      col.columns([
-        col.accessor("order_number", {
-          header: t.orderNumber,
-          enableSorting: false,
-          cell: ({ row }) => (
-            <Link
-              to={orderDetailsPath(row.original.id)}
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              {row.original.order_number}
-            </Link>
-          ),
-        }),
-        col.accessor("customer_name", { header: t.customer, enableSorting: false }),
-        col.accessor("grandma_name", { header: t.grandma, enableSorting: false }),
-        col.accessor("order_type", {
-          header: t.type,
-          enableSorting: false,
-          cell: ({ getValue }) => <OrderTypeBadge orderType={getValue()} />,
-        }),
-        col.accessor("is_scheduled", {
-          header: t.scheduled,
-          enableSorting: false,
-          cell: ({ getValue }) => <ScheduledIndicator value={getValue()} />,
-        }),
-        col.accessor("is_gift", {
-          header: t.gift,
-          enableSorting: false,
-          cell: ({ getValue }) => <GiftIndicator value={getValue()} />,
-        }),
-        col.accessor("created_at", {
-          id: "created_at",
-          header: ({ column }) => <DataTableColumnHeader column={column} title={t.createdAt} />,
-          cell: ({ getValue }) => <span className="whitespace-nowrap">{formatDateTime(getValue())}</span>,
-        }),
-        col.accessor("delivery_date", {
-          id: "delivery_date",
-          header: ({ column }) => <DataTableColumnHeader column={column} title={t.deliveryDate} />,
-          cell: ({ getValue }) => <span className="whitespace-nowrap">{formatDate(getValue())}</span>,
-        }),
-        col.accessor("payment_status", {
-          header: t.paymentStatus,
-          enableSorting: false,
-          cell: ({ getValue }) => <PaymentStatusBadge status={getValue()} />,
-        }),
-        col.accessor("status", {
-          header: t.status,
-          enableSorting: false,
-          cell: ({ getValue }) => <OrderStatusBadge status={getValue()} />,
-        }),
-        col.display({
-          id: "actions",
-          header: () => <span className="sr-only">{t.viewDetails}</span>,
-          cell: ({ row }) => (
-            <DataTableRowActions
-              actions={[
-                {
-                  label: t.viewDetails,
-                  icon: EyeIcon,
-                  onSelect: () => navigate(orderDetailsPath(row.original.id)),
-                },
-              ]}
-            />
-          ),
-        }),
-      ]),
-    [navigate]
-  )
+  const columns = useMemo(() => buildOrderColumns(view.columns, navigate), [view.columns, navigate])
+  const hiddenFilters = useMemo(() => Object.keys(view.fixed) as (keyof OrdersQuery)[], [view.fixed])
 
   const sorting = useMemo<SortingState>(
     () => (query.sort_by ? [{ id: query.sort_by, desc: query.sort_dir !== "asc" }] : []),
@@ -143,6 +67,7 @@ export function OrdersPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+      <OrdersViewsNav current={viewId} />
       <DataTable
         columns={columns}
         data={data?.items ?? []}
@@ -152,7 +77,7 @@ export function OrdersPage() {
         onRetry={refetch}
         isRetrying={isRetrying}
         emptyIcon={hasFilters ? SearchXIcon : ShoppingBagIcon}
-        emptyTitle={hasFilters ? t.emptyFilteredTitle : t.emptyTitle}
+        emptyTitle={hasFilters ? t.emptyFilteredTitle : (view.emptyTitle ?? t.emptyTitle)}
         emptyDescription={hasFilters ? t.emptyFilteredDescription : undefined}
         search={{
           value: searchText,
@@ -165,6 +90,7 @@ export function OrdersPage() {
             onChange={updateFilters}
             onReset={handleReset}
             hasFilters={hasFilters}
+            hidden={hiddenFilters}
           />
         }
         sorting={sorting}

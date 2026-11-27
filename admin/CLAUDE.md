@@ -36,7 +36,8 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - الصلاحيات: مفاتيح **مؤقتة** في `src/app/config/permissions-config.ts` (غيّرها هناك فقط عند وصول المفاتيح الرسمية). المنطق في `src/shared/lib/permissions/access.ts`، والـ Hook `usePermission` (`can`, `canAccess`, `useAccess`). Super Admin وصول كامل.
 - Guards في `src/app/router/guards/` موصولة: `RequireAuth` يحيط بالـ Layout، وكل قسم من `sidebar-config` له `RequirePermission` (403 في مكانها). الـ Sidebar يُصفّى بالصلاحيات دائماً.
 - **Auth:** `AuthProvider` في `src/app/providers/` (يركّبه `AppRoot`)، `useAuth()` في `src/shared/hooks/` (Contract 3)، الـ Service في `src/features/auth/api/`. Contract **PROPOSED** في `docs/api-contracts/auth.md` (Cookie httpOnly، بلا Token في الواجهة).
-- **قراءة البيانات:** Feature hook يستخدم `useApiQuery(key, fetcher)` من `src/shared/hooks/` (لا TanStack Query). التواريخ عبر `src/shared/lib/format/date.ts`. مثال كامل: `src/features/orders/` (ADM-10/11): حالة الجدول في الـ URL (`useOrdersQueryParams`)، الحالات → `OrderStatusBadges`، الأبعاد → `OrderTypeIndicators`.
+- **الطلبات (Stage 2):** الإجراءات من `src/features/orders/lib/status-flow.ts` (`getOrderActions`؛ `available_actions` من الـ Backend أولاً) عبر `OrderActionsBar` + `useOrderActions` (إعادة تحميل بعد كل نجاح). العروض المفلترة = إعداد في `views/order-views.ts` فوق `OrdersPage` والأعمدة من `components/orders-columns.tsx` — أضف عرضاً بالإعداد لا بصفحة جديدة. ملخص الجدة `lib/grandma-summary.ts` (بلا بيانات العميل/الأسعار).
+- **قراءة البيانات:** Feature hook يستخدم `useApiQuery(key, fetcher, { keepPreviousData? })` من `src/shared/hooks/` (لا TanStack Query). التواريخ عبر `src/shared/lib/format/date.ts`. مثال كامل: `src/features/orders/` (ADM-10/11): حالة الجدول في الـ URL (`useOrdersQueryParams`)، الحالات → `OrderStatusBadges`، الأبعاد → `OrderTypeIndicators`.
 - **قوائم الإعدادات البسيطة:** `src/features/delivery-shipping/components/ManagedListSection.tsx` + Adapter (`api/managed-entities.ts`) لكل كيان (اسم/رسوم/تفعيل). صلاحيات الإجراءات عبر `usePermission().can(PERMISSIONS.x)` داخل الصفحة.
 - **API:** كل الطلبات عبر `apiRequest<T>()` في `src/shared/lib/api/api-client.ts`، والأخطاء `ApiError` (`api-error.ts`). Base URL من `VITE_API_BASE_URL` (`.env.example`)؛ بدونه: `not_configured` — **اللوحة مغلقة خلف الدخول حتى يتوفر Backend**.
 - المسار بلا صفحة داخل `/admin` يعرض `UnderConstructionPage`.
@@ -77,8 +78,8 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - عند نقص معلومة: لا تخترعها، اسأل Farah.
 
 ## الحالة
-- **آخر مهمة مكتملة:** ADM-12 — Delivery & Shipping Foundation (2026-11-28). Checkpoint 1 مكتمل (بنود خارجية معلّقة).
-- **المهمة التالية:** ADM-20 — Order Actions & Status Flow (لا توجد ADM-13/14 في الخطة).
+- **آخر مهمة مكتملة:** Stage 2 كاملة (ADM-20/21/22/23) — 2026-11-28. Checkpoints 1 و2 مكتملة (بنود خارجية معلّقة).
+- **المهمة التالية:** Stage 3 — ADM-30 Dashboard Home.
 - **ينتظر خارج الكود:** تأكيد العقود مع الـ Backend (س5–س13)، وإبلاغ Part A بعقد Order (Contract 4) بما فيه `customer_name`/`grandma_name`، وEndpoint قائمة الجدّات لفلتر الجدة.
 - **معلّق:** خطأ Lint واحد في `chart-area-interactive.tsx` (غير معروض، ADM-30)؛ هوية Dark mode؛ Pagination Contract (س9). قاعدة `only-export-components` موقوفة لـ `components/ui` فقط.
 - **تشغيل للمعاينة:** `D:\mouneh\.claude\launch.json` (اسم `admin-dev`).

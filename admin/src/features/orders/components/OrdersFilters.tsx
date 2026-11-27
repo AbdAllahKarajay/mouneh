@@ -3,7 +3,8 @@
  * @feature orders
  * @purpose Filter controls for the unified orders table (type, status, payment, scheduled,
  *          gift, date range, customer chip, reset). All filters combine.
- * @props query (current OrdersQuery), onChange(update), onReset, hasFilters.
+ * @props query (current OrdersQuery), onChange(update), onReset, hasFilters,
+ *        hidden (filters fixed by a filtered view are not shown).
  * @rules Grandma filter is pending: grandma list belongs to Part A (needs an agreed endpoint).
  *        Date range filters the order creation date (`date_from` / `date_to`) per contract.
  * @uses DataTableFilterSelect, Input, Button, Badge
@@ -55,12 +56,15 @@ export function OrdersFilters({
   onChange,
   onReset,
   hasFilters,
+  hidden = [],
 }: {
   query: OrdersQuery
   onChange: (update: OrdersFilterUpdate) => void
   onReset: () => void
   hasFilters: boolean
+  hidden?: readonly (keyof OrdersQuery)[]
 }) {
+  const show = (key: keyof OrdersQuery) => !hidden.includes(key)
   return (
     <>
       {query.customer_id && (
@@ -76,13 +80,15 @@ export function OrdersFilters({
           </Button>
         </Badge>
       )}
-      <DataTableFilterSelect
-        label={f.type}
-        value={query.order_type}
-        options={typeOptions}
-        allLabel={ordersLabels.all}
-        onChange={(value) => onChange({ order_type: value as OrderType | undefined })}
-      />
+      {show("order_type") && (
+        <DataTableFilterSelect
+          label={f.type}
+          value={query.order_type}
+          options={typeOptions}
+          allLabel={ordersLabels.all}
+          onChange={(value) => onChange({ order_type: value as OrderType | undefined })}
+        />
+      )}
       <DataTableFilterSelect
         label={f.status}
         value={query.status}
@@ -99,22 +105,26 @@ export function OrdersFilters({
         className="w-full sm:w-44"
         onChange={(value) => onChange({ payment_status: value as PaymentStatus | undefined })}
       />
-      <DataTableFilterSelect
-        label={f.scheduled}
-        value={fromBool(query.is_scheduled)}
-        options={yesNoOptions}
-        allLabel={ordersLabels.all}
-        className="w-full sm:w-36"
-        onChange={(value) => onChange({ is_scheduled: toBool(value) })}
-      />
-      <DataTableFilterSelect
-        label={f.gift}
-        value={fromBool(query.is_gift)}
-        options={yesNoOptions}
-        allLabel={ordersLabels.all}
-        className="w-full sm:w-36"
-        onChange={(value) => onChange({ is_gift: toBool(value) })}
-      />
+      {show("is_scheduled") && (
+        <DataTableFilterSelect
+          label={f.scheduled}
+          value={fromBool(query.is_scheduled)}
+          options={yesNoOptions}
+          allLabel={ordersLabels.all}
+          className="w-full sm:w-36"
+          onChange={(value) => onChange({ is_scheduled: toBool(value) })}
+        />
+      )}
+      {show("is_gift") && (
+        <DataTableFilterSelect
+          label={f.gift}
+          value={fromBool(query.is_gift)}
+          options={yesNoOptions}
+          allLabel={ordersLabels.all}
+          className="w-full sm:w-36"
+          onChange={(value) => onChange({ is_gift: toBool(value) })}
+        />
+      )}
       <div className="flex items-center gap-2">
         <Input
           type="date"

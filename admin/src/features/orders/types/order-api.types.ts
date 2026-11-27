@@ -35,7 +35,15 @@ export type OrdersQuery = PaginationParams &
     is_gift?: boolean
   }
 
-export type OrdersListResponse = PaginatedResponse<Order>
+/**
+ * One row of the orders list. PROVISIONAL: filtered views (plan §9) need type-specific
+ * columns, so the list may include the same extras as details when present.
+ * Views render "—" when an extra is missing. No duplicated order data in the UI.
+ */
+export type OrderListItem = Order &
+  Partial<Pick<OrderDetails, "items" | "shipping" | "event" | "gift">>
+
+export type OrdersListResponse = PaginatedResponse<OrderListItem>
 
 export type OrderDetailsResponse = OrderDetails
 

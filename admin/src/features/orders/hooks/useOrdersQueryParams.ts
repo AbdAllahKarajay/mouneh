@@ -8,6 +8,7 @@
  *        - Changing any filter resets to page 1.
  *        - Updates are computed from the latest URL (functional), so setters are stable.
  *        - Page size: 20 by default (pagination contract §15 Q9 still provisional).
+ *        - Filtered views pass `fixed` filters and a `defaultSort` (ADM-22).
  * @used-by OrdersPage
  */
 import { useCallback, useMemo } from "react"
@@ -117,9 +118,29 @@ function serializeQuery(q: OrdersQuery): URLSearchParams {
   return out
 }
 
-export function useOrdersQueryParams() {
+export type OrdersViewQueryOptions = {
+  /** Filters fixed by a filtered view (ADM-22); they override the URL and are never written to it. */
+  fixed?: Partial<OrdersQuery>
+  /** Sort used when the URL has none. */
+  defaultSort?: { by: OrdersSortField; dir: SortDirection }
+}
+
+export function useOrdersQueryParams({ fixed, defaultSort }: OrdersViewQueryOptions = {}) {
   const [params, setParams] = useSearchParams()
-  const query = useMemo(() => parseQuery(params), [params])
+  const urlQuery = useMemo(() => {
+    const parsed = parseQuery(params)
+    // Values fixed by the view are not user filters.
+    for (const key of Object.keys(fixed ?? {}) as (keyof OrdersQuery)[]) delete parsed[key]
+    return parsed
+  }, [params, fixed])
+
+  const query = useMemo<OrdersQuery>(() => {
+    const sorted =
+      !urlQuery.sort_by && defaultSort
+        ? { ...urlQuery, sort_by: defaultSort.by, sort_dir: defaultSort.dir }
+        : urlQuery
+    return { ...sorted, ...fixed }
+  }, [urlQuery, fixed, defaultSort])
 
   const apply = useCallback(
     (change: (current: OrdersQuery) => OrdersQuery | null) =>
@@ -173,15 +194,15 @@ export function useOrdersQueryParams() {
   )
 
   const hasFilters = Boolean(
-    query.search ||
-      query.customer_id ||
-      query.order_type ||
-      query.status ||
-      query.payment_status ||
-      query.is_scheduled !== undefined ||
-      query.is_gift !== undefined ||
-      query.date_from ||
-      query.date_to
+    urlQuery.search ||
+      urlQuery.customer_id ||
+      urlQuery.order_type ||
+      urlQuery.status ||
+      urlQuery.payment_status ||
+      urlQuery.is_scheduled !== undefined ||
+      urlQuery.is_gift !== undefined ||
+      urlQuery.date_from ||
+      urlQuery.date_to
   )
 
   return { query, updateFilters, setSearch, setSorting, setPage, setLimit, resetFilters, hasFilters }

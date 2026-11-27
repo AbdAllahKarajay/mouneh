@@ -30,6 +30,7 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 ## البنية
 - `src/components/ui/` — مكونات shadcn (تبقى مكانها). إضافة مكون: `npx shadcn@latest add <name>` فقط. لا تعديل يدوي إلا Theme Tokens.
 - `src/components/` — ملفات Dashboard Block وLogin Block (تُكيَّف ولا يعاد بناؤها، ولا تُحذف Sidebar).
+- **تسجيل المسارات:** أقسام B في `src/app/router/routes/part-b-routes.tsx`، وأقسام A في `part-a-routes.tsx` (**ملك A** — Contract 8، لا تعدّل مدخلاتها). استخدم `sectionRoute(getSidebarItem(ROUTES.x), children)` و`pendingRoute` من `route-helpers.tsx`؛ الصفحة الجديدة تستبدل الـ placeholder. روابط: `orderDetailsPath(id)`، `customerOrdersPath(id)`.
 - Router: Data Router (`createBrowserRouter`) في `src/app/router/router.tsx`. المسارات في `ROUTES` (`paths.ts`). عنوان الصفحة عبر `handle: { title }` ويقرؤه `SiteHeader`. كل صفحات الداشبورد أبناء `DashboardLayout` (`src/app/layouts/`).
 - التنقل: `src/app/config/sidebar-config.ts` (17 عنصراً، مجموعتان، `owner` A/B، `visibility`، `requiredPermission`). نصوص الـ Shell في `src/app/labels.ts`.
 - الصلاحيات: مفاتيح **مؤقتة** في `src/app/config/permissions-config.ts` (غيّرها هناك فقط عند وصول المفاتيح الرسمية). المنطق في `src/shared/lib/permissions/access.ts`، والـ Hook `usePermission` (`can`, `canAccess`, `useAccess`). Super Admin وصول كامل.
@@ -72,8 +73,8 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - عند نقص معلومة: لا تخترعها، اسأل Farah.
 
 ## الحالة
-- **آخر مهمة مكتملة:** ADM-05 — Types & API Contracts (2026-11-27).
-- **المهمة التالية:** ADM-06 — Router Integration.
+- **آخر مهمة مكتملة:** ADM-06 — Router Integration (2026-11-27). Checkpoint 0 مكتمل تقنياً ومعلّق على بندين خارجيين.
+- **المهمة التالية:** ADM-10 — Unified Orders Table (لا توجد ADM-07/08 في الخطة).
 - **ينتظر خارج الكود:** تأكيد العقود مع الـ Backend (س5–س13)، وإبلاغ Part A بعقد Order (Contract 4).
 - **معلّق:** خطأ Lint واحد في `chart-area-interactive.tsx` (غير معروض، ADM-30)؛ هوية Dark mode؛ Pagination Contract (س9). قاعدة `only-export-components` موقوفة لـ `components/ui` فقط.
 - **تشغيل للمعاينة:** `D:\mouneh\.claude\launch.json` (اسم `admin-dev`).

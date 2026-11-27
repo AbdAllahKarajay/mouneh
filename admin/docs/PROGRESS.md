@@ -302,3 +302,51 @@
   - تأكيد العقود مع الـ Backend: س5، س6، س7، س8، س9، س10، س11، س12، س13.
   - **Part A لم تُبلَّغ بعد بعقد Order (Contract 4)** — يحتاج تواصل Farah/الفريق؛ الحقول المالية معلّقة على هذا الاتفاق.
 - **Next Step:** ADM-06 — Router Integration.
+
+---
+
+### Task: ADM-06 — Router Integration
+
+- **Date:** 2026-11-27
+- **Status:** Completed
+- **Goal:** تسجيل مسارات Part B، وتثبيت نقطة تكامل Part A في الـ Router دون إعادة كتابته.
+- **Note:** طُلب «ADM-06 وADM-07 وADM-08»، لكن **ADM-07 وADM-08 غير موجودتين في IMPLEMENTATION_PLAN.md** (Stage 0 ينتهي بـ ADM-06 ثم Checkpoint 0، وStage 1 يبدأ بـ ADM-10). نُفّذت ADM-06 ومراجعة Checkpoint 0 فقط.
+
+- **Implementation:**
+  - `paths.ts`: مسارات جديدة لـ B — `orderDetails` (`/admin/orders/:orderId`)، العروض المفلترة `/admin/orders/scheduled|shipping|gifts`، وتبويبا التوصيل `/admin/delivery-shipping/local|international` + `orderDetailsPath(id)` و`customerOrdersPath(customerId)` (Contract 5).
+  - `route-helpers.tsx`: `sectionRoute(item, children)` (Guard + عنوان من عنصر الـ Sidebar)، `pendingRoute(path, title)`، `underConstructionIndex`.
+  - `routes/part-b-routes.tsx`: أقسام B (الطلبات + التفاصيل + 3 عروض مفلترة، المناسبات، التوصيل والشحن + تبويبان، صفحات Super Admin الست). الصفحات الفعلية تستبدل الـ placeholders في مهامها.
+  - `routes/part-a-routes.tsx`: **نقطة التكامل مع A (Contract 8)** — ملف تملكه A، يسجّل أقسامها السبعة بـ `sectionRoute` مع مثال لإضافة صفحاتها؛ B لا تعدّل مدخلاته بعد إنشائه.
+  - `router.tsx`: يركّب `partBRoutes` و`partARoutes` بدل توليد الأقسام داخله.
+  - `sidebar-config.ts`: `getSidebarItem(route)` (يرمي خطأ إذا غاب العنصر، لكشف أي انحراف بين الـ Router والـ Sidebar).
+  - `app/labels.ts`: عناوين المسارات الفرعية.
+  - عناصر Sidebar الخاصة بـ B كانت مكتملة منذ ADM-02؛ العروض المفلترة تُفتح من صفحة الطلبات (ADM-22) لا من الـ Sidebar.
+
+- **Files Created:** `src/app/router/route-helpers.tsx`، `src/app/router/routes/part-b-routes.tsx`، `src/app/router/routes/part-a-routes.tsx`.
+- **Files Modified:** `src/app/router/router.tsx`، `src/app/router/paths.ts`، `src/app/config/sidebar-config.ts`، `src/app/labels.ts`.
+- **API Contracts:** لا يوجد. (Contract 5: `customerOrdersPath`؛ Contract 8: `part-a-routes.tsx`.)
+- **Business Rules:** كل قسم محمي بصلاحيته؛ العروض المفلترة وتفاصيل الطلب ترث صلاحية الطلبات.
+
+- **Validation:** Type Check ✅، Build ✅، Lint: نفس الخطأ الوحيد السابق.
+- **Manual Testing:** مطابقة المسارات عبر `matchRoutes` على شجرة الـ Router في المتصفح (التطبيق نفسه يحوّل للدخول بلا Backend):
+  - `/admin/orders/scheduled|shipping|gifts` → «الطلبات > …» ومحمية.
+  - `/admin/orders/A-1001` → «الطلبات > تفاصيل الطلب» و`orderId = A-1001`.
+  - `/admin/delivery-shipping/local|international` → العنوان الصحيح ومحمية.
+  - `/admin/products` و`/admin/settings/payment` → محمية بعنوانها.
+  - `/admin/nope` → قيد الإنشاء؛ `/elsewhere` → Redirect.
+  - كل عناصر الـ Sidebar الـ17 لها مسار. `customerOrdersPath("c 7")` → `/admin/orders?customer=c%207`.
+
+- **Checkpoint 0 — المراجعة:**
+  - ✅ Layout جاهز (ADM-01).
+  - ✅ Auth جاهز من ناحية Contract وUI (ADM-04، العقد PROPOSED).
+  - ✅ Sidebar Configuration جاهز (ADM-02).
+  - ✅ Route Protection جاهز وموصول (ADM-04/06).
+  - ✅ Shared Components جاهزة (ADM-03).
+  - ⚠️ Order Types: معرّفة (ADM-05) لكن **غير معتمدة** من الـ Backend، والحقول المالية معلّقة.
+  - ✅ API Contracts موثقة (`docs/api-contracts/`، PROPOSED).
+  - ✅ لا توجد Mock Data.
+  - ❌ **A لم تُبلَّغ بعقد Order** — خارج الكود، يحتاج Farah/الفريق.
+  - **النتيجة:** Checkpoint 0 مكتمل تقنياً، ومعلّق على بندين خارجيين (اعتماد العقود من الـ Backend وإبلاغ A).
+
+- **Remaining Issues:** البندان أعلاه؛ تأكيد مسارات Part A معها.
+- **Next Step:** ADM-10 — Unified Orders Table (Stage 1).

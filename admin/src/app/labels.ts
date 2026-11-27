@@ -29,6 +29,14 @@ export const appLabels = {
     commission: "العمولة",
     activityLog: "سجل النشاطات",
   },
+  routeTitles: {
+    orderDetails: "تفاصيل الطلب",
+    ordersScheduled: "الطلبات المجدولة",
+    ordersShipping: "طلبات الشحن",
+    ordersGifts: "طلبات الهدايا",
+    deliveryLocal: "التوصيل المحلي",
+    deliveryInternational: "الشحن الخارجي",
+  },
   accessDenied: {
     title: "لا تملك صلاحية الوصول",
     description:

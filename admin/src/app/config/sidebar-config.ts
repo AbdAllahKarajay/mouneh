@@ -51,6 +51,13 @@ export type SidebarItem = {
   end?: boolean
 }
 
+/** Finds the sidebar item registered for a route (throws if missing, to catch config drift). */
+export function getSidebarItem(route: string): SidebarItem {
+  const item = sidebarItems.find((candidate) => candidate.route === route)
+  if (!item) throw new Error(`No sidebar item for route ${route}`)
+  return item
+}
+
 export const sidebarGroups: { id: SidebarGroupId; label: string }[] = [
   { id: "main", label: appLabels.navGroups.main },
   { id: "system", label: appLabels.navGroups.system },

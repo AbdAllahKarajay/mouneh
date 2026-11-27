@@ -1,0 +1,49 @@
+/**
+ * @routes partBRoutes
+ * @feature app
+ * @purpose Route registration for Part B sections: orders (+ details and filtered views),
+ *          events, delivery & shipping, and Super Admin pages.
+ * @rules - Owned by Part B. Pages replace the `pendingRoute` / index placeholders in their task
+ *          (ADM-10 orders, ADM-11 details, ADM-12 delivery, ADM-22 views, ADM-31+ super admin).
+ *        - Filtered views (scheduled, shipping, gifts) live under /admin/orders and reuse the
+ *          Orders feature (plan §9); they inherit the orders permission.
+ *        - Static view paths are declared before `:orderId` for readability; React Router
+ *          ranks static segments above dynamic ones anyway.
+ * @uses sectionRoute, pendingRoute, getSidebarItem, ROUTES
+ * @used-by router.tsx
+ */
+import type { RouteObject } from "react-router-dom"
+
+import { getSidebarItem } from "@/app/config/sidebar-config"
+import { appLabels } from "@/app/labels"
+import { ROUTES } from "@/app/router/paths"
+import { pendingRoute, sectionRoute, underConstructionIndex } from "@/app/router/route-helpers"
+
+const titles = appLabels.routeTitles
+
+export const partBRoutes: RouteObject[] = [
+  // Orders domain (concept §11.2, plan §8–§9)
+  sectionRoute(getSidebarItem(ROUTES.orders), [
+    underConstructionIndex,
+    pendingRoute(ROUTES.ordersScheduled, titles.ordersScheduled),
+    pendingRoute(ROUTES.ordersShipping, titles.ordersShipping),
+    pendingRoute(ROUTES.ordersGifts, titles.ordersGifts),
+    pendingRoute(ROUTES.orderDetails, titles.orderDetails),
+  ]),
+  sectionRoute(getSidebarItem(ROUTES.events)),
+
+  // Delivery & shipping (concept §11.9: one section, two tabs)
+  sectionRoute(getSidebarItem(ROUTES.deliveryShipping), [
+    underConstructionIndex,
+    pendingRoute(ROUTES.deliveryLocal, titles.deliveryLocal),
+    pendingRoute(ROUTES.deliveryInternational, titles.deliveryInternational),
+  ]),
+
+  // Super Admin (concept §12)
+  sectionRoute(getSidebarItem(ROUTES.admins)),
+  sectionRoute(getSidebarItem(ROUTES.roles)),
+  sectionRoute(getSidebarItem(ROUTES.systemSettings)),
+  sectionRoute(getSidebarItem(ROUTES.paymentSettings)),
+  sectionRoute(getSidebarItem(ROUTES.commission)),
+  sectionRoute(getSidebarItem(ROUTES.activityLog)),
+]

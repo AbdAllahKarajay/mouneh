@@ -3,36 +3,28 @@
  * @feature app
  * @purpose Route tree of the admin dashboard.
  * @rules - All routes live under /admin, inside AppRoot (AuthProvider).
- *        - Dashboard routes require a session (RequireAuth) and each sidebar route is
- *          protected by its own access requirement (RequirePermission → 403 in place).
- *        - Sidebar routes without a page yet render UnderConstructionPage. When a feature
- *          (Part A or B) adds its page, it replaces that route's `children`.
- * @uses AppRoot, RequireAuth, RequirePermission, DashboardLayout, LoginPage, DashboardHomePage
+ *        - Dashboard routes require a session (RequireAuth); each section is guarded by its
+ *          sidebar access requirement (RequirePermission → 403 in place).
+ *        - Section routes are registered per owner: routes/part-b-routes.tsx (Part B) and
+ *          routes/part-a-routes.tsx (Part A, Contract 8). Do not add sections here.
+ *        - Unknown /admin paths render UnderConstructionPage inside the layout.
+ * @uses AppRoot, RequireAuth, DashboardLayout, LoginPage, DashboardHomePage,
+ *       partBRoutes, partARoutes
  * @used-by App
  */
-import { createBrowserRouter, Navigate, type RouteObject } from "react-router-dom"
+import { createBrowserRouter, Navigate } from "react-router-dom"
 
-import { sidebarItems } from "@/app/config/sidebar-config"
 import { AppRoot } from "@/app/layouts/AppRoot"
 import { DashboardLayout } from "@/app/layouts/DashboardLayout"
 import { UnderConstructionPage } from "@/app/pages/UnderConstructionPage"
 import { RequireAuth } from "@/app/router/guards/RequireAuth"
-import { RequirePermission } from "@/app/router/guards/RequirePermission"
 import type { RouteHandle } from "@/app/router/route-handle"
 import { ROUTES } from "@/app/router/paths"
+import { partARoutes } from "@/app/router/routes/part-a-routes"
+import { partBRoutes } from "@/app/router/routes/part-b-routes"
 import { LoginPage } from "@/features/auth/pages/LoginPage"
 import { dashboardHomeLabels } from "@/features/dashboard-home/labels"
 import { DashboardHomePage } from "@/features/dashboard-home/pages/DashboardHomePage"
-
-/** Protected routes generated from the sidebar config (one guard per section). */
-const sectionRoutes: RouteObject[] = sidebarItems
-  .filter((item) => item.route !== ROUTES.root)
-  .map((item) => ({
-    path: item.route,
-    element: <RequirePermission requirement={item} />,
-    handle: { title: item.label } satisfies RouteHandle,
-    children: [{ index: true, element: <UnderConstructionPage /> }],
-  }))
 
 export const router = createBrowserRouter([
   {
@@ -51,7 +43,8 @@ export const router = createBrowserRouter([
                 element: <DashboardHomePage />,
                 handle: { title: dashboardHomeLabels.title } satisfies RouteHandle,
               },
-              ...sectionRoutes,
+              ...partBRoutes,
+              ...partARoutes,
               { path: "*", element: <UnderConstructionPage /> },
             ],
           },

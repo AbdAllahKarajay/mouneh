@@ -1787,6 +1787,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 
 ### ADM-06 — Router Integration
 
+- [x] **Status:** Completed — 2026-11-27 — تفاصيل في `docs/PROGRESS.md`. مسارات B في `app/router/routes/part-b-routes.tsx`، ونقطة تكامل A في `part-a-routes.tsx` (Contract 8). Type Check ✅، Build ✅.
+
 المطلوب:
 - تسجيل Routes الخاصة بـ B.
 - إضافة عناصر Sidebar الخاصة بـ B.
@@ -1797,6 +1799,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 لا تعدل ملفات A دون موافقة.
 
 ### Checkpoint 0
+
+- [ ] **Status (2026-11-27):** مكتمل تقنياً. معلّق على بندين خارجيين: اعتماد Order Types/العقود من الـ Backend، وإبلاغ A بعقد Order. التفاصيل في `docs/PROGRESS.md` (ADM-06).
 
 يجب أن يكون:
 
@@ -2283,6 +2287,10 @@ refactor(shared): extract reusable data table
   - Shared common/pagination/api-response types; orders, delivery-shipping, admins, roles types; PROPOSED contracts in docs/api-contracts/.
   - Financial order fields left undefined pending Contract 4; Part A not yet notified (needs Farah/team).
   - Type Check and Build passed; no code behavior changed.
+- 2026-11-27 — ADM-06 — Router Integration — Completed
+  - Part B section routes (orders details + filtered views, delivery tabs, super admin) and Part A integration file; route matching verified.
+  - Checkpoint 0 technically complete; pending Backend approval of contracts and notifying Part A.
+  - Note: ADM-07 / ADM-08 do not exist in this plan; next task is ADM-10.
 
 ---
 

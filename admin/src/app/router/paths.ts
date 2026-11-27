@@ -11,10 +11,18 @@ export const ROUTES = {
   root: "/admin",
   login: "/admin/login",
 
-  // Part B
+  // Part B — orders domain (filtered views share the Orders feature, plan §9)
   orders: "/admin/orders",
+  orderDetails: "/admin/orders/:orderId",
+  ordersScheduled: "/admin/orders/scheduled",
+  ordersShipping: "/admin/orders/shipping",
+  ordersGifts: "/admin/orders/gifts",
   events: "/admin/events",
+
+  // Part B — delivery & shipping (plan §10, ADM-12 tabs)
   deliveryShipping: "/admin/delivery-shipping",
+  deliveryLocal: "/admin/delivery-shipping/local",
+  deliveryInternational: "/admin/delivery-shipping/international",
 
   // Part A (provisional)
   grandmas: "/admin/grandmas",
@@ -33,3 +41,13 @@ export const ROUTES = {
   commission: "/admin/commission",
   activityLog: "/admin/activity-log",
 } as const
+
+/** `/admin/orders/:orderId` with a real id. */
+export function orderDetailsPath(orderId: string) {
+  return ROUTES.orderDetails.replace(":orderId", encodeURIComponent(orderId))
+}
+
+/** Contract 5 (Part A → B): orders table filtered by customer. */
+export function customerOrdersPath(customerId: string) {
+  return `${ROUTES.orders}?customer=${encodeURIComponent(customerId)}`
+}

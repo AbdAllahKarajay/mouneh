@@ -33,9 +33,12 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - Router: Data Router (`createBrowserRouter`) في `src/app/router/router.tsx`. المسارات في `ROUTES` (`paths.ts`). عنوان الصفحة عبر `handle: { title }` ويقرؤه `SiteHeader`. كل صفحات الداشبورد أبناء `DashboardLayout` (`src/app/layouts/`).
 - التنقل: `src/app/config/sidebar-config.ts` (17 عنصراً، مجموعتان، `owner` A/B، `visibility`، `requiredPermission`). نصوص الـ Shell في `src/app/labels.ts`.
 - الصلاحيات: مفاتيح **مؤقتة** في `src/app/config/permissions-config.ts` (غيّرها هناك فقط عند وصول المفاتيح الرسمية). المنطق في `src/shared/lib/permissions/access.ts`، والـ Hook `usePermission` (`can`, `canAccess`, `useAccess`). Super Admin وصول كامل.
-- Guards في `src/app/router/guards/` (`RequireAuth`, `RequirePermission` → 403 في مكانها). **غير موصولة حتى ADM-04**، والـ Sidebar يعرض كل العناصر عند غياب الجلسة (مؤقت).
+- Guards في `src/app/router/guards/` موصولة: `RequireAuth` يحيط بالـ Layout، وكل قسم من `sidebar-config` له `RequirePermission` (403 في مكانها). الـ Sidebar يُصفّى بالصلاحيات دائماً.
+- **Auth:** `AuthProvider` في `src/app/providers/` (يركّبه `AppRoot`)، `useAuth()` في `src/shared/hooks/` (Contract 3)، الـ Service في `src/features/auth/api/`. Contract **PROPOSED** في `docs/api-contracts/auth.md` (Cookie httpOnly، بلا Token في الواجهة).
+- **API:** كل الطلبات عبر `apiRequest<T>()` في `src/shared/lib/api/api-client.ts`، والأخطاء `ApiError` (`api-error.ts`). Base URL من `VITE_API_BASE_URL` (`.env.example`)؛ بدونه: `not_configured` — **اللوحة مغلقة خلف الدخول حتى يتوفر Backend**.
 - المسار بلا صفحة داخل `/admin` يعرض `UnderConstructionPage`.
 - **المكونات المشتركة (`src/shared/components/`) — استخدمها ولا تكررها:** `data-table/` (`DataTable` + `createDataTableColumnHelper<T>()` + `DataTableColumnHeader` + `DataTableRowActions`؛ الترتيب والترقيم server-side: `page` من 1 و`pageSize` و`total`)، `status-badge/` (`label` + `tone`؛ ربط الحالات بالـ tone داخل الـ Feature)، `confirm-dialog/` (سبب اختياري/إلزامي، يُغلق بعد نجاح `onConfirm` فقط)، `form-fields/` (Text/Number/Textarea/Date/Select/Switch)، `loading-state/`، `error-state/`، `empty-state/`. نصوصها الافتراضية في `src/shared/labels.ts`.
+- **Types & Contracts:** عقود PROPOSED في `docs/api-contracts/` (README للـ Conventions/Pagination/Errors + auth/orders/delivery-shipping/super-admin). Types: `src/shared/types/` (common، pagination، api-response، auth، access) و`src/features/<feature>/types/`. حقول `PROVISIONAL`/`PENDING` معلّمة. **لا تضف حقولاً مالية للطلب قبل الاتفاق (Contract 4)، وأبلغ A بأي تغيير في Order.**
 - `src/app/` (layouts, router, providers, config) · `src/shared/` (components, hooks, lib/api, types) · `src/features/<feature>/` (pages, components, api, hooks, types, labels.ts).
 - المصدر المرجعي لـ shadcn: https://github.com/shadcn-ui/ui
 
@@ -50,7 +53,7 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 
 ## No Mock Data (إلزامي)
 لا Mock Data، لا MSW، لا Fake Responses، لا سجلات تجريبية داخل المكونات، لا مجلدات mocks/handlers. عند غياب API: Loading/Empty/Error حقيقية.
-ملاحظة: `section-cards` و`chart-area-interactive` و`nav-documents` و`nav-secondary` و`nav-user` غير معروضة وما زالت تحتوي بيانات/نصوص تجريبية — تُنظَّف عند استخدامها.
+ملاحظة: `section-cards` و`chart-area-interactive` و`nav-documents` و`nav-secondary` غير معروضة وما زالت تحتوي بيانات/نصوص تجريبية — تُنظَّف عند استخدامها.
 
 ## Theme وRTL
 - ألوان الهوية مطبّقة في `src/index.css` (`--brand-*`، والـ Hex هناك فقط): Dark Brown #2B1A14، Burgundy #7A1F2B، Olive #5B6B3A، Orange #E8A35C، Cream #EFE3CF، Ivory #FBF5EA. استخدم tokens فقط: `primary` (Burgundy)، `background` (Ivory)، `secondary/muted/sidebar` (Cream)، `success` (Olive)، `warning` (Orange)، `info`، `destructive`. Dark mode بلا هوية بعد.
@@ -69,7 +72,8 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - عند نقص معلومة: لا تخترعها، اسأل Farah.
 
 ## الحالة
-- **آخر مهمة مكتملة:** ADM-03 — Shared UI Components (2026-11-27).
-- **المهمة التالية:** ADM-04 — Dashboard Auth.
+- **آخر مهمة مكتملة:** ADM-05 — Types & API Contracts (2026-11-27).
+- **المهمة التالية:** ADM-06 — Router Integration.
+- **ينتظر خارج الكود:** تأكيد العقود مع الـ Backend (س5–س13)، وإبلاغ Part A بعقد Order (Contract 4).
 - **معلّق:** خطأ Lint واحد في `chart-area-interactive.tsx` (غير معروض، ADM-30)؛ هوية Dark mode؛ Pagination Contract (س9). قاعدة `only-export-components` موقوفة لـ `components/ui` فقط.
 - **تشغيل للمعاينة:** `D:\mouneh\.claude\launch.json` (اسم `admin-dev`).

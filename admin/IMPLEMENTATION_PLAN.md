@@ -1634,6 +1634,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 - **(ADM-03) Date picker:** `<input type="date">` أصلي؛ لا react-day-picker ولا date-fns.
 - **(ADM-03) Theme:** ألوان الهوية مطبّقة كـ tokens في `index.css` (+ `success`/`warning`/`info`). Dark mode بلا هوية بعد.
 - **(ADM-03) Lint:** `react-refresh/only-export-components` موقوفة لـ `src/components/ui/**` فقط. `@dnd-kit/*` أُزيلت مع `data-table.tsx` القديم.
+- **(ADM-04) Auth (PROPOSED):** جلسة Cookie httpOnly + `withCredentials`، لا Token في الواجهة، لا Refresh Flow؛ المعرّف بريد إلكتروني؛ Endpoints في `features/auth/api/auth.endpoints.ts`. بلا `VITE_API_BASE_URL` اللوحة مغلقة خلف الدخول وتعرض «الخدمة غير متصلة بعد».
+- **(ADM-05) Contracts:** كل العقود PROPOSED في `docs/api-contracts/`. Pagination مؤقتاً `page/limit` + `meta.total` (س9). الحقول المالية للطلب غير معرّفة حتى الاتفاق (Contract 4). مسارات الـ Endpoints في التوثيق فقط حتى تأكيدها.
 - **(ADM-02) مسارات Part A:** مقترحة (`/admin/products`…) وتحتاج موافقة A؛ المسار بلا صفحة يعرض «قيد الإنشاء».
 
 ## اقتراحات أولية تحتاج الموافقة
@@ -1741,6 +1743,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 
 ### ADM-04 — Dashboard Auth
 
+- [x] **Status:** Completed — 2026-11-27 — تفاصيل في `docs/PROGRESS.md`. Shared API Client، Auth Contract (PROPOSED، `docs/api-contracts/auth.md`)، `useAuth`، Login، Guards موصولة. الدخول الفعلي ينتظر Backend. Type Check ✅، Build ✅.
+
 المطلوب:
 - Login Page.
 - Auth API Contract.
@@ -1754,6 +1758,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 لا تخترع Token Flow غير متفق عليه.
 
 ### ADM-05 — Types & API Contracts
+
+- [x] **Status:** Completed — 2026-11-27 — تفاصيل في `docs/PROGRESS.md`. Types للطلبات والتوصيل والشحن والمدراء والأدوار + Pagination/Errors، وعقود PROPOSED في `docs/api-contracts/`. الحقول المالية معلّقة (Contract 4). Part A لم تُبلَّغ بعد. Type Check ✅، Build ✅.
 
 **هذه مهمة مبكرة ومهمة جداً.**
 
@@ -2270,6 +2276,13 @@ refactor(shared): extract reusable data table
   - DataTable (TanStack v9, server-side sorting/pagination), StatusBadge, ConfirmDialog, form fields, Loading/Error/Empty states.
   - Brand theme tokens; removed demo data-table and @dnd-kit; ESLint rule scoped for components/ui; use-mobile fixed.
   - Type Check and Build passed; Lint 1 error (unused chart file); components browser-tested in a temporary harness.
+- 2026-11-27 — ADM-04 — Dashboard Auth — Completed
+  - Shared API client + ApiError, PROPOSED auth contract, AuthProvider/useAuth, Login page from login-01, guards wired, NavUser.
+  - Type Check and Build passed; validation and error normalization tested; real login untested (no Backend).
+- 2026-11-27 — ADM-05 — Types & API Contracts — Completed
+  - Shared common/pagination/api-response types; orders, delivery-shipping, admins, roles types; PROPOSED contracts in docs/api-contracts/.
+  - Financial order fields left undefined pending Contract 4; Part A not yet notified (needs Farah/team).
+  - Type Check and Build passed; no code behavior changed.
 
 ---
 

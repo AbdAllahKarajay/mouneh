@@ -219,3 +219,86 @@
 
 - **Remaining Issues:** هوية الوضع الداكن؛ Pagination Contract (س9)؛ خطأ Lint في `chart-area-interactive.tsx`.
 - **Next Step:** ADM-04 — Dashboard Auth.
+
+---
+
+### Task: ADM-04 — Dashboard Auth
+
+- **Date:** 2026-11-27
+- **Status:** Completed (UI + Contract جاهزان؛ الربط الفعلي ينتظر Backend)
+- **Goal:** Login Page، Auth Contract وService، `useAuth()`، Logout، Protected Routes، معالجة 401/403.
+
+- **Decisions (اتخذتها ضمن القيود المتفق عليها، وموثّقة كـ PROPOSED):**
+  - **جلسة Cookie (httpOnly) + `withCredentials`**، والواجهة لا تخزّن أي Token. لا Refresh Flow. تغيير هذا يمس `api-client.ts` فقط.
+  - **المعرّف = البريد الإلكتروني** حتى يؤكد الـ Backend (قابل للتبديل في مكان واحد).
+  - **Endpoints مقترحة:** `POST /admin/auth/login`، `GET /admin/auth/me`، `POST /admin/auth/logout` — في `auth.endpoints.ts` فقط.
+  - **حالة التشغيل بلا Backend:** بدون `VITE_API_BASE_URL` تفشل كل الطلبات بـ `not_configured` وتظهر «الخدمة غير متصلة بعد» — **اللوحة مغلقة خلف تسجيل الدخول حتى يتوفر Backend** (نتيجة متوقعة لقرار ADM-02: لا جلسة وهمية).
+  - `AuthProvider` في `app/providers/` (Composition Root) حتى لا يستورد `shared` أي Feature؛ `useAuth` في `shared/hooks` (Contract 3 مع Part A).
+
+- **Implementation:**
+  - **Shared API Client** (`shared/lib/api/`): `api-config.ts` (Base URL من البيئة، Timeout 15s)، `api-client.ts` (axios، `withCredentials`، `apiRequest<T>()`، معالج 401 عام، `skipAuthRedirect`)، `api-error.ts` (`ApiError` بأنواع: not_configured/network/timeout/unauthorized/forbidden/not_found/validation/conflict/server/unknown ورسائل عربية، ونقطة واحدة لقراءة رسالة الـ Backend).
+  - `src/vite-env.d.ts` (نوع `VITE_API_BASE_URL`) و`.env.example`.
+  - **Auth:** `shared/types/auth.ts` (`AuthSession`، `AuthUser`، `AdminRoleType`)، `shared/lib/auth/auth-context.ts`، `shared/hooks/useAuth.ts` (`user`، `isLoggedIn`، `requireLogin()`، `logout()` + `status`، `session`، `login()`، `sessionError`)، `features/auth/api/{auth.endpoints, auth.api}.ts`، `features/auth/validation/login.schema.ts` (Zod)، `features/auth/labels.ts`.
+  - `app/providers/AuthProvider.tsx`: استعادة الجلسة عند التحميل، login/logout، تفريغ الجلسة عند 401، وتغذية `AccessReactContext` (`isSuperAdmin` من `role`).
+  - `app/layouts/AppRoot.tsx`: جذر المسارات يركّب `AuthProvider`.
+  - **Login:** `features/auth/pages/LoginPage.tsx` + تكييف `components/login-form.tsx` من بلوك login-01 (عربي، إظهار/إخفاء كلمة المرور، أخطاء الحقول، Loading، رسالة خطأ؛ أزيل Google وSign up وForgot password). بعد الدخول يعود إلى `state.from` أو `/admin`.
+  - **Router:** `RequireAuth` يحيط بالـ Layout (Loading أثناء التحقق ثم Redirect)، وكل قسم من `sidebar-config` له `RequirePermission` بمتطلباته (403 في مكانها)، وعنوانه من `handle`.
+  - **Sidebar:** حُذف الفرع المؤقت (عرض كل العناصر بلا جلسة)؛ التصفية بالصلاحيات دائماً. `NavUser` يعرض المستخدم الحقيقي (الاسم، البريد أو الدور) وزر «تسجيل الخروج» فقط.
+  - API Contract: `docs/api-contracts/auth.md`.
+
+- **Files Created:** `src/vite-env.d.ts`، `.env.example`، `src/shared/lib/api/{api-config, api-client, api-error}.ts`، `src/shared/types/auth.ts`، `src/shared/lib/auth/auth-context.ts`، `src/shared/hooks/useAuth.ts`، `src/features/auth/{labels.ts, api/auth.endpoints.ts, api/auth.api.ts, validation/login.schema.ts, pages/LoginPage.tsx}`، `src/app/providers/AuthProvider.tsx`، `src/app/layouts/AppRoot.tsx`، `docs/api-contracts/auth.md`.
+- **Files Modified:** `src/app/router/router.tsx`، `src/app/router/guards/{RequireAuth, RequirePermission}.tsx`، `src/components/{app-sidebar, nav-user, login-form}.tsx`، `src/shared/labels.ts`، `src/shared/lib/auth/access-context.ts`، `src/shared/hooks/usePermission.ts` (تعليقات).
+- **Files Deleted:** `src/app/login/page.tsx` (استُبدل بـ `features/auth/pages/LoginPage.tsx`).
+
+- **API Contracts:** Auth (PROPOSED) — `docs/api-contracts/auth.md`.
+- **Business Rules:** الـ Backend مرجع المصادقة والصلاحيات؛ 401 يُنهي الجلسة؛ 403 = Access Denied؛ لا Refresh Flow؛ لا تسجيل عملاء في اللوحة.
+
+- **Validation:** Type Check ✅، Build ✅ (تحذير حجم Chunk > 500 kB — ليس خطأ، يُعالج لاحقاً بتقسيم الكود عند الحاجة)، Lint: نفس الخطأ الوحيد في `chart-area-interactive.tsx`.
+- **Manual Testing (بلا Backend):**
+  - `/admin/orders` → `/admin/login` مع حفظ `state.from = /admin/orders`، ورسالة «الخدمة غير متصلة بعد».
+  - Validation: إرسال فارغ → «أدخل البريد الإلكتروني.» و«أدخل كلمة المرور.»؛ بريد خاطئ → «صيغة البريد الإلكتروني غير صحيحة.»؛ بريد صالح → رسالة الخدمة غير متصلة.
+  - زر إظهار/إخفاء كلمة المرور يعمل؛ أُصلح موضع الحشوة ليطابق موقع الزر في RTL مع حقل `dir="ltr"`.
+  - `toApiError` (عبر استيراد الوحدة في المتصفح): Network، Timeout، 401، 403، 404، 422 (مع رسالة الخادم)، 500 — كلها صحيحة.
+  - **لم يُختبر (يحتاج Backend):** دخول ناجح، استعادة الجلسة، Logout، 401 أثناء الاستخدام، عرض NavUser، وتصفية الـ Sidebar بجلسة حقيقية.
+
+- **Remaining Issues:** تأكيد Auth Contract مع الـ Backend (المعرّف، Cookie/Token، شكل الخطأ، مفاتيح الصلاحيات).
+- **Next Step:** ADM-05 — Types & API Contracts.
+
+---
+
+### Task: ADM-05 — Types & API Contracts
+
+- **Date:** 2026-11-27
+- **Status:** Completed (كل العقود PROPOSED وتنتظر تأكيد الـ Backend وPart A)
+- **Goal:** Types وAPI Contracts للطلبات والتوصيل والشحن والمدراء والأدوار والصلاحيات والمستخدم والعنوان والـ Pagination، دون Mock ودون اختراع حقول مالية.
+
+- **Decisions (ضمن القيود المتفق عليها):**
+  - الحقول من concept.md §16 وIMPLEMENTATION_PLAN §8.2 فقط؛ أي حقل ضروري غير مؤكد معلّم `PROVISIONAL`، وأي نقطة مفتوحة `PENDING` مع رقم السؤال في §15.
+  - **الحقول المالية غير معرّفة عمداً** (أسعار البنود، الإجماليات، رسوم الطلب) حتى الاتفاق مع الـ Backend وPart A (Contract 4). رسوم المناطق والبلدان (`fee`) معرّفة لأنها في concept §16، بنوع `MoneyAmount` وصيغتها معلّقة.
+  - Pagination مؤقتاً `page/limit` (+ `meta.total`) متوافقاً مع DataTable (س9 ما زال مفتوحاً).
+  - مسارات الـ Endpoints موثّقة في `docs/api-contracts/` فقط؛ لا Services في الكود قبل تأكيدها (تُبنى في ADM-10/12/20/31/32). استثناء: Auth (ADM-04).
+  - أيام وفترات التوصيل والإجازات غير مُعرّفة (س12)؛ شركة الشحن بالحد الأدنى (س13).
+  - Types كل Feature داخلها؛ المشترك في `shared/types`. `User` = `AuthUser`، و`Address` الخاص بـ B = `DeliveryAddress` في orders.
+
+- **Implementation:**
+  - `shared/types/common.ts` (`ID`، `ISODate`، `ISODateTime`، `MoneyAmount`)، `shared/types/pagination.ts`، `shared/types/api-response.ts` (`ApiErrorBody`، `ApiEnvelope`، `ApiAck`).
+  - `features/orders/types/order.types.ts`: `ORDER_TYPES`/`OrderType`، `ORDER_STATUSES`/`OrderStatus` (11)، `PAYMENT_STATUSES`/`PaymentStatus`، `ORDER_ACTIONS`، `Order`، `DeliveryAddress`، `OrderShippingInfo`، `OrderEventInfo`، `OrderGiftInfo`، `OrderItem` (بلا أسعار)، `OrderGrandmaInfo`، `OrderCustomerInfo`، `OrderDetails`.
+  - `features/orders/types/order-api.types.ts`: `OrdersQuery` (كل فلاتر §8.4 + `customer_id` لـ Contract 5 + ترتيب)، `Approve/Reject/UpdateStatus/Cancel/ShipOrderRequest`، `OrderMutationResponse`.
+  - `features/delivery-shipping/types/delivery-shipping.types.ts`: `DeliveryZone`، `ShippingCountry`، `ShippingCompany` + Inputs وQueries و`SetActiveRequest`.
+  - `features/super-admin/admins/types/admin.types.ts`: `Admin` (`status: active|disabled`)، Queries وRequests.
+  - `features/super-admin/roles-permissions/types/role.types.ts`: `Permission` (catalog من الـ Backend)، `Role`، `RoleInput`.
+  - Docs: `docs/api-contracts/README.md` (Conventions، Pagination، Errors، جدول Contracts مع Part A)، `orders.md` (النموذج، مسارات الحالات، Endpoints، الفلاتر، العروض المفلترة)، `delivery-shipping.md`، `super-admin.md`.
+
+- **Files Created:** `src/shared/types/{common, pagination, api-response}.ts`، `src/features/orders/types/{order.types, order-api.types}.ts`، `src/features/delivery-shipping/types/delivery-shipping.types.ts`، `src/features/super-admin/admins/types/admin.types.ts`، `src/features/super-admin/roles-permissions/types/role.types.ts`، `docs/api-contracts/{README, orders, delivery-shipping, super-admin}.md`.
+- **Files Modified:** لا يوجد في الكود.
+
+- **API Contracts:** Orders، Delivery & Shipping، Super Admin (Admins/Roles/Permissions)، Conventions/Pagination/Errors — كلها PROPOSED.
+- **Business Rules (في الأنواع والعقود):** الأبعاد الثلاثة مستقلة؛ لا نوع gift/scheduled؛ `status` ≠ `payment_status`؛ Rejected من Pending فقط بسبب إلزامي؛ تأكيد الدفع وانتهاء المهلة من الـ Backend فقط؛ `can_cancel` و`prepare_start_date` و`payment_deadline` من الـ Backend؛ Ship يتطلب شركة ورقم تتبع.
+
+- **Validation:** Type Check ✅، Build ✅، Lint: نفس الخطأ الوحيد السابق. لا Mock/MSW (فحص نصي: الكلمات موجودة فقط في تعليقات «No mock data»).
+- **Manual Testing:** لا يوجد (Types وتوثيق فقط).
+
+- **Remaining Issues:**
+  - تأكيد العقود مع الـ Backend: س5، س6، س7، س8، س9، س10، س11، س12، س13.
+  - **Part A لم تُبلَّغ بعد بعقد Order (Contract 4)** — يحتاج تواصل Farah/الفريق؛ الحقول المالية معلّقة على هذا الاتفاق.
+- **Next Step:** ADM-06 — Router Integration.

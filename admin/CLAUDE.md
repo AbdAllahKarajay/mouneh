@@ -1,0 +1,68 @@
+اقرأ IMPLEMENTATION_PLAN.md أولاً
+
+# CLAUDE.md — مونة الجدّات · Dashboard Part B
+
+مرجع سريع لبداية كل جلسة. التفاصيل في الملفات المرجعية أدناه.
+
+## المشروع
+- **نطاق العمل الحالي: مجلد `admin/` فقط.** مجلد `web/` (الموقع) خارج النطاق: لا تعديل ولا تثبيت ولا أوامر فيه.
+- لوحة إدارة واحدة لمنصة «مونة الجدّات» تدعم Admin وSuper Admin (الفرق في Sidebar/Routes/Permissions/Actions فقط).
+- Frontend فقط حالياً: نبني Types وAPI Contracts وAPI Services وUI جاهزة للربط مع Backend حقيقي.
+- الجدّات بلا حسابات Dashboard.
+
+## ملفات التوثيق
+- `IMPLEMENTATION_PLAN.md` — الخطة، القواعد، المهام وحالتها، القرارات المحسومة (§15).
+- `docs/concept.md` — التصور الكامل. اقرأ الأقسام المرتبطة بالمهمة فقط (§9 توصيل/شحن، §10 حالات الطلب، §11 لوحة الإدارة، §12 Super Admin، §16 الحقول المحورية).
+- `docs/PROGRESS.md` — سجل تفصيلي لكل مهمة.
+- بعد كل مهمة: PROGRESS.md ← حالة المهمة في الخطة ← CLAUDE.md (فقط إن تغيّر سياق دائم). عدّل الأجزاء المطلوبة فقط.
+
+## مسؤوليات Part B
+Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared components)، Auth، Dashboard Home، Orders + Filtered Views، Delivery & Shipping، Super Admin.
+**Part A (لا تعدّل ولا تنسخ):** Products، Grandmothers، Categories/Seasons، Boxes/Packaging، QR/Audio، Subscriptions، Customers، Reports.
+
+## التقنيات المعتمدة (المثبتة فعلياً)
+- React 19، TypeScript 6، Vite 8 (port 5174)، Tailwind v4، shadcn/ui 4 (style `radix-vega`)، radix-ui، lucide-react، `cn` (عبر `@/lib/utils`). الخط: Cairo Variable مستضاف ذاتياً (`@fontsource-variable/cairo`).
+- React Router 7 (`react-router-dom`)، TanStack Table 9، Zod 4، axios (أساس Shared API Client).
+- **غير معتمدة بعد:** TanStack Query، React Hook Form، date-fns. لا تضف أي مكتبة دون موافقة Farah.
+- لا تعدّل إعدادات TS/ESLint/Vite/Build دون موافقة.
+- Scripts: `npm run dev` / `build` / `lint`. Type check: `npx tsc -p tsconfig.app.json --noEmit`. لا يوجد سكربت اختبارات.
+
+## البنية
+- `src/components/ui/` — مكونات shadcn (تبقى مكانها). إضافة مكون: `npx shadcn@latest add <name>` فقط. لا تعديل يدوي إلا Theme Tokens.
+- `src/components/` — ملفات Dashboard Block وLogin Block (تُكيَّف ولا يعاد بناؤها، ولا تُحذف Sidebar).
+- `src/app/` (layouts, router, providers, config) · `src/shared/` (components, hooks, lib/api, types) · `src/features/<feature>/` (pages, components, api, hooks, types, labels.ts).
+- المصدر المرجعي لـ shadcn: https://github.com/shadcn-ui/ui
+
+## قواعد Architecture
+- `Page → Feature Hook → Feature API Service → Shared API Client → Backend`. لا fetch/axios داخل Components، ولا URLs داخل Pages.
+- ممنوع الاستيراد بين Features؛ المشترك في `shared/`. Orders views داخل `features/orders/views/`.
+- Backend مصدر الحقيقة: الصلاحيات، الحالات، الانتقالات، الأسعار، الرسوم، can_cancel، payment_deadline، العمولة.
+- `status` منفصل عن `payment_status`. `order_type` = regular | shipping | event فقط؛ Scheduled وGift أعلام منفصلة.
+- الصلاحيات على 3 طبقات: Sidebar، Route Guard، Actions. لا تفترض Permission Keys.
+- Header Comment إنجليزي لكل Component/Hook/Page/Service (§18).
+- نصوص UI عربية في `labels.ts` لكل Feature؛ أسماء الكود إنجليزية.
+
+## No Mock Data (إلزامي)
+لا Mock Data، لا MSW، لا Fake Responses، لا سجلات تجريبية داخل المكونات، لا مجلدات mocks/handlers. عند غياب API: Loading/Empty/Error حقيقية.
+ملاحظة: Dashboard Block الحالي يحتوي بيانات وهمية (`data.json`، أرقام ثابتة، Acme) — تُزال عند تكييفه.
+
+## Theme وRTL
+- ألوان الهوية عبر CSS Variables فقط (لا Hex داخل Components): Dark Brown #2B1A14، Burgundy #7A1F2B، Olive #5B6B3A، Orange #E8A35C، Cream #EFE3CF، Ivory #FBF5EA.
+- الواجهة عربية RTL. خصائص منطقية فقط (`ms/me/ps/pe/start/end/text-start/text-end`). ممنوع `ml/mr/pl/pr/left/right`.
+- القرار: `"rtl": true` في `components.json` + إعادة إضافة `ui` عبر CLI بـ `--overwrite` + `dir="rtl" lang="ar"` (بعد التحقق من المستودع الرسمي).
+- المسارات بالبادئة `/admin/...`. Responsive: Desktop أساسي + Tablet + Mobile.
+
+## Git Safety
+- الفرع الحالي: `feature/dashboard-foundation` (ADM-01 → ADM-06).
+- ممنوع دون موافقة صريحة: commit، push، PR، merge، حذف/تبديل/إنشاء branch، تعديل remote أو التاريخ.
+- بعد كل مهمة: اعرض الملفات المتغيرة وملخص diff واقترح commit message، وانتظر.
+
+## طريقة العمل
+- مهمة واحدة في كل مرة. خطة قصيرة (3–6 أسطر) ثم انتظار «تمام».
+- لا تنتقل للمهمة التالية تلقائياً. لا تدّعِ نجاح اختبار لم يُشغَّل.
+- عند نقص معلومة: لا تخترعها، اسأل Farah.
+
+## الحالة
+- **آخر مهمة مكتملة:** ADM-00 — Project Inspection (2026-11-27).
+- **المهمة التالية:** ADM-01 — Dashboard Layout.
+- **معلّق حتى ADM-01:** معالجة 8 أخطاء Lint في ملفات shadcn المولّدة (لا تؤثر على Build).

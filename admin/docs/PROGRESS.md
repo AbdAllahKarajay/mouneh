@@ -1,0 +1,86 @@
+# PROGRESS.md — سجل التنفيذ (Part B Dashboard)
+
+> سجل تفصيلي لكل مهمة. لا تُحذف السجلات السابقة؛ يُضاف سجل جديد لكل مهمة.
+
+---
+
+### Task: ADM-00 — Project Inspection
+
+- **Date:** 2026-11-27
+- **Status:** Completed
+- **Goal:** فهم المشروع الحالي قبل أي تعديل.
+
+- **Implementation:**
+  - فحص بنية المستودع: `admin/` (لوحة الإدارة، نطاق العمل) و`web/` (الموقع، قالب Vite فارغ، خارج النطاق).
+  - مطابقة `package.json` مع `package-lock.json` (lockfileVersion 3) و`node_modules`: كلها متطابقة.
+  - فحص Dashboard Block (dashboard-01) وLogin Block (login-01) و`components.json`.
+  - فحص Router وTheme وRTL وإعدادات TypeScript/ESLint/Vite.
+  - تشغيل Type Check وLint (دون Build لأنه يكتب في `dist/`).
+  - فحص Git بالقراءة فقط.
+  - التأكد من وجود `docs/concept.md` (أُضيف من Farah أثناء المهمة: `admin/docs/concept.md`، 1305 سطراً).
+
+- **Findings:**
+  - **Stack:** React 19.3، TypeScript 6.0، Vite 8.3 (port 5174)، Tailwind v4، shadcn 4.23 (style `radix-vega`، baseColor neutral، iconLibrary lucide)، radix-ui، `cn` (حزمة shadcn-ui بديلة لـ clsx + tailwind-merge، يعاد تصديرها من `@/lib/utils`).
+  - **مثبتة مسبقاً:** react-router-dom 7.18، @tanstack/react-table 9.3، zod 4.6، axios 1.21، recharts، @dnd-kit، sonner، vaul، next-themes.
+  - **غير مثبتة:** TanStack Query، React Hook Form، date-fns، MSW.
+  - **shadcn ui (23):** avatar, badge, breadcrumb, button, card, chart, checkbox, drawer, dropdown-menu, field, input, label, select, separator, sheet, sidebar, skeleton, sonner, table, tabs, toggle, toggle-group, tooltip.
+  - **Dashboard Block:** `src/app/dashboard/page.tsx` + `app-sidebar`, `nav-main`, `nav-documents`, `nav-secondary`, `nav-user`, `site-header`, `section-cards`, `chart-area-interactive`, `data-table` (TanStack Table v9 + dnd-kit). يعمل كما نزل، ويحتوي بيانات وهمية: `data.json` (68 سجلاً)، أرقام ثابتة في البطاقات، بيانات الرسم، "Acme Inc." ومستخدم "shadcn". الروابط كلها `#`.
+  - **Login Block:** `src/app/login/page.tsx` + `login-form.tsx`. UI فقط بلا submit/state/validation، نصوص إنجليزية، يتضمن Google Login وSign up (خارج النطاق).
+  - **Router:** `BrowserRouter` في `App.tsx`: `/login`، `/dashboard`، `*` → `/login`. لا Layout route ولا Guard.
+  - **Theme:** ألوان shadcn الافتراضية (oklch neutral) + `.dark`. لا ألوان هوية. next-themes بلا Provider. `Toaster` غير مركّب. خط Inter (لا يدعم العربية).
+  - **RTL:** غير مفعّل. `index.html` بـ `lang="en"` بلا `dir`. `components.json` بـ `"rtl": false`. ملفات `ui/` والبلوكات تستخدم خصائص فيزيائية (`pl/pr/left/right/ml`).
+  - **Git:** branch `main`، commit-ان، remote `origin` على GitHub.
+
+- **Files Created:** `admin/docs/PROGRESS.md`، `admin/CLAUDE.md`.
+- **Files Modified:** `admin/IMPLEMENTATION_PLAN.md` (حالة ADM-00، القرارات، Progress Log).
+- **Source code:** لم يُعدَّل أي ملف كود أو إعداد.
+
+- **Architecture Decisions (موافقة Farah — 2026-11-27):**
+  1. موقع التوثيق: `admin/docs/` (`concept.md`، `PROGRESS.md`) و`admin/CLAUDE.md`.
+  2. اعتماد المكتبات المثبتة: React Router 7، TanStack Table 9، Zod 4، axios (أساس api-client). تأجيل TanStack Query وReact Hook Form وdate-fns.
+  3. RTL: ضبط `"rtl": true` في `components.json` وإعادة إضافة مكونات `ui` عبر shadcn CLI بـ `--overwrite`، مع `dir="rtl" lang="ar"` في `index.html` — بعد التحقق من سلوكه في مستودع shadcn الرسمي (ضمن ADM-01).
+  4. إبقاء `src/components/ui` مكانه (متوافق مع CLI)، وإنشاء `src/app/` و`src/shared/` و`src/features/` للباقي.
+  5. بادئة المسارات `/admin/...`.
+  6. Branch: `feature/dashboard-foundation` لمهام ADM-01 → ADM-06 (أُنشئ محلياً، بلا commit أو push).
+  7. خط عربي: موافَق عليه مبدئياً؛ طريقة الإضافة (حزمة fontsource أم Google Fonts) تُحسم عند ADM-01.
+  8. أخطاء Lint في ملفات shadcn المولّدة: تُحسم طريقة التعامل (ترك أم استثناء في ESLint) عند ADM-01.
+
+- **API Contracts:** لا يوجد.
+- **Business Rules:** لا يوجد.
+
+- **Validation:**
+  - Type Check (`npx tsc -p tsconfig.app.json --noEmit`): ✅ نجح بدون أخطاء.
+  - Lint (`npx eslint .`): ❌ 8 أخطاء، كلها في ملفات مولّدة من shadcn:
+    - `react-refresh/only-export-components`: `components/data-table.tsx`، `ui/badge.tsx`، `ui/button.tsx`، `ui/sidebar.tsx`، `ui/tabs.tsx`، `ui/toggle.tsx`.
+    - `react-hooks/set-state-in-effect`: `hooks/use-mobile.ts`، `components/chart-area-interactive.tsx`.
+  - Build: لم يُشغّل (يكتب في `dist/`).
+
+- **Manual Testing:** لا يوجد (مهمة فحص).
+
+- **Remaining Issues:**
+  - إزالة البيانات الوهمية من Dashboard Block عند تكييفه (ADM-01).
+  - حسم طريقة الخط العربي ومعالجة أخطاء Lint (ADM-01).
+  - الأسئلة المفتوحة 5–20 في القسم 15 من الخطة ما زالت معلّقة.
+
+- **Next Step:** ADM-01 — Dashboard Layout (بعد عرض خطة قصيرة وموافقة Farah).
+
+---
+
+### Task: ADM-00.1 — Arabic Font
+
+- **Date:** 2026-11-27
+- **Status:** Completed
+- **Goal:** حسم الخط العربي (معلّق من ADM-00) واختيار الأفضل أداءً بتوجيه من Farah.
+- **Implementation:**
+  - تثبيت `@fontsource-variable/cairo@5.3.0` (خط Variable مستضاف ذاتياً، يغطي العربية واللاتينية).
+  - إزالة `@fontsource-variable/inter` لأن Cairo يغطي اللاتينية أيضاً، فلا حاجة لخطين.
+  - `src/index.css`: استبدال import الخط وقيمة `--font-sans` بـ `'Cairo Variable'`.
+- **Files Modified:** `package.json`، `package-lock.json`، `src/index.css`.
+- **Architecture Decisions:**
+  - Self-hosted بدل Google Fonts: لا طلب لنطاق خارجي، لا اعتماد على الشبكة، يُخزَّن مع ملفات التطبيق.
+  - ملف Variable واحد لكل الأوزان بدل ملف لكل وزن.
+  - `unicode-range`: المتصفح ينزّل فقط ملف المجموعة المستخدمة (arabic ≈ 31 kB، latin ≈ 34 kB، latin-ext ≈ 17 kB بصيغة woff2).
+- **Validation:** Type Check ✅، Build ✅ (ملفات Cairo فقط، ولا ملفات Inter)، Lint: نفس الأخطاء الثمانية السابقة (لم تتغير).
+- **Manual Testing:** لم يُختبر بصرياً بعد؛ سيُراجع مع RTL في ADM-01.
+- **Remaining Issues:** معالجة أخطاء Lint في ملفات shadcn (اقتراح: إعادة توليدها مع RTL ثم استثناء قاعدة `react-refresh/only-export-components` لمجلد `components/ui` فقط — يحتاج موافقة لأنه تعديل ESLint).
+- **Next Step:** ADM-01 — Dashboard Layout.

@@ -350,3 +350,43 @@
 
 - **Remaining Issues:** البندان أعلاه؛ تأكيد مسارات Part A معها.
 - **Next Step:** ADM-10 — Unified Orders Table (Stage 1).
+
+---
+
+### Task: Brand Logo (طلب مباشر من Farah)
+
+- **Date:** 2026-11-28
+- **Status:** Completed
+- **Goal:** استبدال أيقونة العلامة المؤقتة (CookingPot) بشعار المنصة الرسمي.
+- **Implementation:**
+  - الشعار وُضع في `dist/logo.svg`، و`dist/` يُمسح مع كل Build ومستثنى من Git، فنُسخ إلى `src/assets/brand/logo.svg` (يُضمَّن في الـ Bundle).
+  - تعديل وحيد على الملف: `viewBox` من `0 0 160 160` إلى `33 61 94 45` لقصّ الفراغ حول الرسم. الألوان والرسم كما هي.
+  - مكوّن `src/app/components/BrandLogo.tsx` (`sm` للـ Sidebar، `lg` للدخول). الشعار بنص Cream ورسم Burgundy، لذلك يُعرض على خلفية داكنة (token `foreground` = Dark Brown) ليكون مقروءاً على الخلفيات الفاتحة.
+  - استُبدلت الأيقونة في `AppSidebar` و`LoginPage`.
+- **Files Created:** `src/assets/brand/logo.svg`، `src/app/components/BrandLogo.tsx`.
+- **Files Modified:** `src/components/app-sidebar.tsx`، `src/features/auth/pages/LoginPage.tsx`.
+- **Validation:** Type Check ✅، Build ✅، Lint: نفس الخطأ الوحيد السابق.
+- **Manual Testing:** صفحة الدخول تعرض الشعار بوضوح. الـ Sidebar لم يُعرض بصرياً (يحتاج جلسة دخول حقيقية)، ويستخدم نفس المكوّن.
+- **Remaining Issues:** `favicon.svg` ما زال أيقونة Vite الافتراضية (لم يُطلب تغييره).
+
+---
+
+### Task: Dev Preview Mode (طلب مباشر من Farah)
+
+- **Date:** 2026-11-28
+- **Status:** Completed
+- **Goal:** تمكين Farah من الدخول للوحة واستكشافها قبل توفر الـ Backend.
+- **Decision (Farah — 2026-11-28):** **استثناء معتمد من قاعدة No Mock** يقتصر على *جلسة الدخول* في وضع التطوير فقط. لا بيانات Domain وهمية (طلبات، مدراء…): الصفحات تبقى تستدعي الـ API الحقيقي وتعرض حالاتها الحقيقية.
+- **Implementation:**
+  - `src/app/providers/dev-preview-session.ts`: يعيد جلسة معاينة فقط إذا `import.meta.env.DEV` **و** `VITE_DEV_PREVIEW_ROLE` مضبوط (`super_admin` أو `admin`)، مع `VITE_DEV_PREVIEW_PERMISSIONS` (مفاتيح مفصولة بفواصل) للـ admin.
+  - `AuthProvider`: يبدأ بجلسة المعاينة إن وُجدت ويتخطى استعادة الجلسة؛ الخروج لا يستدعي الـ API؛ الدخول بعد الخروج يعيد جلسة المعاينة. `useAuth()` يوفر `isDevPreview`.
+  - `src/app/components/DevPreviewBanner.tsx`: شريط تحذير ظاهر دائماً أثناء المعاينة (داخل `DashboardLayout`).
+  - `.env.example` يوثّق المتغيرين (فارغين = معطّل). `.env.local` (مستثنى من Git) أُنشئ محلياً بـ `VITE_DEV_PREVIEW_ROLE=super_admin`.
+- **Files Created:** `src/app/providers/dev-preview-session.ts`، `src/app/components/DevPreviewBanner.tsx`، `.env.local` (محلي فقط).
+- **Files Modified:** `src/app/providers/AuthProvider.tsx`، `src/shared/lib/auth/auth-context.ts`، `src/app/layouts/DashboardLayout.tsx`، `src/app/labels.ts`، `src/vite-env.d.ts`، `.env.example`.
+- **Validation:** Type Check ✅، Build ✅، Lint: نفس الخطأ الوحيد السابق. **لا أثر لكود جلسة المعاينة في ملفات الـ Build** (بحث نصي عن `dev-preview` و`VITE_DEV_PREVIEW` واسم المستخدم التجريبي = 0).
+- **Manual Testing:**
+  - Super Admin: دخول مباشر إلى `/admin`، الشريط ظاهر، الشعار في الـ Sidebar، 17 عنصراً، قائمة المستخدم تفتح لليسار في RTL، «تسجيل الخروج» يحوّل إلى `/admin/login`.
+  - Admin بصلاحيات `orders,events`: الـ Sidebar يعرض الرئيسية والطلبات والمناسبات فقط؛ `/admin/settings/payment` تعرض صفحة 403 «لا تملك صلاحية الوصول» — أول اختبار بصري لصفحة 403.
+  - لم يُختبر: الدخول مجدداً من صفحة الدخول بعد الخروج في وضع المعاينة.
+- **Remaining Issues:** عند توفر الـ Backend: تفريغ `VITE_DEV_PREVIEW_ROLE` في `.env.local` وضبط `VITE_API_BASE_URL`.

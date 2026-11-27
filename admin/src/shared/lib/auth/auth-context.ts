@@ -20,6 +20,8 @@ export type AuthContextValue = {
   session: AuthSession | null
   user: AuthUser | null
   isLoggedIn: boolean
+  /** DEV ONLY: true when the session is the local preview session (not from the Backend). */
+  isDevPreview: boolean
   /** Why the last session check failed (e.g. service not connected), if it did. */
   sessionError: ApiError | null
   login: (credentials: LoginCredentials) => Promise<void>

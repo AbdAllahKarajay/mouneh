@@ -3,16 +3,18 @@
  * @feature app
  * @purpose Owns the admin session: restores it from the Backend on load, exposes login/logout,
  *          reacts to 401s, and feeds AccessContext to the permission system.
- * @data Uses authApi (features/auth). Session = Backend response only; nothing is faked.
+ * @data Uses authApi (features/auth). Session = Backend response, except the DEV-ONLY preview
+ *       session (approved exception, `npm run dev` + VITE_DEV_PREVIEW_ROLE only, never in builds).
  * @rules - 401 on any authenticated request clears the session → RequireAuth sends to login.
  *        - No refresh-token flow (not defined by the Backend).
  *        - Lives in app/ (composition root) so shared code never imports a feature.
- * @uses authApi, AuthReactContext, AccessReactContext, setUnauthorizedHandler
+ * @uses authApi, getDevPreviewSession, AuthReactContext, AccessReactContext, setUnauthorizedHandler
  * @used-by AppRoot
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 
+import { getDevPreviewSession } from "@/app/providers/dev-preview-session"
 import { ROUTES } from "@/app/router/paths"
 import { authApi } from "@/features/auth/api/auth.api"
 import { setUnauthorizedHandler } from "@/shared/lib/api/api-client"
@@ -29,12 +31,16 @@ import type { AuthSession, AuthStatus } from "@/shared/types/auth"
 export function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const [session, setSession] = useState<AuthSession | null>(null)
-  const [status, setStatus] = useState<AuthStatus>("loading")
+  // DEV-ONLY preview session (approved exception, see dev-preview-session.ts). Always null in builds.
+  const [devPreview] = useState(getDevPreviewSession)
+  const isDevPreview = devPreview !== null
+  const [session, setSession] = useState<AuthSession | null>(devPreview)
+  const [status, setStatus] = useState<AuthStatus>(isDevPreview ? "authenticated" : "loading")
   const [sessionError, setSessionError] = useState<ApiError | null>(null)
 
-  // Restore the session once on load.
+  // Restore the session once on load (skipped in dev preview).
   useEffect(() => {
+    if (isDevPreview) return
     let cancelled = false
     authApi
       .getSession()
@@ -53,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [isDevPreview])
 
   // Any authenticated request returning 401 ends the session.
   useEffect(() => {
@@ -64,22 +70,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(null)
   }, [])
 
-  const login = useCallback(async (credentials: LoginCredentials) => {
-    const next = await authApi.login(credentials)
-    setSession(next)
-    setStatus("authenticated")
-    setSessionError(null)
-  }, [])
+  const login = useCallback(
+    async (credentials: LoginCredentials) => {
+      // Dev preview: re-enter the preview session without calling the API.
+      const next = devPreview ?? (await authApi.login(credentials))
+      setSession(next)
+      setStatus("authenticated")
+      setSessionError(null)
+    },
+    [devPreview]
+  )
 
   const logout = useCallback(async () => {
     try {
-      await authApi.logout()
+      if (!isDevPreview) await authApi.logout()
     } finally {
       setSession(null)
       setStatus("anonymous")
       navigate(ROUTES.login, { replace: true })
     }
-  }, [navigate])
+  }, [isDevPreview, navigate])
 
   const requireLogin = useCallback(() => {
     if (status === "authenticated") return true
@@ -93,12 +103,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       user: session?.user ?? null,
       isLoggedIn: status === "authenticated",
+      isDevPreview,
       sessionError,
       login,
       logout,
       requireLogin,
     }),
-    [login, logout, requireLogin, session, sessionError, status]
+    [isDevPreview, login, logout, requireLogin, session, sessionError, status]
   )
 
   const access = useMemo<AccessContext | null>(

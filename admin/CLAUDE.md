@@ -54,9 +54,11 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 
 ## No Mock Data (إلزامي)
 لا Mock Data، لا MSW، لا Fake Responses، لا سجلات تجريبية داخل المكونات، لا مجلدات mocks/handlers. عند غياب API: Loading/Empty/Error حقيقية.
+**الاستثناء الوحيد المعتمد (2026-11-28):** Dev Preview — جلسة دخول فقط (`src/app/providers/dev-preview-session.ts`) في `npm run dev` عبر `VITE_DEV_PREVIEW_ROLE`/`VITE_DEV_PREVIEW_PERMISSIONS` في `.env.local`، مع `DevPreviewBanner`، ومحذوفة من الـ Build. لا توسّعه لبيانات Domain.
 ملاحظة: `section-cards` و`chart-area-interactive` و`nav-documents` و`nav-secondary` غير معروضة وما زالت تحتوي بيانات/نصوص تجريبية — تُنظَّف عند استخدامها.
 
 ## Theme وRTL
+- الشعار: `src/assets/brand/logo.svg` عبر `BrandLogo` (`src/app/components/`) على خلفية داكنة؛ لا تضع ملفات المصدر في `dist/` (يُمسح مع كل Build).
 - ألوان الهوية مطبّقة في `src/index.css` (`--brand-*`، والـ Hex هناك فقط): Dark Brown #2B1A14، Burgundy #7A1F2B، Olive #5B6B3A، Orange #E8A35C، Cream #EFE3CF، Ivory #FBF5EA. استخدم tokens فقط: `primary` (Burgundy)، `background` (Ivory)، `secondary/muted/sidebar` (Cream)، `success` (Olive)، `warning` (Orange)، `info`، `destructive`. Dark mode بلا هوية بعد.
 - الواجهة عربية RTL. خصائص منطقية فقط (`ms/me/ps/pe/start/end/text-start/text-end`). ممنوع `ml/mr/pl/pr/left/right`.
 - مطبّق: `"rtl": true` في `components.json` (المكونات الجديدة تُضاف RTL تلقائياً)، `migrate rtl` على `ui/`، `DirectionProvider dir="rtl"`، `<html lang="ar" dir="rtl">`، Sidebar بـ `side="right" dir="rtl"`. الأيقونات الاتجاهية تحتاج `rtl:rotate-180`.

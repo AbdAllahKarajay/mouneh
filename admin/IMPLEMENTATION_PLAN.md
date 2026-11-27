@@ -1636,6 +1636,7 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 - **(ADM-03) Lint:** `react-refresh/only-export-components` موقوفة لـ `src/components/ui/**` فقط. `@dnd-kit/*` أُزيلت مع `data-table.tsx` القديم.
 - **(ADM-04) Auth (PROPOSED):** جلسة Cookie httpOnly + `withCredentials`، لا Token في الواجهة، لا Refresh Flow؛ المعرّف بريد إلكتروني؛ Endpoints في `features/auth/api/auth.endpoints.ts`. بلا `VITE_API_BASE_URL` اللوحة مغلقة خلف الدخول وتعرض «الخدمة غير متصلة بعد».
 - **(ADM-05) Contracts:** كل العقود PROPOSED في `docs/api-contracts/`. Pagination مؤقتاً `page/limit` + `meta.total` (س9). الحقول المالية للطلب غير معرّفة حتى الاتفاق (Contract 4). مسارات الـ Endpoints في التوثيق فقط حتى تأكيدها.
+- **(2026-11-28) استثناء No Mock — Dev Preview:** جلسة دخول تجريبية في `npm run dev` فقط عبر `VITE_DEV_PREVIEW_ROLE` (+ `VITE_DEV_PREVIEW_PERMISSIONS`) في `.env.local`، مع شريط تحذير دائم، ومحذوفة من الـ Build. لا يشمل الاستثناء أي بيانات Domain.
 - **(ADM-02) مسارات Part A:** مقترحة (`/admin/products`…) وتحتاج موافقة A؛ المسار بلا صفحة يعرض «قيد الإنشاء».
 
 ## اقتراحات أولية تحتاج الموافقة

@@ -29,6 +29,10 @@ export const appLabels = {
     commission: "العمولة",
     activityLog: "سجل النشاطات",
   },
+  devPreview: {
+    title: "وضع المعاينة (للتطوير فقط)",
+    description: "جلسة تجريبية محلية بلا Backend — لا توجد بيانات حقيقية، ولا يظهر هذا الوضع في نسخة الإنتاج.",
+  },
   routeTitles: {
     orderDetails: "تفاصيل الطلب",
     ordersScheduled: "الطلبات المجدولة",

@@ -7,14 +7,14 @@
  *        - Shows the Backend/API error as returned; never simulates success.
  *        - Already signed in → redirected to the requested page or /admin.
  *        - No customer registration in the dashboard.
- * @uses LoginForm, useAuth, validateLogin, LoadingState
+ * @uses BrandLogo, LoginForm, useAuth, validateLogin, LoadingState
  * @used-by router.tsx
  * @spec IMPLEMENTATION_PLAN §7
  */
-import { CookingPotIcon } from "lucide-react"
 import { useState } from "react"
 import { Navigate, useLocation, useNavigate, type Location } from "react-router-dom"
 
+import { BrandLogo } from "@/app/components/BrandLogo"
 import { appLabels } from "@/app/labels"
 import { ROUTES } from "@/app/router/paths"
 import { LoginForm } from "@/components/login-form"
@@ -74,11 +74,9 @@ export function LoginPage() {
   return (
     <div className="flex min-h-svh w-full items-center justify-center bg-background p-6 md:p-10">
       <div className="flex w-full max-w-sm flex-col gap-6">
-        <div className="flex items-center justify-center gap-2 self-center text-lg font-semibold">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <CookingPotIcon className="size-4" />
-          </div>
-          {appLabels.brandName}
+        <div className="flex flex-col items-center gap-2 self-center">
+          <BrandLogo size="lg" />
+          <span className="text-lg font-semibold">{appLabels.brandName}</span>
         </div>
         {status === "loading" ? (
           <LoadingState label={authLabels.checkingSession} />

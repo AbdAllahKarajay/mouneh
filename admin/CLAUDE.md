@@ -30,6 +30,8 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 ## البنية
 - `src/components/ui/` — مكونات shadcn (تبقى مكانها). إضافة مكون: `npx shadcn@latest add <name>` فقط. لا تعديل يدوي إلا Theme Tokens.
 - `src/components/` — ملفات Dashboard Block وLogin Block (تُكيَّف ولا يعاد بناؤها، ولا تُحذف Sidebar).
+- Router: Data Router (`createBrowserRouter`) في `src/app/router/router.tsx`. المسارات في `ROUTES` (`paths.ts`). عنوان الصفحة عبر `handle: { title }` ويقرؤه `SiteHeader`. كل صفحات الداشبورد أبناء `DashboardLayout` (`src/app/layouts/`).
+- التنقل: `src/app/config/sidebar-config.ts` (يُوسَّع في ADM-02). نصوص الـ Shell في `src/app/labels.ts`.
 - `src/app/` (layouts, router, providers, config) · `src/shared/` (components, hooks, lib/api, types) · `src/features/<feature>/` (pages, components, api, hooks, types, labels.ts).
 - المصدر المرجعي لـ shadcn: https://github.com/shadcn-ui/ui
 
@@ -44,12 +46,12 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 
 ## No Mock Data (إلزامي)
 لا Mock Data، لا MSW، لا Fake Responses، لا سجلات تجريبية داخل المكونات، لا مجلدات mocks/handlers. عند غياب API: Loading/Empty/Error حقيقية.
-ملاحظة: Dashboard Block الحالي يحتوي بيانات وهمية (`data.json`، أرقام ثابتة، Acme) — تُزال عند تكييفه.
+ملاحظة: `section-cards` و`chart-area-interactive` و`data-table` و`nav-documents` و`nav-secondary` و`nav-user` غير معروضة وما زالت تحتوي بيانات/نصوص تجريبية — تُنظَّف عند استخدامها.
 
 ## Theme وRTL
 - ألوان الهوية عبر CSS Variables فقط (لا Hex داخل Components): Dark Brown #2B1A14، Burgundy #7A1F2B، Olive #5B6B3A، Orange #E8A35C، Cream #EFE3CF، Ivory #FBF5EA.
 - الواجهة عربية RTL. خصائص منطقية فقط (`ms/me/ps/pe/start/end/text-start/text-end`). ممنوع `ml/mr/pl/pr/left/right`.
-- القرار: `"rtl": true` في `components.json` + إعادة إضافة `ui` عبر CLI بـ `--overwrite` + `dir="rtl" lang="ar"` (بعد التحقق من المستودع الرسمي).
+- مطبّق: `"rtl": true` في `components.json` (المكونات الجديدة تُضاف RTL تلقائياً)، `migrate rtl` على `ui/`، `DirectionProvider dir="rtl"`، `<html lang="ar" dir="rtl">`، Sidebar بـ `side="right" dir="rtl"`. الأيقونات الاتجاهية تحتاج `rtl:rotate-180`.
 - المسارات بالبادئة `/admin/...`. Responsive: Desktop أساسي + Tablet + Mobile.
 
 ## Git Safety
@@ -63,6 +65,7 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - عند نقص معلومة: لا تخترعها، اسأل Farah.
 
 ## الحالة
-- **آخر مهمة مكتملة:** ADM-00 — Project Inspection (2026-11-27).
-- **المهمة التالية:** ADM-01 — Dashboard Layout.
-- **معلّق حتى ADM-01:** معالجة 8 أخطاء Lint في ملفات shadcn المولّدة (لا تؤثر على Build).
+- **آخر مهمة مكتملة:** ADM-01 — Dashboard Layout (2026-11-27).
+- **المهمة التالية:** ADM-02 — Sidebar Configuration & Route Protection.
+- **معلّق:** 9 أخطاء Lint في ملفات shadcn المولّدة (لا تؤثر على Build)؛ ألوان الهوية لم تُطبّق بعد.
+- **تشغيل للمعاينة:** `D:\mouneh\.claude\launch.json` (اسم `admin-dev`).

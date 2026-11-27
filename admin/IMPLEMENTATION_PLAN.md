@@ -1679,6 +1679,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 
 ### ADM-01 — Dashboard Layout
 
+- [x] **Status:** Completed — 2026-11-27 — تفاصيل في `docs/PROGRESS.md`. RTL عبر `shadcn migrate rtl`، Data Router، `/admin`. Type Check ✅، Build ✅، Lint ❌ (ملفات shadcn المولّدة فقط).
+
 **الهدف:** تجهيز Layout موحداً.
 
 المطلوب:
@@ -2244,6 +2246,10 @@ refactor(shared): extract reusable data table
 - 2026-11-27 — ADM-00.1 — Arabic Font — Completed
   - Replaced Inter with self-hosted Cairo Variable (package.json, lock, src/index.css).
   - Type Check and Build passed; Lint unchanged (8 pre-existing errors).
+- 2026-11-27 — ADM-01 — Dashboard Layout — Completed
+  - RTL via official `shadcn migrate rtl` + DirectionProvider; DashboardLayout with Outlet; Data Router under /admin.
+  - Demo data removed (data.json, Acme, demo nav/user); Arabic empty home state.
+  - Type Check and Build passed; Lint 9 errors in shadcn-generated files; browser-tested desktop + mobile.
 
 ---
 

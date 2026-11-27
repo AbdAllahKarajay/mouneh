@@ -1,12 +1,21 @@
+/**
+ * @component DashboardLayout
+ * @feature app
+ * @purpose Shared shell for every dashboard page (Admin and Super Admin).
+ * @data None. Pages render inside the Outlet.
+ * @rules Built from the shadcn dashboard-01 block structure; do not replace the sidebar.
+ *        RTL: the sidebar sits on the right (side="right", dir="rtl").
+ * @uses AppSidebar, SiteHeader, SidebarProvider, SidebarInset
+ * @used-by router.tsx
+ * @spec concept.md §11, §12
+ */
+import { Outlet } from "react-router-dom"
+
 import { AppSidebar } from "@/components/app-sidebar"
-import { ChartAreaInteractive } from "@/components/chart-area-interactive"
-import { DataTable } from "@/components/data-table"
-import { SectionCards } from "@/components/section-cards"
 import { SiteHeader } from "@/components/site-header"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
-import data from "./data.json"
 
-export default function Page() {
+export function DashboardLayout() {
   return (
     <SidebarProvider
       style={
@@ -16,18 +25,12 @@ export default function Page() {
         } as React.CSSProperties
       }
     >
-      <AppSidebar variant="inset" />
+      <AppSidebar variant="inset" side="right" dir="rtl" />
       <SidebarInset>
         <SiteHeader />
         <div className="flex flex-1 flex-col">
           <div className="@container/main flex flex-1 flex-col gap-2">
-            <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-              <SectionCards />
-              <div className="px-4 lg:px-6">
-                <ChartAreaInteractive />
-              </div>
-              <DataTable data={data} />
-            </div>
+            <Outlet />
           </div>
         </div>
       </SidebarInset>

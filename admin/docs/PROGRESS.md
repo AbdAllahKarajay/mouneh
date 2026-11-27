@@ -84,3 +84,50 @@
 - **Manual Testing:** لم يُختبر بصرياً بعد؛ سيُراجع مع RTL في ADM-01.
 - **Remaining Issues:** معالجة أخطاء Lint في ملفات shadcn (اقتراح: إعادة توليدها مع RTL ثم استثناء قاعدة `react-refresh/only-export-components` لمجلد `components/ui` فقط — يحتاج موافقة لأنه تعديل ESLint).
 - **Next Step:** ADM-01 — Dashboard Layout.
+
+---
+
+### Task: ADM-01 — Dashboard Layout
+
+- **Date:** 2026-11-27
+- **Status:** Completed
+- **Goal:** Layout موحّد عربي RTL مبني على Dashboard Block الحالي، بلا بيانات وهمية.
+
+- **Implementation:**
+  - **RTL (المسار الرسمي لـ shadcn):** `npx shadcn@latest migrate rtl` حوّل 14 ملفاً في `components/ui` إلى خصائص منطقية وضبط `"rtl": true` في `components.json`. أُضيف `direction` عبر CLI. الخطوة اليدوية الرسمية للـ Sidebar: `rtl:rotate-180` على أيقونة `SidebarTrigger` (باقي خطوات Sidebar كانت موجودة أصلاً في النسخة المولّدة).
+  - `index.html`: `lang="ar" dir="rtl"` وعنوان عربي. `main.tsx`: `DirectionProvider dir="rtl"`.
+  - **Layout:** `DashboardLayout` بنفس بنية dashboard-01 (`SidebarProvider` + `AppSidebar variant="inset" side="right" dir="rtl"` + `SiteHeader` + `Outlet`).
+  - **Router:** انتقال إلى `createBrowserRouter` + `RouterProvider` (Data Router) لدعم `handle` و`useMatches`. المسارات: `/admin/login`، `/admin` (index → الرئيسية داخل الـ Layout)، `*` → `/admin`. لا Guards بعد (ADM-02/04).
+  - **عنوان الصفحة:** كل Route يعلن `handle.title`، و`SiteHeader` يقرأ أعمق عنوان عبر `useMatches`.
+  - **تكييف البلوك:** إزالة Acme والمستخدم الوهمي وعناصر nav التجريبية وQuick Create/Inbox. `NavMain` يعرض عناصر من `sidebar-config.ts` مع Active state عبر `matchPath` ويغلق الـ Sheet على الموبايل عند التنقل. NavUser غير معروض حتى ADM-04.
+  - **الرئيسية:** `DashboardHomePage` بحالة فارغة حقيقية بالعربية.
+  - إصلاح خصائص فيزيائية في `site-header` و`login-form` و`nav-user`.
+
+- **Files Created:** `src/app/layouts/DashboardLayout.tsx`، `src/app/router/router.tsx`، `src/app/router/paths.ts`، `src/app/router/route-handle.ts`، `src/app/config/sidebar-config.ts`، `src/app/labels.ts`، `src/features/dashboard-home/pages/DashboardHomePage.tsx`، `src/features/dashboard-home/labels.ts`، `src/components/ui/direction.tsx` (CLI).
+- **Files Modified:** `index.html`، `components.json`، `src/main.tsx`، `src/App.tsx`، `src/components/{app-sidebar,nav-main,site-header,login-form,nav-user}.tsx`، و14 ملفاً في `src/components/ui/` (عبر `migrate rtl`) + سطر يدوي في `ui/sidebar.tsx`.
+- **Files Deleted:** `src/app/dashboard/page.tsx` (انتقلت بنيته إلى DashboardLayout)، `src/app/dashboard/data.json` (بيانات وهمية).
+- **Kept (غير معروضة، مرجع لاحق):** `section-cards.tsx`، `chart-area-interactive.tsx`، `data-table.tsx` (ADM-03/ADM-30)، `nav-documents.tsx`، `nav-secondary.tsx`، `nav-user.tsx` (ADM-04). ما زالت تحتوي بيانات/نصوص تجريبية وخصائص فيزيائية وتُعالج عند استخدامها.
+
+- **Architecture Decisions:**
+  - Data Router (`createBrowserRouter`) بدل `BrowserRouter` كأساس دائم.
+  - مسارات مركزية في `ROUTES`، وعناوين الصفحات عبر `handle` بدل تكرارها في الـ Header.
+  - `sidebar-config.ts` أُنشئ بالحد الأدنى (`label/route/icon/end`)؛ الصلاحيات والمجموعات والتنقل الكامل في ADM-02.
+  - الـ Sidebar على اليمين (`side="right"`) كما يوصي توثيق shadcn لـ RTL.
+- **API Contracts:** لا يوجد.
+- **Business Rules:** لا Mock Data.
+
+- **Validation:**
+  - Type Check ✅.
+  - Build ✅.
+  - Lint ❌ 9 أخطاء، كلها في ملفات مولّدة من shadcn/البلوك (الثمانية السابقة + `ui/direction.tsx` من نوع `only-export-components`). لا أخطاء في الملفات الجديدة.
+- **Manual Testing (المتصفح المدمج):**
+  - Desktop 1280×800: الـ Sidebar يمين، «الرئيسية» نشطة، العنوان في الـ Header، الخط Cairo، الطي يعمل ويخفي الـ Sidebar بلا Horizontal Overflow.
+  - Mobile 375×812: الـ Sidebar يفتح كـ Sheet من اليمين بـ `dir="rtl"`، بلا Overflow.
+  - `/whatever` → `/admin`، و`/admin/login` يعرض نموذج الدخول. لا أخطاء في Console.
+  - لم يُختبر: Tablet بشكل منفصل، Dark mode، شريط الـ Rail (hover) في RTL.
+
+- **Remaining Issues:**
+  - Lint في ملفات shadcn المولّدة (اقتراح سابق: استثناء `react-refresh/only-export-components` لـ `components/ui` — يحتاج موافقة).
+  - ألوان الهوية (Theme Tokens) لم تُطبّق بعد — ليست ضمن ADM-01؛ تحتاج تحديد المهمة المناسبة.
+  - أُضيف `D:\mouneh\.claude\launch.json` (إعداد تشغيل المتصفح المدمج، خارج `admin/`، غير مُضاف لـ Git).
+- **Next Step:** ADM-02 — Sidebar Configuration & Route Protection.

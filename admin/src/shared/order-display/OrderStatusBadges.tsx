@@ -1,6 +1,6 @@
 /**
  * @component OrderStatusBadge, PaymentStatusBadge
- * @feature orders
+ * @feature shared (order display)
  * @purpose Map order / payment statuses to the shared StatusBadge (label + tone).
  * @props status
  * @rules Display only — the two statuses are independent and never merged.
@@ -8,8 +8,8 @@
  * @uses StatusBadge, orders labels
  * @used-by OrdersPage columns, OrderDetailsPage
  */
-import { orderStatusLabels, paymentStatusLabels } from "@/features/orders/labels"
-import type { OrderStatus, PaymentStatus } from "@/features/orders/types/order.types"
+import { orderStatusLabels, paymentStatusLabels } from "@/shared/order-display/order-labels"
+import type { OrderStatus, PaymentStatus } from "@/shared/order-display/order-enums"
 import { StatusBadge, type StatusTone } from "@/shared/components/status-badge/StatusBadge"
 
 const orderStatusTones: Record<OrderStatus, StatusTone> = {

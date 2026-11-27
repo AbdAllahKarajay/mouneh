@@ -13,12 +13,12 @@ import { EyeIcon } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { orderDetailsPath } from "@/app/router/paths"
-import { OrderStatusBadge, PaymentStatusBadge } from "@/features/orders/components/OrderStatusBadges"
+import { OrderStatusBadge, PaymentStatusBadge } from "@/shared/order-display/OrderStatusBadges"
 import {
   GiftIndicator,
   OrderTypeBadge,
   ScheduledIndicator,
-} from "@/features/orders/components/OrderTypeIndicators"
+} from "@/shared/order-display/OrderTypeIndicators"
 import { ordersLabels } from "@/features/orders/labels"
 import type { OrderListItem } from "@/features/orders/types/order-api.types"
 import { DataTableColumnHeader } from "@/shared/components/data-table/DataTableColumnHeader"

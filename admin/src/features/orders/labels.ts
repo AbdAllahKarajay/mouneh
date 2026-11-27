@@ -4,40 +4,13 @@
  * @purpose Arabic UI strings for the orders feature (table, filters, details, statuses).
  * @spec concept.md §10.1–§10.3
  */
-import type { OrderStatus, OrderType, PaymentStatus } from "@/features/orders/types/order.types"
+import { orderFlagLabels } from "@/shared/order-display/order-labels"
 
-export const orderTypeLabels: Record<OrderType, string> = {
-  regular: "عادي",
-  shipping: "شحن خارجي",
-  event: "مناسبة",
-}
-
-export const orderStatusLabels: Record<OrderStatus, string> = {
-  pending: "بانتظار المراجعة",
-  awaiting_payment: "بانتظار الدفع",
-  confirmed: "مؤكد",
-  preparing: "قيد التحضير",
-  ready: "جاهز",
-  out_for_delivery: "خرج للتوصيل",
-  shipped: "تم الشحن",
-  in_transit: "في الطريق",
-  delivered: "تم التسليم",
-  rejected: "مرفوض",
-  cancelled: "ملغى",
-}
-
-export const paymentStatusLabels: Record<PaymentStatus, string> = {
-  unpaid: "غير مدفوع",
-  paid: "مدفوع",
-  failed: "فشل الدفع",
-  refunded: "مُسترد",
-}
+// Type / status / payment labels are shared (dashboard-home, Part A): re-exported for this feature.
+export { orderStatusLabels, orderTypeLabels, paymentStatusLabels } from "@/shared/order-display/order-labels"
 
 export const ordersLabels = {
-  scheduled: "مجدول",
-  notScheduled: "غير مجدول",
-  gift: "هدية",
-  notGift: "ليس هدية",
+  ...orderFlagLabels,
   yes: "نعم",
   no: "لا",
   all: "الكل",

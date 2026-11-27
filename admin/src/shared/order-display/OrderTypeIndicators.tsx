@@ -1,6 +1,6 @@
 /**
  * @component OrderTypeBadge, ScheduledIndicator, GiftIndicator
- * @feature orders
+ * @feature shared (order display)
  * @purpose Show the three independent order dimensions: type, scheduled, gift.
  * @props orderType / value
  * @rules Scheduled and gift are flags, never order types.
@@ -10,8 +10,8 @@
 import { CalendarClockIcon, GiftIcon, PackageIcon, PartyPopperIcon, PlaneIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
-import { orderTypeLabels, ordersLabels } from "@/features/orders/labels"
-import type { OrderType } from "@/features/orders/types/order.types"
+import { orderFlagLabels, orderTypeLabels } from "@/shared/order-display/order-labels"
+import type { OrderType } from "@/shared/order-display/order-enums"
 
 const typeIcons = {
   regular: PackageIcon,
@@ -60,14 +60,14 @@ export function ScheduledIndicator({ value }: { value: boolean }) {
     <FlagIndicator
       value={value}
       icon={CalendarClockIcon}
-      onLabel={ordersLabels.scheduled}
-      offLabel={ordersLabels.notScheduled}
+      onLabel={orderFlagLabels.scheduled}
+      offLabel={orderFlagLabels.notScheduled}
     />
   )
 }
 
 export function GiftIndicator({ value }: { value: boolean }) {
   return (
-    <FlagIndicator value={value} icon={GiftIcon} onLabel={ordersLabels.gift} offLabel={ordersLabels.notGift} />
+    <FlagIndicator value={value} icon={GiftIcon} onLabel={orderFlagLabels.gift} offLabel={orderFlagLabels.notGift} />
   )
 }

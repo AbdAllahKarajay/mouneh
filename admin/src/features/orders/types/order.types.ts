@@ -16,26 +16,10 @@ import type { ID, ISODate, ISODateTime } from "@/shared/types/common"
 
 // ── Dimensions ─────────────────────────────────────────────────────────────
 
-export const ORDER_TYPES = ["regular", "shipping", "event"] as const
-export type OrderType = (typeof ORDER_TYPES)[number]
-
-export const ORDER_STATUSES = [
-  "pending",
-  "awaiting_payment",
-  "confirmed",
-  "preparing",
-  "ready",
-  "out_for_delivery",
-  "shipped",
-  "in_transit",
-  "delivered",
-  "rejected",
-  "cancelled",
-] as const
-export type OrderStatus = (typeof ORDER_STATUSES)[number]
-
-export const PAYMENT_STATUSES = ["unpaid", "paid", "failed", "refunded"] as const
-export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
+// Values shared with other features (dashboard-home, Part A) live in shared/order-display.
+export { ORDER_STATUSES, ORDER_TYPES, PAYMENT_STATUSES } from "@/shared/order-display/order-enums"
+export type { OrderStatus, OrderType, PaymentStatus } from "@/shared/order-display/order-enums"
+import type { OrderStatus, OrderType, PaymentStatus } from "@/shared/order-display/order-enums"
 
 /**
  * Actions an admin may perform on an order.

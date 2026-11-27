@@ -42,12 +42,12 @@ import { GrandmaSummaryCard } from "@/features/orders/components/GrandmaSummaryC
 import { OrderActionsBar } from "@/features/orders/components/OrderActionsBar"
 import { OrderSection } from "@/features/orders/components/OrderSection"
 import { PaymentCountdown } from "@/features/orders/components/PaymentCountdown"
-import { OrderStatusBadge, PaymentStatusBadge } from "@/features/orders/components/OrderStatusBadges"
+import { OrderStatusBadge, PaymentStatusBadge } from "@/shared/order-display/OrderStatusBadges"
 import {
   GiftIndicator,
   OrderTypeBadge,
   ScheduledIndicator,
-} from "@/features/orders/components/OrderTypeIndicators"
+} from "@/shared/order-display/OrderTypeIndicators"
 import { ordersLabels } from "@/features/orders/labels"
 import { useOrderDetails } from "@/features/orders/hooks/useOrderDetails"
 import type { DeliveryAddress, OrderDetails, OrderItem } from "@/features/orders/types/order.types"

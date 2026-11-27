@@ -9,7 +9,7 @@
  *          Orders feature (plan §9); they inherit the orders permission.
  *        - Static view paths are declared before `:orderId` for readability; React Router
  *          ranks static segments above dynamic ones anyway.
- * @uses sectionRoute, getSidebarItem, ROUTES, OrdersPage, OrderDetailsPage, DeliveryShippingPage
+ * @uses sectionRoute, getSidebarItem, ROUTES, orders / delivery / super-admin pages
  * @used-by router.tsx
  */
 import { Navigate, type RouteObject } from "react-router-dom"
@@ -22,6 +22,12 @@ import { sectionRoute } from "@/app/router/route-helpers"
 import { DeliveryShippingPage } from "@/features/delivery-shipping/pages/DeliveryShippingPage"
 import { OrderDetailsPage } from "@/features/orders/pages/OrderDetailsPage"
 import { OrdersPage } from "@/features/orders/pages/OrdersPage"
+import { ActivityLogPage } from "@/features/super-admin/activity-log/pages/ActivityLogPage"
+import { AdminsPage } from "@/features/super-admin/admins/pages/AdminsPage"
+import { CommissionPage } from "@/features/super-admin/commission/pages/CommissionPage"
+import { PaymentSettingsPage } from "@/features/super-admin/payment-settings/pages/PaymentSettingsPage"
+import { RolesPage } from "@/features/super-admin/roles-permissions/pages/RolesPage"
+import { SystemSettingsPage } from "@/features/super-admin/system-settings/pages/SystemSettingsPage"
 
 const titles = appLabels.routeTitles
 
@@ -70,11 +76,11 @@ export const partBRoutes: RouteObject[] = [
     },
   ]),
 
-  // Super Admin (concept §12)
-  sectionRoute(getSidebarItem(ROUTES.admins)),
-  sectionRoute(getSidebarItem(ROUTES.roles)),
-  sectionRoute(getSidebarItem(ROUTES.systemSettings)),
-  sectionRoute(getSidebarItem(ROUTES.paymentSettings)),
-  sectionRoute(getSidebarItem(ROUTES.commission)),
-  sectionRoute(getSidebarItem(ROUTES.activityLog)),
+  // Super Admin (concept §12) — Stage 3
+  sectionRoute(getSidebarItem(ROUTES.admins), [{ index: true, element: <AdminsPage /> }]), // ADM-31
+  sectionRoute(getSidebarItem(ROUTES.roles), [{ index: true, element: <RolesPage /> }]), // ADM-32
+  sectionRoute(getSidebarItem(ROUTES.systemSettings), [{ index: true, element: <SystemSettingsPage /> }]), // ADM-33
+  sectionRoute(getSidebarItem(ROUTES.paymentSettings), [{ index: true, element: <PaymentSettingsPage /> }]), // ADM-34
+  sectionRoute(getSidebarItem(ROUTES.commission), [{ index: true, element: <CommissionPage /> }]), // ADM-35
+  sectionRoute(getSidebarItem(ROUTES.activityLog), [{ index: true, element: <ActivityLogPage /> }]), // ADM-36
 ]

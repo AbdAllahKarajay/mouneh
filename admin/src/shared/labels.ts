@@ -32,6 +32,12 @@ export const sharedLabels = {
     sortAscending: "ترتيب تصاعدي",
     sortDescending: "ترتيب تنازلي",
   },
+  form: {
+    save: "حفظ",
+    cancel: "إلغاء",
+    reset: "تراجع عن التغييرات",
+    saved: "تم الحفظ.",
+  },
   fields: {
     required: "هذا الحقل مطلوب.",
     selectPlaceholder: "اختر…",

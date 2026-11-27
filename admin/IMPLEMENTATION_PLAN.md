@@ -1639,6 +1639,7 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 - **(2026-11-28) استثناء No Mock — Dev Preview:** جلسة دخول تجريبية في `npm run dev` فقط عبر `VITE_DEV_PREVIEW_ROLE` (+ `VITE_DEV_PREVIEW_PERMISSIONS`) في `.env.local`، مع شريط تحذير دائم، ومحذوفة من الـ Build. لا يشمل الاستثناء أي بيانات Domain.
 - **(ADM-10) Orders table:** حالة الجدول في الـ URL؛ `useApiQuery` بدل مكتبة بيانات؛ تواريخ `ar-u-nu-latn`؛ `date_from/date_to` على تاريخ إنشاء الطلب (مقترح)؛ حقلا عرض PROVISIONAL `customer_name`/`grandma_name`.
 - **(Stage 2) Status Flow:** في `src/features/orders/lib/status-flow.ts` (لا `shared/`، احتراماً لـ §5.1). `available_actions` من الـ Backend أولاً. سبب الرفض إلزامي والإلغاء اختياري حتى يحدد العقد. العروض المفلترة = إعداد فوق `OrdersPage`.
+- **(Stage 3) عرض الطلبات المشترك:** قيم الأنواع والحالات وتسمياتها وشاراتها في `src/shared/order-display/` (تحتاجها الرئيسية وتقارير A)؛ منطق الطلبات باقٍ في `features/orders`. Dashboard Summary = `GET /admin/dashboard/stats` واحد. قيم تحقق مؤقتة: عملة ISO، مهل 1–720 ساعة، عمولة 0–100 بمنزلتين، لغات `ar`/`en`.
 - **(ADM-02) مسارات Part A:** مقترحة (`/admin/products`…) وتحتاج موافقة A؛ المسار بلا صفحة يعرض «قيد الإنشاء».
 
 ## اقتراحات أولية تحتاج الموافقة
@@ -1957,6 +1958,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 
 ### ADM-30 — Dashboard Home
 
+- [x] **Status:** Completed — 2026-11-28 — تفاصيل في `docs/PROGRESS.md` (Stage 3). Dashboard Summary API واحد (`docs/api-contracts/dashboard.md`)، أرقام A قابلة لـ `null`.
+
 المطلوب:
 - Statistics Cards.
 - Orders Requiring Attention.
@@ -1970,6 +1973,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 
 ### ADM-31 — Admin Management
 
+- [x] **Status:** Completed — 2026-11-28 — قائمة، تفاصيل، إضافة، تعديل، تفعيل/إيقاف، تغيير الدور (مع حماية الذات).
+
 المطلوب:
 - Admins List.
 - Admin Details.
@@ -1979,6 +1984,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 - Assign Role.
 
 ### ADM-32 — Roles & Permissions
+
+- [x] **Status:** Completed — 2026-11-28 — الأدوار + مصفوفة صلاحيات من Catalog الـ Backend.
 
 المطلوب:
 - Roles List.
@@ -1993,6 +2000,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 
 ### ADM-33 — System Settings
 
+- [x] **Status:** Completed — 2026-11-28 — اسم المنصة، اللغة، العملة مع تحقق وحفظ/تراجع.
+
 المطلوب:
 - Settings Page.
 - General Settings.
@@ -2001,6 +2010,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 - Validation.
 
 ### ADM-34 — Payment Settings
+
+- [x] **Status:** Completed — 2026-11-28 — طرق الدفع (تفعيل/إيقاف) ومهل الدفع؛ بلا مفاتيح سرية ولا تكامل وهمي.
 
 المطلوب:
 - Payment Methods.
@@ -2011,6 +2022,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 لا تنشئ Fake Payment Integration.
 
 ### ADM-35 — Commission
+
+- [x] **Status:** Completed — 2026-11-28 — عرض وتحديث النسبة بتحقق وتأكيد؛ لا حساب للمستحقات.
 
 المطلوب:
 - Current Commission.
@@ -2023,6 +2036,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 
 ### ADM-36 — Activity Log
 
+- [x] **Status:** Completed — 2026-11-28 — سجل للقراءة فقط مع بحث ونطاق تاريخ وترقيم وتفاصيل.
+
 المطلوب:
 - Activity List.
 - Filters.
@@ -2034,6 +2049,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 لا تنشئ Logs محلية وهمية.
 
 ### Checkpoint 3
+
+- [x] **Status (2026-11-28):** مكتمل تقنياً. معلّق خارجياً: س5، س6، س7، س14، س16، س17، س18، وContract 6/7 مع A.
 
 - Dashboard Home جاهزة.
 - Super Admin Pages جاهزة.
@@ -2325,6 +2342,10 @@ refactor(shared): extract reusable data table
 - 2026-11-28 — Stage 2 (ADM-20, ADM-21, ADM-22, ADM-23) — Completed
   - Order actions + status flow + payment countdown; grandma summary copy/print; 4 filtered views on one table; ship dialog.
   - Type Check and Build passed; logic and UI tested in preview + temporary harness; Checkpoint 2 complete.
+- 2026-11-28 — Stage 3 (ADM-30 → ADM-36) — Completed
+  - Dashboard home (summary contract), admins, roles + permission matrix, system / payment / commission settings, activity log.
+  - Order display moved to shared/order-display; new shared FormDialog / SettingsCard / SettingsLoader.
+  - Type Check and Build passed; pages and dialogs tested in preview + temporary harness; Checkpoint 3 complete (external items pending).
 
 ---
 

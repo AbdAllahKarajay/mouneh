@@ -53,3 +53,21 @@
 
 Q5 (حقول Admin النهائية وطريقة كلمة المرور الأولى: دعوة أم تعيين)، Q6 (حقول Role)،
 Q7 (مفاتيح الصلاحيات)، هل يمكن حذف دور مستخدم.
+
+## Settings, Commission & Activity Log (Stage 3 — PROPOSED)
+
+| Operation | Method & Path | Body / Query | Response |
+|---|---|---|---|
+| System settings | `GET` / `PUT /admin/settings/system` | `{ platform_name, language, currency }` | same |
+| Payment settings | `GET /admin/settings/payment` | — | `{ methods: [{ key, label, enabled }], deadlines: { shipping_hours, event_hours, subscription_hours } }` |
+| Enable / disable method | `PATCH /admin/settings/payment/methods/:key` | `{ enabled }` | method |
+| Payment deadlines | `PUT /admin/settings/payment/deadlines` | `{ shipping_hours, event_hours, subscription_hours }` | deadlines |
+| Commission | `GET` / `PUT /admin/commission` | `{ rate }` (percent) | `{ rate, updated_at, updated_by_name }` |
+| Activity log | `GET /admin/activity-log` | `page, limit, search?, date_from?, date_to?` | `PaginatedResponse<{ id, actor_id, actor_name, action, module, target, details, created_at }>` |
+
+Code: `src/features/super-admin/{system-settings/system-settings.ts, payment-settings/payment-settings.ts, commission/commission.ts, activity-log/activity-log.ts}` + `admins/api/admins.api.ts`, `roles-permissions/api/roles.api.ts`.
+
+**Validation (PROVISIONAL):** currency = ISO 4217 (3 letters); deadlines = whole hours 1–720 (Q18);
+commission = 0–100 with ≤ 2 decimals (Q17). **Secrets** of the payment provider are never returned.
+**Languages** shown in the UI (`ar`, `en`) are provisional until the Backend lists supported languages.
+**Self-protection:** the UI hides role change / deactivation for the signed-in admin; the Backend must enforce it.

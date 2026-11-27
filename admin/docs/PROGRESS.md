@@ -572,3 +572,68 @@
 - **معلّق خارجياً:** تأكيد Endpoints وشكل `available_actions` (س10، س11)، إلزامية سبب الإلغاء، الحقول المالية (Contract 4)، إضافات صف القائمة للعروض.
 
 - **Next Step:** Stage 3 — ADM-30 Dashboard Home.
+
+---
+
+### Stage 3 — Dashboard Home & Super Admin (ADM-30 → ADM-36)
+
+- **Date:** 2026-11-28
+- **Status:** Completed (كل الصفحات جاهزة للربط؛ التنفيذ الفعلي ينتظر Backend)
+
+#### Decisions (ضمن القيود، موثّقة)
+- **عرض الطلبات المشترك:** نُقلت قيم الأنواع والحالات وتسمياتها وشارات العرض (`OrderStatusBadge`، `OrderTypeBadge`، المؤشرات) إلى `src/shared/order-display/` لأن الرئيسية (وتقارير A — Contract 4) تحتاجها ولا يجوز استيراد Feature أخرى. منطق الطلبات (status flow، الإجراءات) بقي في `features/orders`. `features/orders/types` و`labels` تعيد تصديرها فلم يتغير أي استدعاء آخر.
+- **Dashboard Summary:** Endpoint واحد (`GET /admin/dashboard/stats`، plan §11.5) لكل الأرقام؛ أرقام A (`active_subscriptions`، `out_of_stock_products`) قابلة لأن تكون `null` وتُعرض «—» مع توضيح.
+- **بطاقات الإحصائيات:** تكييف `SectionCards` من بلوك dashboard-01 ليأخذ البيانات كـ props (حُذفت الأرقام والاتجاهات الوهمية) — دون إعادة بناء.
+- **مكونات مشتركة جديدة:** `FormDialog` (نماذج الإضافة/التعديل: Pending وخطأ API وإغلاق بعد النجاح فقط)، `SettingsCard` (حفظ/تراجع مع تتبع التغييرات ورسالة نجاح/خطأ)، `SettingsLoader` (لا يعرض النموذج إلا بقيم الـ Backend).
+- **حماية الذات:** لا يظهر «تغيير الدور» أو «إيقاف» للمدير المسجّل نفسه، ولا «تغيير الدور» لحسابات Super Admin (والـ Backend يجب أن يفرضها).
+- **الأدوار من الـ Backend:** الـ Admins تقرأ الأدوار من نفس Endpoint الأدوار (مسار فقط، دون استيراد Feature).
+- **قيم مؤقتة موثّقة:** لغات (`ar`، `en`)، تحقق العملة ISO، مهل الدفع 1–720 ساعة، العمولة 0–100 بمنزلتين.
+
+#### ADM-30 — Dashboard Home
+- `features/dashboard-home/{types/dashboard.types.ts, api/dashboard.api.ts, hooks/useDashboardSummary.ts, labels.ts, pages/DashboardHomePage.tsx}` + `components/section-cards.tsx` (مكيّف).
+- 8 بطاقات (مع روابط للجداول المفلترة)، «طلبات تحتاج متابعة» (5 بنود مع روابط)، «التسليمات القادمة» (طلبات + تسليمات اشتراكات مع نوع التاريخ)، «أحدث الطلبات» (جدول مع النوع والمؤشرات والحالة).
+
+#### ADM-31 — Admin Management
+- `features/super-admin/admins/{api/admins.api.ts, hooks/useAdmins.ts, labels.ts, components/AdminFormDialog.tsx, components/AssignRoleDialog.tsx, pages/AdminsPage.tsx}`.
+- قائمة بحث + فلتر الحالة + ترقيم؛ إضافة (اسم، بريد، دور)، تعديل، تفاصيل، تغيير الدور، تفعيل/إيقاف بتأكيد.
+
+#### ADM-32 — Roles & Permissions
+- `features/super-admin/roles-permissions/{api/roles.api.ts, hooks/useRoles.ts, labels.ts, components/PermissionMatrix.tsx, components/RoleFormDialog.tsx, pages/RolesPage.tsx}`.
+- قائمة الأدوار، تفاصيل (مصفوفة للقراءة)، إنشاء/تعديل مع مصفوفة صلاحيات مجمّعة حسب القسم و«تحديد الكل» لكل قسم — من Catalog الـ Backend فقط.
+
+#### ADM-33 — System Settings
+- `features/super-admin/system-settings/{system-settings.ts, pages/SystemSettingsPage.tsx}`: اسم المنصة، اللغة، العملة + تحقق + حفظ/تراجع.
+
+#### ADM-34 — Payment Settings
+- `features/super-admin/payment-settings/{payment-settings.ts, pages/PaymentSettingsPage.tsx}`: طرق الدفع (تفعيل/إيقاف بتأكيد)، مهل الدفع للشحن والمناسبات والاشتراكات، وبطاقة «مزوّد الدفع» توضح أن المفاتيح السرية لا تُعرض.
+
+#### ADM-35 — Commission
+- `features/super-admin/commission/{commission.ts, pages/CommissionPage.tsx}`: النسبة الحالية وآخر تحديث وبواسطة من، وتحديث بتحقق ثم تأكيد. لا حساب للمستحقات.
+
+#### ADM-36 — Activity Log
+- `features/super-admin/activity-log/{activity-log.ts, pages/ActivityLogPage.tsx}`: جدول للقراءة فقط + بحث + نطاق تاريخ + ترقيم + حوار تفاصيل.
+
+#### Shared / Routes / Docs
+- **Created:** `src/shared/order-display/{order-enums.ts, order-labels.ts}`، `src/shared/components/form-dialog/FormDialog.tsx`، `src/shared/components/settings-card/{SettingsCard, SettingsLoader}.tsx`، `docs/api-contracts/dashboard.md`.
+- **Moved:** `features/orders/components/{OrderStatusBadges, OrderTypeIndicators}.tsx` → `src/shared/order-display/`.
+- **Modified:** `features/orders/{types/order.types.ts, labels.ts}` (إعادة تصدير)، مستوردو الشارات في orders، `src/shared/labels.ts` (`form`)، `src/app/router/routes/part-b-routes.tsx` (الصفحات السبع)، `docs/api-contracts/super-admin.md`.
+
+#### Validation
+- Type Check ✅، Build ✅، Lint: الخطأ الوحيد السابق في `chart-area-interactive.tsx` (غير معروض).
+
+#### Manual Testing (وضع المعاينة Super Admin، بلا Backend)
+- الصفحات السبع (الرئيسية، المدراء، الأدوار، إعدادات النظام، الدفع، العمولة، السجل): العنوان الصحيح وحالة «تعذّر تحميل البيانات — الخدمة غير متصلة» مع إعادة المحاولة؛ صفحات الإعدادات لا تعرض قيماً افتراضية.
+- «إضافة مدير»: رسالة تعذّر تحميل الأدوار، والإرسال فارغاً → «أدخل الاسم.» و«أدخل البريد الإلكتروني.»؛ أُضيف بعدها تعطيل الحفظ عند تعذّر الأدوار.
+- «إضافة دور»: رسالة تعذّر تحميل الصلاحيات و«حفظ» معطّل.
+- **مصفوفة الصلاحيات وبطاقات الإحصائيات** (تركيب مؤقت بكائنات اختبار داخل الجلسة، أُزيل بعدها): حالة القسم «جزئي» ثم «تحديد الكل» يختار القسم كاملاً والعداد «2 من 2»، والنقر مجدداً يفرّغه؛ البطاقة تعرض «1,234» و«—» مع التوضيح للقيمة `null`.
+- Mobile 375: لا Overflow. لا أخطاء Console.
+- **لم يُختبر (يحتاج Backend):** عرض بيانات حقيقية وكل عمليات الحفظ في الصفحات السبع.
+
+#### Checkpoint 3 — المراجعة
+- ✅ Dashboard Home جاهزة (Contract 7 مقترح).
+- ✅ Super Admin Pages جاهزة (6 صفحات).
+- ✅ Admin Management، Roles & Permissions، System Settings، Payment Settings، Commission، Activity Log جاهزة للربط.
+- ✅ صلاحيات الوصول مطبّقة (Route Guard `super_admin` + إخفاء الـ Sidebar + حماية الذات في الإجراءات).
+- **معلّق خارجياً:** س5، س6، س7، س14، س16، س17، س18، وContract 6/7 مع A.
+
+- **Next Step:** لا توجد مهام تالية في IMPLEMENTATION_PLAN.md بعد Stage 3 — المتبقي ربط الـ Backend الحقيقي وحسم الأسئلة المفتوحة.

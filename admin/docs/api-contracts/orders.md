@@ -14,7 +14,9 @@
 | `id` | ID | PROVISIONAL |
 | `order_number` | string | PROVISIONAL |
 | `customer_id` | ID | PROVISIONAL (Contract 5) |
+| `customer_name` | string | PROVISIONAL — عمود «العميل» في الجدول الموحد (plan §8.4) |
 | `grandma_id` | ID | concept §16 |
+| `grandma_name` | string | PROVISIONAL — عمود «الجدة» في الجدول الموحد (plan §8.4) |
 | `order_type` | `regular \| shipping \| event` | concept §16 |
 | `is_scheduled`, `is_gift` | boolean | concept §16 |
 | `status` | OrderStatus (11 قيمة) | concept §10.2 |
@@ -61,6 +63,13 @@
 
 Approve: regular/scheduled → `confirmed`؛ shipping/event → `awaiting_payment` (يحددها الـ Backend).
 انتقال غير مسموح → `409`. كل Mutation تعيد الطلب المحدّث.
+
+### Frontend URL (ADM-10)
+
+`/admin/orders?q=&customer=&type=&status=&payment=&scheduled=&gift=&from=&to=&sort=&dir=&page=&limit=`
+يُحوَّل إلى `OrdersQuery` (`customer` → `customer_id`، `type` → `order_type`، `payment` → `payment_status`،
+`q` → `search`، `from`/`to` → `date_from`/`date_to`). القيم غير الصالحة تُتجاهل ولا تُرسل.
+`date_from`/`date_to` مقترحان على **تاريخ إنشاء الطلب**. فلتر الجدة معلّق (قائمة الجدّات عند A).
 
 ### List filters (plan §8.4 — كلها قابلة للجمع)
 

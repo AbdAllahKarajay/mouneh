@@ -1,0 +1,141 @@
+/**
+ * @labels ordersLabels
+ * @feature orders
+ * @purpose Arabic UI strings for the orders feature (table, filters, details, statuses).
+ * @spec concept.md §10.1–§10.3
+ */
+import type { OrderStatus, OrderType, PaymentStatus } from "@/features/orders/types/order.types"
+
+export const orderTypeLabels: Record<OrderType, string> = {
+  regular: "عادي",
+  shipping: "شحن خارجي",
+  event: "مناسبة",
+}
+
+export const orderStatusLabels: Record<OrderStatus, string> = {
+  pending: "بانتظار المراجعة",
+  awaiting_payment: "بانتظار الدفع",
+  confirmed: "مؤكد",
+  preparing: "قيد التحضير",
+  ready: "جاهز",
+  out_for_delivery: "خرج للتوصيل",
+  shipped: "تم الشحن",
+  in_transit: "في الطريق",
+  delivered: "تم التسليم",
+  rejected: "مرفوض",
+  cancelled: "ملغى",
+}
+
+export const paymentStatusLabels: Record<PaymentStatus, string> = {
+  unpaid: "غير مدفوع",
+  paid: "مدفوع",
+  failed: "فشل الدفع",
+  refunded: "مُسترد",
+}
+
+export const ordersLabels = {
+  scheduled: "مجدول",
+  notScheduled: "غير مجدول",
+  gift: "هدية",
+  notGift: "ليس هدية",
+  yes: "نعم",
+  no: "لا",
+  all: "الكل",
+
+  table: {
+    orderNumber: "رقم الطلب",
+    customer: "العميل",
+    grandma: "الجدة",
+    type: "نوع الطلب",
+    scheduled: "مجدول",
+    gift: "هدية",
+    createdAt: "تاريخ الطلب",
+    deliveryDate: "موعد التسليم",
+    paymentStatus: "حالة الدفع",
+    status: "حالة الطلب",
+    viewDetails: "عرض التفاصيل",
+    emptyTitle: "لا توجد طلبات",
+    emptyFilteredTitle: "لا توجد طلبات مطابقة",
+    emptyFilteredDescription: "جرّب تغيير الفلاتر أو مسحها.",
+  },
+
+  filters: {
+    searchPlaceholder: "ابحث برقم الطلب أو اسم العميل…",
+    type: "نوع الطلب",
+    status: "حالة الطلب",
+    paymentStatus: "حالة الدفع",
+    scheduled: "الجدولة",
+    gift: "الهدية",
+    dateFrom: "من تاريخ",
+    dateTo: "إلى تاريخ",
+    reset: "مسح الفلاتر",
+    customerFilter: "طلبات عميل محدد",
+    clearCustomer: "إلغاء فلتر العميل",
+  },
+
+  details: {
+    back: "العودة إلى الطلبات",
+    notFoundTitle: "الطلب غير موجود",
+    notFoundDescription: "ربما حُذف الطلب أو أن الرابط غير صحيح.",
+    sections: {
+      general: "معلومات عامة",
+      customer: "العميل",
+      items: "المنتجات",
+      grandma: "الجدة",
+      delivery: "التوصيل",
+      shipping: "الشحن",
+      scheduled: "الجدولة",
+      event: "المناسبة",
+      gift: "الهدية",
+      payment: "الدفع",
+      reasons: "سبب الرفض أو الإلغاء",
+    },
+    fields: {
+      orderNumber: "رقم الطلب",
+      createdAt: "تاريخ الطلب",
+      updatedAt: "آخر تحديث",
+      type: "نوع الطلب",
+      status: "حالة الطلب",
+      paymentStatus: "حالة الدفع",
+      scheduled: "مجدول",
+      gift: "هدية",
+      name: "الاسم",
+      phone: "الهاتف",
+      adminPhone: "هاتف التواصل للإدارة",
+      orderHours: "ساعات استقبال الطلبات",
+      product: "المنتج",
+      quantity: "الكمية",
+      zone: "المنطقة",
+      address: "العنوان",
+      deliveryDate: "موعد التسليم",
+      deliveryPeriod: "فترة التسليم",
+      prepareStartDate: "تاريخ بدء التحضير",
+      country: "بلد الوجهة",
+      city: "المدينة",
+      recipient: "المستلم",
+      recipientPhone: "هاتف المستلم",
+      shippingAddress: "عنوان الشحن",
+      preferredShippingDate: "تاريخ الإرسال المفضل",
+      shippingNotes: "ملاحظات الشحن",
+      shippingCompany: "شركة الشحن",
+      trackingNumber: "رقم التتبع",
+      eventType: "نوع المناسبة",
+      eventDate: "تاريخ المناسبة",
+      eventTime: "وقت المناسبة",
+      peopleCount: "عدد الأشخاص",
+      location: "الموقع",
+      contactPhone: "رقم التواصل",
+      notes: "ملاحظات",
+      packaging: "التغليف",
+      cardMessage: "رسالة البطاقة",
+      sender: "اسم المرسل",
+      hideSender: "إخفاء اسم المرسل",
+      paymentDeadline: "مهلة الدفع",
+      paymentLink: "رابط الدفع",
+      openPaymentLink: "فتح رابط الدفع",
+      rejectReason: "سبب الرفض",
+      cancelReason: "سبب الإلغاء",
+      canCancel: "قابل للإلغاء",
+    },
+  },
+} as const

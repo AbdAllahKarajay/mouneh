@@ -13,7 +13,7 @@
  * @uses axios, api-config, api-error
  * @used-by feature API services (features/<feature>/api/*.api.ts)
  */
-import axios, { type AxiosRequestConfig } from "axios"
+import axios, { isCancel, type AxiosRequestConfig } from "axios"
 
 import { apiConfig, isApiConfigured } from "@/shared/lib/api/api-config"
 import { ApiError, toApiError } from "@/shared/lib/api/api-error"
@@ -46,6 +46,7 @@ export async function apiRequest<T>({ skipAuthRedirect, ...config }: ApiRequestO
     const response = await apiClient.request<T>(config)
     return response.data
   } catch (error) {
+    if (isCancel(error)) throw error
     const apiError = toApiError(error)
     if (apiError.kind === "unauthorized" && !skipAuthRedirect) {
       onUnauthorized?.()

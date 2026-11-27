@@ -100,7 +100,6 @@ export function DataTable<TData extends RowData>({
   })
 
   const headerGroups = table.getHeaderGroups()
-  const columnCount = headerGroups.at(-1)?.headers.length ?? columns.length
   const rows = table.getRowModel().rows
 
   let body: ReactNode
@@ -144,15 +143,9 @@ export function DataTable<TData extends RowData>({
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody>
-            {body ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={columnCount} className="p-0 whitespace-normal">
-                  {body}
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((row) => (
+          {!body && (
+            <TableBody>
+              {rows.map((row) => (
                 <TableRow key={row.id}>
                   {row.getAllCells().map((cell) => (
                     <TableCell key={cell.id}>
@@ -160,10 +153,12 @@ export function DataTable<TData extends RowData>({
                     </TableCell>
                   ))}
                 </TableRow>
-              ))
-            )}
-          </TableBody>
+              ))}
+            </TableBody>
+          )}
         </Table>
+        {/* States render outside the scrollable table so they stay readable on narrow screens. */}
+        {body && <div className="border-t">{body}</div>}
       </div>
 
       {pagination && (

@@ -390,3 +390,73 @@
   - Admin بصلاحيات `orders,events`: الـ Sidebar يعرض الرئيسية والطلبات والمناسبات فقط؛ `/admin/settings/payment` تعرض صفحة 403 «لا تملك صلاحية الوصول» — أول اختبار بصري لصفحة 403.
   - لم يُختبر: الدخول مجدداً من صفحة الدخول بعد الخروج في وضع المعاينة.
 - **Remaining Issues:** عند توفر الـ Backend: تفريغ `VITE_DEV_PREVIEW_ROLE` في `.env.local` وضبط `VITE_API_BASE_URL`.
+
+---
+
+### Task: ADM-10 — Unified Orders Table
+
+- **Date:** 2026-11-28
+- **Status:** Completed (جاهز للربط؛ يعرض حالة «الخدمة غير متصلة» حتى يتوفر Backend)
+- **Goal:** جدول موحد لكل الطلبات مع بحث وفلاتر مجتمعة وترتيب وترقيم من الخادم ومؤشرات النوع والجدولة والهدية وفلتر العميل (Contract 5).
+
+- **Decisions (ضمن القيود):**
+  - **حالة الجدول في الـ URL** (`q, customer, type, status, payment, scheduled, gift, from, to, sort, dir, page, limit`) لتبقى بعد التحديث وتُشارك، وتدعم `/admin/orders?customer=ID`. القيم غير الصالحة تُتجاهل.
+  - **لا مكتبة بيانات:** `useApiQuery` بسيط (Loading/Error/Refetch + إلغاء الطلب القديم بـ AbortSignal)، لأن TanStack Query غير معتمد.
+  - **عمود الإجمالي محذوف** حتى الاتفاق على الحقول المالية (Contract 4).
+  - **فلتر الجدة مؤجل:** قائمة الجدّات ملك A وتحتاج Endpoint متفقاً عليه.
+  - أُضيف للـ Order حقلان PROVISIONAL للعرض: `customer_name` و`grandma_name` (عمودا العميل والجدة في §8.4) — وُثّقا في `orders.md`. **تغيير في عقد Order يجب إبلاغ A به.**
+  - التواريخ: `Intl` بالعربية مع أرقام لاتينية (`ar-u-nu-latn`)، بلا مكتبة.
+  - حجم الصفحة الافتراضي 20 (10/20/50).
+
+- **Implementation:**
+  - Shared: `hooks/useApiQuery.ts`، `hooks/useDebouncedValue.ts`، `lib/format/date.ts`، `components/data-table/DataTableFilterSelect.tsx`؛ `api-client.ts` يمرّر إلغاء الطلب (`isCancel`) دون تحويله لخطأ.
+  - **DataTable (تحسين):** حالات التحميل/الخطأ/الفراغ تُعرض الآن **خارج** الجدول القابل للتمرير، لأنها كانت تُقص على الموبايل داخل خلية بعرض الجدول.
+  - `DataTableColumnHeader`: أصبح عاماً على نوع القيمة (`TValue`).
+  - Orders: `api/orders.endpoints.ts` (PROPOSED)، `api/orders.api.ts` (`list`, `details`)، `hooks/useOrders.ts`، `hooks/useOrdersQueryParams.ts`، `labels.ts` (أنواع، حالات، حالات دفع، نصوص الجدول والفلاتر والتفاصيل)، `components/OrderStatusBadges.tsx` (ربط الحالات بدرجات StatusBadge)، `components/OrderTypeIndicators.tsx` (نوع/مجدول/هدية)، `components/OrdersFilters.tsx`، `pages/OrdersPage.tsx`.
+  - الأعمدة: رقم الطلب (رابط للتفاصيل)، العميل، الجدة، النوع، مجدول، هدية، تاريخ الطلب ↕، موعد التسليم ↕، حالة الدفع، حالة الطلب، الإجراءات (عرض التفاصيل).
+  - `part-b-routes.tsx`: `/admin/orders` → `OrdersPage`.
+
+- **Files Created:** `src/shared/hooks/{useApiQuery, useDebouncedValue}.ts`، `src/shared/lib/format/date.ts`، `src/shared/components/data-table/DataTableFilterSelect.tsx`، `src/features/orders/{labels.ts, api/orders.endpoints.ts, api/orders.api.ts, hooks/useOrders.ts, hooks/useOrdersQueryParams.ts, components/OrderStatusBadges.tsx, components/OrderTypeIndicators.tsx, components/OrdersFilters.tsx, pages/OrdersPage.tsx}`.
+- **Files Modified:** `src/shared/lib/api/api-client.ts`، `src/shared/components/data-table/{DataTable, DataTableColumnHeader}.tsx`، `src/features/orders/types/order.types.ts`، `src/app/router/routes/part-b-routes.tsx`، `docs/api-contracts/orders.md`.
+- **API Contracts:** Orders list/details (PROPOSED) + حقلا العرض الجديدان + شكل URL الواجهة.
+- **Business Rules:** `status` و`payment_status` منفصلان؛ النوع والجدولة والهدية أبعاد مستقلة؛ لا فلترة/ترتيب/ترقيم محلي؛ لا حساب أسعار.
+
+- **Validation:** Type Check ✅، Build ✅، Lint: نفس الخطأ الوحيد السابق.
+- **Manual Testing (وضع المعاينة، بلا Backend):**
+  - `/admin/orders?customer=c-7&type=shipping&status=bogus&page=3` → شارة «طلبات عميل محدد»، فلتر النوع «شحن خارجي»، `status=bogus` متجاهل، والجدول يعرض «تعذّر تحميل البيانات — الخدمة غير متصلة بعد» مع إعادة المحاولة.
+  - البحث «1001» يُكتب في الـ URL بعد التأخير ويعيد الصفحة إلى 1؛ اختيار حالة دفع يضيف `payment=paid`؛ «مسح الفلاتر» يفرّغ الـ URL وحقل البحث.
+  - Mobile 375: لا Overflow للصفحة، والجدول يتمرر أفقياً داخله، ورسالة الحالة مقروءة بعد الإصلاح.
+  - لم يُختبر (يحتاج Backend): عرض صفوف حقيقية، الترتيب والترقيم مع ردود فعلية.
+
+- **Remaining Issues:** فلتر الجدة (Endpoint من A)؛ عمود الإجمالي (Contract 4)؛ تأكيد مسارات الطلبات (س10)؛ إبلاغ A بإضافة `customer_name`/`grandma_name`.
+- **Next Step:** ADM-11 — Order Details.
+
+---
+
+### Task: ADM-11 — Order Details
+
+- **Date:** 2026-11-28
+- **Status:** Completed (جاهز للربط)
+- **Goal:** صفحة تفاصيل الطلب بالأقسام المناسبة فقط لنوع الطلب وخصائصه.
+
+- **Implementation:**
+  - `hooks/useOrderDetails.ts`، `components/OrderSection.tsx` (بطاقة بعنوان وأيقونة)، `pages/OrderDetailsPage.tsx`، و`shared/components/description-list/DescriptionList.tsx` (صفوف تسمية/قيمة متجاوبة).
+  - الأقسام: معلومات عامة، العميل، الجدة (معلومات تشغيلية للإدارة فقط)، المنتجات (المنتج والكمية — بلا أسعار حتى Contract 4)، ثم حسب الطلب: التوصيل المحلي (عادي/مجدول)، الشحن (shipping)، الجدولة (`is_scheduled`)، المناسبة (event)، الهدية (`is_gift`؛ عنوان المستلم مخفي في الشحن لأنه مستلم الشحن نفسه)، الدفع (الحالة، المهلة، رابط الدفع، قابلية الإلغاء)، وسبب الرفض/الإلغاء عند وجوده.
+  - حالات: تحميل، 404 → «الطلب غير موجود»، خطأ مع إعادة المحاولة. زر «العودة إلى الطلبات».
+  - الأرقام والهواتف داخل `dir="ltr"`.
+  - `OrderDetailsContent` مُصدَّر لإعادة الاستخدام في ملخص الجدة/الطباعة (ADM-21).
+  - `part-b-routes.tsx`: `/admin/orders/:orderId` → `OrderDetailsPage` (عنوان «تفاصيل الطلب»).
+  - **غير مشمول (حسب الخطة):** الإجراءات (ADM-20)، ملخص الجدة (ADM-21)، مدة التحضير (غير موجودة في عقد Order بعد).
+
+- **Files Created:** `src/features/orders/{hooks/useOrderDetails.ts, components/OrderSection.tsx, pages/OrderDetailsPage.tsx}`، `src/shared/components/description-list/DescriptionList.tsx`.
+- **Files Modified:** `src/app/router/routes/part-b-routes.tsx`.
+- **Validation:** Type Check ✅، Build ✅، Lint: نفس الخطأ الوحيد السابق.
+- **Manual Testing:**
+  - `/admin/orders/A-1001` (بلا Backend): العنوان «تفاصيل الطلب»، «الطلبات» نشطة في الـ Sidebar، رسالة الخدمة غير متصلة مع إعادة المحاولة وزر العودة.
+  - **عرض الأقسام** (تركيب مؤقت في المتصفح بكائنات اختبار داخل جلسة الاختبار فقط، لا شيء في الكود، وأُزيل بعدها):
+    - عادي + مجدول + هدية → عامة، العميل، الجدة، المنتجات، التوصيل، الجدولة، الهدية، الدفع.
+    - شحن → عامة، العميل، الجدة، المنتجات، الشحن، الدفع.
+    - مناسبة مرفوضة → عامة، العميل، الجدة، المنتجات، المناسبة، الدفع، سبب الرفض.
+  - Mobile 375: لا Overflow.
+- **Remaining Issues:** الحقول المالية (Contract 4)؛ مدة التحضير في العقد؛ تأكيد شكل `OrderDetails` مع الـ Backend.
+- **Next Step:** ADM-12 — Delivery & Shipping Foundation.

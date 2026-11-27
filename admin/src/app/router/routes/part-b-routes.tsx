@@ -9,7 +9,7 @@
  *          Orders feature (plan §9); they inherit the orders permission.
  *        - Static view paths are declared before `:orderId` for readability; React Router
  *          ranks static segments above dynamic ones anyway.
- * @uses sectionRoute, pendingRoute, getSidebarItem, ROUTES
+ * @uses sectionRoute, pendingRoute, getSidebarItem, ROUTES, OrdersPage, OrderDetailsPage
  * @used-by router.tsx
  */
 import type { RouteObject } from "react-router-dom"
@@ -17,18 +17,25 @@ import type { RouteObject } from "react-router-dom"
 import { getSidebarItem } from "@/app/config/sidebar-config"
 import { appLabels } from "@/app/labels"
 import { ROUTES } from "@/app/router/paths"
+import type { RouteHandle } from "@/app/router/route-handle"
 import { pendingRoute, sectionRoute, underConstructionIndex } from "@/app/router/route-helpers"
+import { OrderDetailsPage } from "@/features/orders/pages/OrderDetailsPage"
+import { OrdersPage } from "@/features/orders/pages/OrdersPage"
 
 const titles = appLabels.routeTitles
 
 export const partBRoutes: RouteObject[] = [
   // Orders domain (concept §11.2, plan §8–§9)
   sectionRoute(getSidebarItem(ROUTES.orders), [
-    underConstructionIndex,
+    { index: true, element: <OrdersPage /> }, // ADM-10
     pendingRoute(ROUTES.ordersScheduled, titles.ordersScheduled),
     pendingRoute(ROUTES.ordersShipping, titles.ordersShipping),
     pendingRoute(ROUTES.ordersGifts, titles.ordersGifts),
-    pendingRoute(ROUTES.orderDetails, titles.orderDetails),
+    {
+      path: ROUTES.orderDetails,
+      element: <OrderDetailsPage />, // ADM-11
+      handle: { title: titles.orderDetails } satisfies RouteHandle,
+    },
   ]),
   sectionRoute(getSidebarItem(ROUTES.events)),
 

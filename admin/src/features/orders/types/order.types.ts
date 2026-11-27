@@ -53,7 +53,11 @@ export type Order = {
   order_number: string
   /** PROVISIONAL: customer reference (Contract 5: /admin/orders?customer=ID). */
   customer_id: ID
+  /** PROVISIONAL: display name for the unified table (plan §8.4 «العميل»). */
+  customer_name: string
   grandma_id: ID
+  /** PROVISIONAL: display name for the unified table (plan §8.4 «الجدة»). */
+  grandma_name: string
 
   order_type: OrderType
   is_scheduled: boolean

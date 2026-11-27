@@ -1637,6 +1637,7 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 - **(ADM-04) Auth (PROPOSED):** جلسة Cookie httpOnly + `withCredentials`، لا Token في الواجهة، لا Refresh Flow؛ المعرّف بريد إلكتروني؛ Endpoints في `features/auth/api/auth.endpoints.ts`. بلا `VITE_API_BASE_URL` اللوحة مغلقة خلف الدخول وتعرض «الخدمة غير متصلة بعد».
 - **(ADM-05) Contracts:** كل العقود PROPOSED في `docs/api-contracts/`. Pagination مؤقتاً `page/limit` + `meta.total` (س9). الحقول المالية للطلب غير معرّفة حتى الاتفاق (Contract 4). مسارات الـ Endpoints في التوثيق فقط حتى تأكيدها.
 - **(2026-11-28) استثناء No Mock — Dev Preview:** جلسة دخول تجريبية في `npm run dev` فقط عبر `VITE_DEV_PREVIEW_ROLE` (+ `VITE_DEV_PREVIEW_PERMISSIONS`) في `.env.local`، مع شريط تحذير دائم، ومحذوفة من الـ Build. لا يشمل الاستثناء أي بيانات Domain.
+- **(ADM-10) Orders table:** حالة الجدول في الـ URL؛ `useApiQuery` بدل مكتبة بيانات؛ تواريخ `ar-u-nu-latn`؛ `date_from/date_to` على تاريخ إنشاء الطلب (مقترح)؛ حقلا عرض PROVISIONAL `customer_name`/`grandma_name`.
 - **(ADM-02) مسارات Part A:** مقترحة (`/admin/products`…) وتحتاج موافقة A؛ المسار بلا صفحة يعرض «قيد الإنشاء».
 
 ## اقتراحات أولية تحتاج الموافقة
@@ -1821,6 +1822,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 
 ### ADM-10 — Unified Orders Table
 
+- [x] **Status:** Completed — 2026-11-28 — تفاصيل في `docs/PROGRESS.md`. جدول موحد بحالة في الـ URL، فلاتر مجتمعة، ترتيب وترقيم من الخادم، Contract 5. مؤجل: فلتر الجدة (Endpoint من A) وعمود الإجمالي (Contract 4). Type Check ✅، Build ✅.
+
 المطلوب:
 - Orders Page.
 - Search.
@@ -1835,6 +1838,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 لا تعرض بيانات وهمية.
 
 ### ADM-11 — Order Details
+
+- [x] **Status:** Completed — 2026-11-28 — تفاصيل في `docs/PROGRESS.md`. أقسام مشروطة حسب النوع والجدولة والهدية، حالات تحميل/404/خطأ. بلا أسعار حتى Contract 4. Type Check ✅، Build ✅.
 
 المطلوب:
 - General Information.
@@ -2292,6 +2297,13 @@ refactor(shared): extract reusable data table
   - Part B section routes (orders details + filtered views, delivery tabs, super admin) and Part A integration file; route matching verified.
   - Checkpoint 0 technically complete; pending Backend approval of contracts and notifying Part A.
   - Note: ADM-07 / ADM-08 do not exist in this plan; next task is ADM-10.
+- 2026-11-28 — Brand logo + Dev Preview mode (Farah requests) — Completed
+- 2026-11-28 — ADM-10 — Unified Orders Table — Completed
+  - URL-driven filters/search/sort/pagination, useApiQuery, status badges, type indicators; DataTable states moved outside the scroll area.
+  - Added PROVISIONAL customer_name / grandma_name to Order (notify Part A). Grandma filter and totals pending.
+- 2026-11-28 — ADM-11 — Order Details — Completed
+  - Conditional sections by type/flags; loading / 404 / error; sections verified per order type in a temporary harness.
+  - Type Check and Build passed for both; Lint unchanged (1 error in unused chart file).
 
 ---
 

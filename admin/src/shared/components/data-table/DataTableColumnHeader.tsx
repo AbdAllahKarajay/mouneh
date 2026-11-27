@@ -7,18 +7,18 @@
  * @uses Button
  * @used-by feature column definitions
  */
-import type { Column, RowData } from "@tanstack/react-table"
+import type { CellData, Column, RowData } from "@tanstack/react-table"
 import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import type { DataTableFeatures } from "@/shared/components/data-table/data-table-features"
 import { sharedLabels } from "@/shared/labels"
 
-export function DataTableColumnHeader<TData extends RowData>({
+export function DataTableColumnHeader<TData extends RowData, TValue extends CellData = CellData>({
   column,
   title,
 }: {
-  column: Column<DataTableFeatures, TData>
+  column: Column<DataTableFeatures, TData, TValue>
   title: string
 }) {
   if (!column.getCanSort()) return <span>{title}</span>

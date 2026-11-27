@@ -36,6 +36,7 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - الصلاحيات: مفاتيح **مؤقتة** في `src/app/config/permissions-config.ts` (غيّرها هناك فقط عند وصول المفاتيح الرسمية). المنطق في `src/shared/lib/permissions/access.ts`، والـ Hook `usePermission` (`can`, `canAccess`, `useAccess`). Super Admin وصول كامل.
 - Guards في `src/app/router/guards/` موصولة: `RequireAuth` يحيط بالـ Layout، وكل قسم من `sidebar-config` له `RequirePermission` (403 في مكانها). الـ Sidebar يُصفّى بالصلاحيات دائماً.
 - **Auth:** `AuthProvider` في `src/app/providers/` (يركّبه `AppRoot`)، `useAuth()` في `src/shared/hooks/` (Contract 3)، الـ Service في `src/features/auth/api/`. Contract **PROPOSED** في `docs/api-contracts/auth.md` (Cookie httpOnly، بلا Token في الواجهة).
+- **قراءة البيانات:** Feature hook يستخدم `useApiQuery(key, fetcher)` من `src/shared/hooks/` (لا TanStack Query). التواريخ عبر `src/shared/lib/format/date.ts`. مثال كامل: `src/features/orders/` (ADM-10/11): حالة الجدول في الـ URL (`useOrdersQueryParams`)، الحالات → `OrderStatusBadges`، الأبعاد → `OrderTypeIndicators`.
 - **API:** كل الطلبات عبر `apiRequest<T>()` في `src/shared/lib/api/api-client.ts`، والأخطاء `ApiError` (`api-error.ts`). Base URL من `VITE_API_BASE_URL` (`.env.example`)؛ بدونه: `not_configured` — **اللوحة مغلقة خلف الدخول حتى يتوفر Backend**.
 - المسار بلا صفحة داخل `/admin` يعرض `UnderConstructionPage`.
 - **المكونات المشتركة (`src/shared/components/`) — استخدمها ولا تكررها:** `data-table/` (`DataTable` + `createDataTableColumnHelper<T>()` + `DataTableColumnHeader` + `DataTableRowActions`؛ الترتيب والترقيم server-side: `page` من 1 و`pageSize` و`total`)، `status-badge/` (`label` + `tone`؛ ربط الحالات بالـ tone داخل الـ Feature)، `confirm-dialog/` (سبب اختياري/إلزامي، يُغلق بعد نجاح `onConfirm` فقط)، `form-fields/` (Text/Number/Textarea/Date/Select/Switch)، `loading-state/`، `error-state/`، `empty-state/`. نصوصها الافتراضية في `src/shared/labels.ts`.
@@ -75,8 +76,8 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - عند نقص معلومة: لا تخترعها، اسأل Farah.
 
 ## الحالة
-- **آخر مهمة مكتملة:** ADM-06 — Router Integration (2026-11-27). Checkpoint 0 مكتمل تقنياً ومعلّق على بندين خارجيين.
-- **المهمة التالية:** ADM-10 — Unified Orders Table (لا توجد ADM-07/08 في الخطة).
-- **ينتظر خارج الكود:** تأكيد العقود مع الـ Backend (س5–س13)، وإبلاغ Part A بعقد Order (Contract 4).
+- **آخر مهمة مكتملة:** ADM-11 — Order Details (2026-11-28). (ADM-10 مكتملة قبلها؛ Checkpoint 0 معلّق على بندين خارجيين.)
+- **المهمة التالية:** ADM-12 — Delivery & Shipping Foundation.
+- **ينتظر خارج الكود:** تأكيد العقود مع الـ Backend (س5–س13)، وإبلاغ Part A بعقد Order (Contract 4) بما فيه `customer_name`/`grandma_name`، وEndpoint قائمة الجدّات لفلتر الجدة.
 - **معلّق:** خطأ Lint واحد في `chart-area-interactive.tsx` (غير معروض، ADM-30)؛ هوية Dark mode؛ Pagination Contract (س9). قاعدة `only-export-components` موقوفة لـ `components/ui` فقط.
 - **تشغيل للمعاينة:** `D:\mouneh\.claude\launch.json` (اسم `admin-dev`).

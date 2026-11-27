@@ -1627,6 +1627,11 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 - **Branch:** `feature/dashboard-foundation` لمهام ADM-01 → ADM-06.
 - **الخط:** Cairo Variable مستضاف ذاتياً (`@fontsource-variable/cairo`) بدل Inter، لأفضل أداء.
 - **معلّق حتى ADM-01:** معالجة أخطاء Lint في ملفات shadcn المولّدة.
+- **(ADM-02) س7 مؤقتاً:** مفاتيح صلاحيات مؤقتة بأسماء الأقسام في `app/config/permissions-config.ts` حتى يصل Contract الـ Backend.
+- **(ADM-02) س19:** عناصر Sidebar غير المسموحة مخفية.
+- **(ADM-02) س20:** الوصول المباشر لمسار غير مسموح يعرض صفحة 403 في مكانها (لا Redirect).
+- **(ADM-02) Guards:** تُوصل بالمسارات في ADM-04 مع تسجيل الدخول الحقيقي؛ قبلها لا جلسة وهمية.
+- **(ADM-02) مسارات Part A:** مقترحة (`/admin/products`…) وتحتاج موافقة A؛ المسار بلا صفحة يعرض «قيد الإنشاء».
 
 ## اقتراحات أولية تحتاج الموافقة
 
@@ -1701,6 +1706,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 - لا يوجد كسر في التصميم الجاهز.
 
 ### ADM-02 — Sidebar Configuration & Route Protection
+
+- [x] **Status:** Completed — 2026-11-27 — تفاصيل في `docs/PROGRESS.md`. Sidebar كامل (17 عنصراً) + صلاحيات + Guards + 403. توصيل الـ Guards بالمسارات مؤجل إلى ADM-04. Type Check ✅، Build ✅.
 
 المطلوب:
 - Sidebar Config مركزي.
@@ -2250,6 +2257,10 @@ refactor(shared): extract reusable data table
   - RTL via official `shadcn migrate rtl` + DirectionProvider; DashboardLayout with Outlet; Data Router under /admin.
   - Demo data removed (data.json, Acme, demo nav/user); Arabic empty home state.
   - Type Check and Build passed; Lint 9 errors in shadcn-generated files; browser-tested desktop + mobile.
+- 2026-11-27 — ADM-02 — Sidebar Configuration & Route Protection — Completed
+  - Full sidebar config (11 Admin + 6 Super Admin), provisional permission keys, access logic, usePermission.
+  - RequireAuth/RequirePermission + 403 + Under Construction pages; guards wired in ADM-04.
+  - Type Check and Build passed; no new Lint errors; browser + permission-logic tests passed.
 
 ---
 

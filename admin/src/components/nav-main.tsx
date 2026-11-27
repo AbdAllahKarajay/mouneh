@@ -1,10 +1,11 @@
 /**
  * @component NavMain
  * @feature app
- * @purpose Renders the main sidebar navigation with active route state.
- * @props items: sidebar items from sidebar-config.ts.
+ * @purpose Renders one sidebar navigation group with active route state.
+ * @props label: group title (optional); items: sidebar items already filtered by access.
  * @rules Active state is derived from the current route, never hardcoded.
- * @uses SidebarMenu, SidebarMenuButton, NavLink
+ *        Does not evaluate permissions (AppSidebar filters items first).
+ * @uses SidebarGroup, SidebarMenuButton, NavLink
  * @used-by AppSidebar
  */
 import { matchPath, NavLink, useLocation } from "react-router-dom"
@@ -13,18 +14,20 @@ import type { SidebarItem } from "@/app/config/sidebar-config"
 import {
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
 
-export function NavMain({ items }: { items: SidebarItem[] }) {
+export function NavMain({ label, items }: { label?: string; items: SidebarItem[] }) {
   const { pathname } = useLocation()
   const { isMobile, setOpenMobile } = useSidebar()
 
   return (
     <SidebarGroup>
+      {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
       <SidebarGroupContent className="flex flex-col gap-2">
         <SidebarMenu>
           {items.map((item) => {

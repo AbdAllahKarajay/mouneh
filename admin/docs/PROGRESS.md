@@ -131,3 +131,46 @@
   - ألوان الهوية (Theme Tokens) لم تُطبّق بعد — ليست ضمن ADM-01؛ تحتاج تحديد المهمة المناسبة.
   - أُضيف `D:\mouneh\.claude\launch.json` (إعداد تشغيل المتصفح المدمج، خارج `admin/`، غير مُضاف لـ Git).
 - **Next Step:** ADM-02 — Sidebar Configuration & Route Protection.
+
+---
+
+### Task: ADM-02 — Sidebar Configuration & Route Protection
+
+- **Date:** 2026-11-27
+- **Status:** Completed (Guards مبنية ومختبرة منطقياً، وتوصيلها بالمسارات مؤجل إلى ADM-04 بقرار Farah)
+- **Goal:** Sidebar مركزي لـ Admin وSuper Admin، صلاحيات على مستوى القائمة والمسار، صفحة 403، وتحويل لتسجيل الدخول.
+
+- **Decisions (Farah — 2026-11-27):**
+  1. مفاتيح صلاحيات **مؤقتة** بأسماء الأقسام في ملف واحد (`permissions-config.ts`) حتى يصل Contract الـ Backend.
+  2. الـ Guards تُبنى الآن وتُوصل بالمسارات في ADM-04 مع تسجيل الدخول الحقيقي (لا جلسة وهمية).
+  3. روابط Part A بمسارات مقترحة و`owner: "A"`، وأي مسار بلا صفحة يعرض «قيد الإنشاء» من `app/`.
+  4. إخفاء عناصر القائمة غير المسموحة + صفحة 403 في مكانها عند الوصول المباشر (لا Redirect). (يحسم س19 وس20.)
+
+- **Implementation:**
+  - `ROUTES`: كل مسارات Admin وSuper Admin تحت `/admin` (مسارات Part A معلّمة كمقترحة).
+  - `sidebar-config.ts`: 17 عنصراً (11 Admin حسب concept §11 + 6 Super Admin حسب §12) بالحقول `label/route/icon/group/owner/visibility/requiredPermission`، ومجموعتان: «الأقسام» و«إدارة النظام».
+  - `shared/types/access.ts`: `AccessContext { isSuperAdmin, permissions }` — ليس Schema نهائياً للمستخدم؛ ADM-04 يربطه بجلسة الـ Backend.
+  - `shared/lib/permissions/access.ts`: `can`، `meetsRequirement`، `filterByAccess` (Super Admin = وصول كامل، null = لا وصول، عناصر `super_admin` لا تظهر لـ Admin).
+  - `shared/lib/auth/access-context.ts` (قيمة افتراضية null، بلا Provider حتى ADM-04) + `shared/hooks/usePermission.ts` (`can`, `canAccess`, `useAccess`).
+  - Guards: `RequireAuth` (تحويل إلى `/admin/login` مع `state.from`) و`RequirePermission` (يعرض `AccessDeniedPage`).
+  - صفحات: `AccessDeniedPage` (403) و`UnderConstructionPage` (catch-all داخل الـ Layout).
+  - `shared/components/empty-state/EmptyState.tsx` مكوّن عام، أعيد استخدامه في الرئيسية والصفحتين الجديدتين.
+  - `AppSidebar`: مجموعات + تصفية بالصلاحيات. **مؤقت حتى ADM-04:** بدون جلسة تُعرض كل العناصر.
+  - `SiteHeader`: عنوان احتياطي من تسمية عنصر القائمة المطابق.
+
+- **Files Created:** `src/app/config/permissions-config.ts`، `src/app/pages/AccessDeniedPage.tsx`، `src/app/pages/UnderConstructionPage.tsx`، `src/app/router/guards/RequireAuth.tsx`، `src/app/router/guards/RequirePermission.tsx`، `src/shared/types/access.ts`، `src/shared/lib/permissions/access.ts`، `src/shared/lib/auth/access-context.ts`، `src/shared/hooks/usePermission.ts`، `src/shared/components/empty-state/EmptyState.tsx`.
+- **Files Modified:** `src/app/router/paths.ts`، `src/app/router/router.tsx`، `src/app/config/sidebar-config.ts`، `src/app/labels.ts`، `src/components/app-sidebar.tsx`، `src/components/nav-main.tsx`، `src/components/site-header.tsx`، `src/features/dashboard-home/pages/DashboardHomePage.tsx`.
+- **API Contracts:** لا يوجد. (يعتمد لاحقاً على Auth Contract وPermission Keys الرسمية.)
+- **Business Rules:** Super Admin وصول كامل؛ Admin يرى المسموح فقط؛ إخفاء العنصر ليس حماية (Route Guard منفصل)؛ صلاحية `delivery_settings` منفصلة عن عرض قسم التوصيل.
+
+- **Validation:** Type Check ✅، Build ✅، Lint: نفس الأخطاء التسعة السابقة في ملفات shadcn المولّدة، لا أخطاء جديدة.
+- **Manual Testing:**
+  - Desktop 1280×800: المجموعتان والعناصر الـ17 ظاهرة، `/admin/orders` يُفعّل «الطلبات» ويعرض عنوانها وصفحة «قيد الإنشاء». لا Overflow ولا أخطاء Console.
+  - Mobile 375×812: `/admin/settings/payment` بعنوان «إعدادات الدفع» بلا Overflow.
+  - منطق الصلاحيات (عبر استيراد الوحدات في متصفح التطوير، دون إدخال بيانات للتطبيق): null → لا عناصر؛ Admin بصلاحية `orders` → الرئيسية والطلبات فقط؛ Admin لا يصل لعناصر Super Admin؛ Super Admin → 17 عنصراً؛ `can` صحيحة في كل الحالات.
+  - لم يُختبر بصرياً: صفحة 403 والتحويل لتسجيل الدخول (غير موصولين بالمسارات حتى ADM-04).
+
+- **Remaining Issues:**
+  - Permission Keys الرسمية (س7) ومسارات Part A تحتاج اتفاقاً.
+  - توصيل `RequireAuth`/`RequirePermission` بالمسارات وإزالة فرع «كل العناصر بدون جلسة» في ADM-04.
+- **Next Step:** ADM-03 — Shared UI Components.

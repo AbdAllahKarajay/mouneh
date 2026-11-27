@@ -2,24 +2,29 @@
  * @component SiteHeader
  * @feature app
  * @purpose Dashboard header: sidebar toggle and current page title.
- * @data Title is read from the deepest matched route `handle.title`.
- * @rules No hardcoded page titles here; each route declares its own title.
- * @uses SidebarTrigger, Separator, useMatches
+ * @data Title is read from the deepest matched route `handle.title`, falling back to the
+ *       matching sidebar item label (e.g. routes still under construction).
+ * @rules No hardcoded page titles here; routes and sidebar config declare them.
+ * @uses SidebarTrigger, Separator, useMatches, sidebarItems
  * @used-by DashboardLayout
  */
-import { useMatches } from "react-router-dom"
+import { matchPath, useLocation, useMatches } from "react-router-dom"
 
+import { sidebarItems } from "@/app/config/sidebar-config"
 import type { RouteHandle } from "@/app/router/route-handle"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 
 function usePageTitle() {
   const matches = useMatches()
+  const { pathname } = useLocation()
   for (let i = matches.length - 1; i >= 0; i--) {
     const title = (matches[i].handle as RouteHandle | undefined)?.title
     if (title) return title
   }
-  return undefined
+  return sidebarItems.find((item) =>
+    matchPath({ path: item.route, end: item.end ?? false }, pathname)
+  )?.label
 }
 
 export function SiteHeader() {

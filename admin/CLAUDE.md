@@ -31,7 +31,10 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - `src/components/ui/` — مكونات shadcn (تبقى مكانها). إضافة مكون: `npx shadcn@latest add <name>` فقط. لا تعديل يدوي إلا Theme Tokens.
 - `src/components/` — ملفات Dashboard Block وLogin Block (تُكيَّف ولا يعاد بناؤها، ولا تُحذف Sidebar).
 - Router: Data Router (`createBrowserRouter`) في `src/app/router/router.tsx`. المسارات في `ROUTES` (`paths.ts`). عنوان الصفحة عبر `handle: { title }` ويقرؤه `SiteHeader`. كل صفحات الداشبورد أبناء `DashboardLayout` (`src/app/layouts/`).
-- التنقل: `src/app/config/sidebar-config.ts` (يُوسَّع في ADM-02). نصوص الـ Shell في `src/app/labels.ts`.
+- التنقل: `src/app/config/sidebar-config.ts` (17 عنصراً، مجموعتان، `owner` A/B، `visibility`، `requiredPermission`). نصوص الـ Shell في `src/app/labels.ts`.
+- الصلاحيات: مفاتيح **مؤقتة** في `src/app/config/permissions-config.ts` (غيّرها هناك فقط عند وصول المفاتيح الرسمية). المنطق في `src/shared/lib/permissions/access.ts`، والـ Hook `usePermission` (`can`, `canAccess`, `useAccess`). Super Admin وصول كامل.
+- Guards في `src/app/router/guards/` (`RequireAuth`, `RequirePermission` → 403 في مكانها). **غير موصولة حتى ADM-04**، والـ Sidebar يعرض كل العناصر عند غياب الجلسة (مؤقت).
+- المسار بلا صفحة داخل `/admin` يعرض `UnderConstructionPage`. مكوّن عام: `src/shared/components/empty-state/EmptyState.tsx`.
 - `src/app/` (layouts, router, providers, config) · `src/shared/` (components, hooks, lib/api, types) · `src/features/<feature>/` (pages, components, api, hooks, types, labels.ts).
 - المصدر المرجعي لـ shadcn: https://github.com/shadcn-ui/ui
 
@@ -57,7 +60,7 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 ## Git Safety
 - الفرع الحالي: `feature/dashboard-foundation` (ADM-01 → ADM-06).
 - ممنوع دون موافقة صريحة: commit، push، PR، merge، حذف/تبديل/إنشاء branch، تعديل remote أو التاريخ.
-- بعد كل مهمة: اعرض الملفات المتغيرة وملخص diff واقترح commit message، وانتظر.
+- **Farah تنفّذ الـ commit بنفسها:** في آخر كل مهمة أعطِ أوامر PowerShell جاهزة (`git add` لملفات المهمة + `git commit -m`) مع رسالة الـ commit، ولا تنفّذ commit.
 
 ## طريقة العمل
 - مهمة واحدة في كل مرة. خطة قصيرة (3–6 أسطر) ثم انتظار «تمام».
@@ -65,7 +68,7 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - عند نقص معلومة: لا تخترعها، اسأل Farah.
 
 ## الحالة
-- **آخر مهمة مكتملة:** ADM-01 — Dashboard Layout (2026-11-27).
-- **المهمة التالية:** ADM-02 — Sidebar Configuration & Route Protection.
+- **آخر مهمة مكتملة:** ADM-02 — Sidebar Configuration & Route Protection (2026-11-27).
+- **المهمة التالية:** ADM-03 — Shared UI Components.
 - **معلّق:** 9 أخطاء Lint في ملفات shadcn المولّدة (لا تؤثر على Build)؛ ألوان الهوية لم تُطبّق بعد.
 - **تشغيل للمعاينة:** `D:\mouneh\.claude\launch.json` (اسم `admin-dev`).

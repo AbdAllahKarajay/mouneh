@@ -5,9 +5,8 @@
  *          otherwise shows the 403 page in place.
  * @props requirement: { requiredPermission?, visibility? } — same shape as sidebar items.
  * @rules Hiding a sidebar item is not protection; every protected route uses this guard.
- *        NOT wired into the router yet: enabled in ADM-04 with RequireAuth.
  * @uses usePermission, AccessDeniedPage, Outlet
- * @used-by router.tsx (from ADM-04)
+ * @used-by router.tsx (every sidebar route)
  */
 import { Outlet } from "react-router-dom"
 

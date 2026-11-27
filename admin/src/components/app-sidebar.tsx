@@ -3,14 +3,12 @@
  * @feature app
  * @purpose Dashboard sidebar adapted from the shadcn dashboard-01 block.
  * @props Accepts all shadcn Sidebar props (variant, side, dir, ...).
- * @data Navigation items and groups come from app/config/sidebar-config.ts.
- * @rules No demo data. Items are filtered by the admin's access (hidden when not allowed).
- *        TEMPORARY until ADM-04: with no session (access = null) all items are listed so the
- *        shell stays navigable during development; ADM-04 guards make that branch unreachable.
- *        The user menu (NavUser) is rendered once auth provides a real user (ADM-04).
- * @uses NavMain, Sidebar, useAccess, filterByAccess
+ * @data Navigation items and groups come from app/config/sidebar-config.ts;
+ *       the signed-in admin comes from useAuth / useAccess.
+ * @rules No demo data. Items the admin is not allowed to access are hidden
+ *        (hiding is not protection: routes are guarded by RequirePermission).
+ * @uses NavMain, NavUser, Sidebar, useAccess, useAuth, filterByAccess
  * @used-by DashboardLayout
- * @spec concept.md §11, §12
  */
 import * as React from "react"
 import { Link } from "react-router-dom"
@@ -20,20 +18,24 @@ import { sidebarGroups, sidebarItems } from "@/app/config/sidebar-config"
 import { appLabels } from "@/app/labels"
 import { ROUTES } from "@/app/router/paths"
 import { NavMain } from "@/components/nav-main"
+import { NavUser } from "@/components/nav-user"
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import { useAuth } from "@/shared/hooks/useAuth"
 import { useAccess } from "@/shared/hooks/usePermission"
 import { filterByAccess } from "@/shared/lib/permissions/access"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const access = useAccess()
-  const visibleItems = access ? filterByAccess(sidebarItems, access) : sidebarItems
+  const { session, logout } = useAuth()
+  const visibleItems = filterByAccess(sidebarItems, access)
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -70,6 +72,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           ) : null
         })}
       </SidebarContent>
+      {session && (
+        <SidebarFooter>
+          <NavUser session={session} onLogout={logout} />
+        </SidebarFooter>
+      )}
     </Sidebar>
   )
 }

@@ -2,7 +2,7 @@
  * @hook usePermission
  * @feature shared
  * @purpose Exposes `can(permissionKey)` and `canAccess(requirement)` for the current admin.
- * @data Reads AccessContext from AccessReactContext (null until ADM-04 provides a session).
+ * @data Reads AccessContext from AccessReactContext (provided by AuthProvider; null = not signed in).
  * @rules No UI logic. Permission keys come from app/config/permissions-config.ts.
  * @uses access.ts
  * @used-by AppSidebar, RequirePermission, feature actions

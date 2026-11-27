@@ -1856,6 +1856,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 
 ### ADM-12 — Delivery & Shipping Foundation
 
+- [x] **Status:** Completed — 2026-11-28 — تفاصيل في `docs/PROGRESS.md`. تبويبان (محلي/خارجي)، إدارة المناطق والبلدان والشركات بصلاحية `delivery_settings`، خدمات API (PROPOSED). أيام/فترات التوصيل معلّقة (س12). Type Check ✅، Build ✅.
+
 المطلوب:
 - Local Delivery Page.
 - International Shipping Page.
@@ -1865,6 +1867,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 - Shipping Companies API Contract.
 
 ### Checkpoint 1
+
+- [x] **Status (2026-11-28):** مكتمل. معلّق خارجياً: تأكيد العقود، الحقول المالية (Contract 4)، فلتر الجدة (Endpoint من A)، أيام/فترات التوصيل (س12).
 
 - Orders Table جاهز للربط.
 - Order Details جاهز.
@@ -2304,6 +2308,9 @@ refactor(shared): extract reusable data table
 - 2026-11-28 — ADM-11 — Order Details — Completed
   - Conditional sections by type/flags; loading / 404 / error; sections verified per order type in a temporary harness.
   - Type Check and Build passed for both; Lint unchanged (1 error in unused chart file).
+- 2026-11-28 — ADM-12 — Delivery & Shipping Foundation — Completed
+  - Two route-driven tabs; zones / countries / companies management via one ManagedListSection; edits gated by delivery_settings.
+  - Checkpoint 1 complete (external items pending). Note: ADM-13 / ADM-14 do not exist; next task is ADM-20.
 
 ---
 

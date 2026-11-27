@@ -9,16 +9,17 @@
  *          Orders feature (plan §9); they inherit the orders permission.
  *        - Static view paths are declared before `:orderId` for readability; React Router
  *          ranks static segments above dynamic ones anyway.
- * @uses sectionRoute, pendingRoute, getSidebarItem, ROUTES, OrdersPage, OrderDetailsPage
+ * @uses sectionRoute, pendingRoute, getSidebarItem, ROUTES, OrdersPage, OrderDetailsPage, DeliveryShippingPage
  * @used-by router.tsx
  */
-import type { RouteObject } from "react-router-dom"
+import { Navigate, type RouteObject } from "react-router-dom"
 
 import { getSidebarItem } from "@/app/config/sidebar-config"
 import { appLabels } from "@/app/labels"
 import { ROUTES } from "@/app/router/paths"
 import type { RouteHandle } from "@/app/router/route-handle"
-import { pendingRoute, sectionRoute, underConstructionIndex } from "@/app/router/route-helpers"
+import { pendingRoute, sectionRoute } from "@/app/router/route-helpers"
+import { DeliveryShippingPage } from "@/features/delivery-shipping/pages/DeliveryShippingPage"
 import { OrderDetailsPage } from "@/features/orders/pages/OrderDetailsPage"
 import { OrdersPage } from "@/features/orders/pages/OrdersPage"
 
@@ -41,9 +42,17 @@ export const partBRoutes: RouteObject[] = [
 
   // Delivery & shipping (concept §11.9: one section, two tabs)
   sectionRoute(getSidebarItem(ROUTES.deliveryShipping), [
-    underConstructionIndex,
-    pendingRoute(ROUTES.deliveryLocal, titles.deliveryLocal),
-    pendingRoute(ROUTES.deliveryInternational, titles.deliveryInternational),
+    { index: true, element: <Navigate to={ROUTES.deliveryLocal} replace /> }, // ADM-12
+    {
+      path: ROUTES.deliveryLocal,
+      element: <DeliveryShippingPage tab="local" />,
+      handle: { title: titles.deliveryLocal } satisfies RouteHandle,
+    },
+    {
+      path: ROUTES.deliveryInternational,
+      element: <DeliveryShippingPage tab="international" />,
+      handle: { title: titles.deliveryInternational } satisfies RouteHandle,
+    },
   ]),
 
   // Super Admin (concept §12)

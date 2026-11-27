@@ -460,3 +460,55 @@
   - Mobile 375: لا Overflow.
 - **Remaining Issues:** الحقول المالية (Contract 4)؛ مدة التحضير في العقد؛ تأكيد شكل `OrderDetails` مع الـ Backend.
 - **Next Step:** ADM-12 — Delivery & Shipping Foundation.
+
+---
+
+### Task: ADM-12 — Delivery & Shipping Foundation
+
+- **Date:** 2026-11-28
+- **Status:** Completed (جاهز للربط)
+- **Note:** طُلب «ADM-12 وADM-13 وADM-14»، لكن **ADM-13 وADM-14 غير موجودتين في IMPLEMENTATION_PLAN.md** (Stage 1 = ADM-10/11/12 ثم Checkpoint 1؛ Stage 2 يبدأ بـ ADM-20). نُفّذت ADM-12 ومراجعة Checkpoint 1.
+- **Goal:** قسم «التوصيل والشحن» بتبويبين، وإدارة مناطق الخدمة وبلدان وشركات الشحن، وخدمات الـ API لها.
+
+- **Decisions (ضمن القيود):**
+  - **صلاحيتان منفصلتان (plan §10.7، concept §11.9):** عرض القسم بصلاحية `delivery_shipping`، وأزرار الإضافة/التعديل/التفعيل فقط بصلاحية `delivery_settings` (وإلا تظهر القوائم للقراءة مع تنبيه). الـ Backend يتحقق أيضاً.
+  - **لا طلبات توصيل منفصلة:** بطاقة في كل تبويب تفتح جدول الطلبات الموحد مفلتراً (`?type=regular` / `?type=shipping`). العروض المفلترة الكاملة في ADM-22.
+  - **أيام وفترات التوصيل والإجازات:** بطاقة «بانتظار الاتفاق على العقد» (س12) دون Schema مخترعة.
+  - **مكوّن واحد للقوائم الثلاث** (`ManagedListSection` + `EntityFormDialog`) عبر Adapters، بدل تكرار نفس المنطق ثلاث مرات.
+  - التفعيل/التعطيل عبر `ConfirmDialog`؛ كل عملية ناجحة تعيد تحميل القائمة (لا تحديث تفاؤلي).
+  - الرسوم تُعرض كرقم بلا رمز عملة حتى توفر إعداد العملة (ADM-33).
+  - أُضيف `dialog` من shadcn عبر CLI.
+
+- **Implementation:**
+  - API: `api/delivery-shipping.endpoints.ts` (PROPOSED)، `api/delivery.api.ts` (مناطق)، `api/shipping.api.ts` (بلدان + شركات)، `api/managed-entities.ts` (Adapters ثابتة).
+  - `types/managed-entity.types.ts`، `hooks/useManagedList.ts` (ترقيم من الخادم، 10 لكل صفحة)، `validation/managed-entity.schema.ts` (Zod: الاسم مطلوب ≤100، الرسوم رقم ≥ 0)، `labels.ts`.
+  - `components/ManagedListSection.tsx` (جدول + إضافة + تعديل + تفعيل/تعطيل)، `components/EntityFormDialog.tsx` (نموذج يُعاد تهيئته لكل عنصر، يُغلق بعد نجاح الـ Backend فقط ويعرض الخطأ).
+  - `pages/DeliveryShippingPage.tsx`: Tabs مرتبطة بالمسار — **التوصيل المحلي** (رابط الطلبات المحلية، مناطق الخدمة، بطاقة الأيام والفترات المعلّقة)، **الشحن الخارجي** (رابط طلبات الشحن، بلدان الشحن، شركات الشحن).
+  - Shared: `lib/format/number.ts` (`formatAmount`).
+  - Routes: `/admin/delivery-shipping` → تحويل إلى `/local`؛ `/local` و`/international` → `DeliveryShippingPage`.
+  - Contract: إضافة Endpoint تفعيل شركة الشحن ومراجع الكود في `delivery-shipping.md`.
+
+- **Files Created:** `src/components/ui/dialog.tsx` (CLI)، `src/shared/lib/format/number.ts`، `src/features/delivery-shipping/{labels.ts, api/delivery-shipping.endpoints.ts, api/delivery.api.ts, api/shipping.api.ts, api/managed-entities.ts, types/managed-entity.types.ts, hooks/useManagedList.ts, validation/managed-entity.schema.ts, components/ManagedListSection.tsx, components/EntityFormDialog.tsx, pages/DeliveryShippingPage.tsx}`.
+- **Files Modified:** `src/app/router/routes/part-b-routes.tsx`، `docs/api-contracts/delivery-shipping.md`.
+- **API Contracts:** Delivery zones / Shipping countries / Shipping companies (PROPOSED) + `PATCH /admin/shipping-companies/:id/active`.
+- **Business Rules:** صلاحية إعدادات منفصلة عن عرض الطلبات؛ لا حالات توصيل مستقلة؛ لا دور سائق؛ الرسوم من الـ Backend.
+
+- **Validation:** Type Check ✅، Build ✅، Lint: نفس الخطأ الوحيد السابق.
+- **Manual Testing (وضع المعاينة، بلا Backend):**
+  - `/admin/delivery-shipping` → `/local` بعنوان «التوصيل المحلي»؛ التبويب الثاني ينقل إلى `/international` بعنوان «الشحن الخارجي».
+  - Super Admin: بطاقات (طلبات التوصيل المحلي، مناطق الخدمة، أيام وفترات التوصيل) و(طلبات الشحن، بلدان الشحن، شركات الشحن) مع أزرار الإضافة.
+  - نموذج المنطقة: فارغ → «أدخل الاسم.» و«أدخل الرسوم.»؛ رسوم ‎-5 → «الرسوم يجب أن تكون رقماً يساوي صفراً أو أكثر.»؛ قيم صحيحة → رسالة «الخدمة غير متصلة بعد» ويبقى النموذج مفتوحاً.
+  - Admin بصلاحيات `orders,delivery_shipping` (بلا `delivery_settings`): لا أزرار إضافة، وتنبيه القراءة فقط ظاهر في القائمتين.
+  - Mobile 375: لا Overflow. لا أخطاء Console.
+  - لم يُختبر (يحتاج Backend): عرض صفوف حقيقية، التعديل والتفعيل الفعلي، الترقيم.
+
+- **Checkpoint 1 — المراجعة:**
+  - ✅ Orders Table جاهز للربط (ADM-10).
+  - ✅ Order Details جاهز (ADM-11).
+  - ✅ Delivery & Shipping Structure جاهز (ADM-12).
+  - ✅ Filters جاهزة (عدا فلتر الجدة — ينتظر Endpoint من A).
+  - ✅ Loading/Empty/Error States جاهزة في كل الصفحات.
+  - ✅ لا توجد بيانات وهمية (الاستثناء الوحيد: جلسة Dev Preview المعتمدة).
+  - **النتيجة:** Checkpoint 1 مكتمل، مع بنود معلّقة خارجياً: تأكيد العقود، الحقول المالية (Contract 4)، فلتر الجدة، أيام/فترات التوصيل (س12).
+
+- **Next Step:** ADM-20 — Order Actions & Status Flow (Stage 2).

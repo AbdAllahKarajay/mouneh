@@ -29,6 +29,9 @@
 | Activate / deactivate | `PATCH /admin/shipping-countries/:id/active` | `{ active }` | `ShippingCountry` |
 | List companies | `GET /admin/shipping-companies` | `page`, `limit` | `PaginatedResponse<ShippingCompany>` |
 | Create / update company | `POST /admin/shipping-companies` · `PUT /admin/shipping-companies/:id` | `ShippingCompanyInput` | `ShippingCompany` |
+| Activate / deactivate | `PATCH /admin/shipping-companies/:id/active` | `{ active }` | `ShippingCompany` |
+
+Code: `src/features/delivery-shipping/api/` (`delivery-shipping.endpoints.ts`، `delivery.api.ts`، `shipping.api.ts`) — ADM-12.
 
 ## Not typed yet (Q12)
 

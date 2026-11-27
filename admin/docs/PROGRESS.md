@@ -174,3 +174,48 @@
   - Permission Keys الرسمية (س7) ومسارات Part A تحتاج اتفاقاً.
   - توصيل `RequireAuth`/`RequirePermission` بالمسارات وإزالة فرع «كل العناصر بدون جلسة» في ADM-04.
 - **Next Step:** ADM-03 — Shared UI Components.
+
+---
+
+### Task: ADM-03 — Shared UI Components
+
+- **Date:** 2026-11-27
+- **Status:** Completed
+- **Goal:** مكونات عامة مشتركة بلا Business Logic للطلبات، بنصوص عربية.
+
+- **Decisions (Farah — 2026-11-27):**
+  1. حقل التاريخ: `<input type="date">` الأصلي بدل `calendar` (لا react-day-picker ولا date-fns).
+  2. تطبيق ألوان الهوية كـ Theme Tokens في `index.css` ضمن هذه المهمة.
+  3. حذف `data-table.tsx` القديم من البلوك وإزالة `@dnd-kit/*` (4 حزم).
+  4. إيقاف `react-refresh/only-export-components` لمجلد `src/components/ui` فقط + إصلاح `use-mobile.ts`.
+
+- **Implementation:**
+  - **shadcn CLI:** `alert-dialog`، `textarea`، `switch`، `spinner`، `empty` (أُضيفت RTL تلقائياً لأن `"rtl": true`).
+  - **Theme:** متغيرات `--brand-*` (الألوان الست، Hex فقط في `index.css`) مربوطة بـ tokens الـ shadcn (`primary` = Burgundy، `background` = Ivory، `sidebar`/`secondary`/`muted` = Cream، `foreground` = Dark Brown) + tokens جديدة `success` (Olive) و`warning` (Orange) و`info`. Dark mode: أضيفت له tokens الجديدة فقط، ولم تُطبّق الهوية عليه بعد.
+  - **States:** `LoadingState` (Spinner)، `ErrorState` (رسالة + إعادة المحاولة)، `EmptyState` أعيد بناؤه على مكوّن shadcn `Empty` (+ `bordered`).
+  - **StatusBadge:** `label` + `tone` (neutral/info/success/warning/danger). لا يعرف حالات أي Domain؛ كل Feature تربط حالاتها بالـ tone.
+  - **ConfirmDialog:** controlled، سبب اختياري/إلزامي، Pending يمنع الإغلاق، يُغلق فقط بعد نجاح `onConfirm`، ويعرض الخطأ ويبقى مفتوحاً عند الفشل.
+  - **Form fields:** `FormField` (label/required/description/error) + `TextField`، `NumberField`، `TextareaField`، `DateField`، `SelectField`، `SwitchField`. بلا مكتبة نماذج.
+  - **DataTable (TanStack Table v9):** `DataTable`، `DataTableToolbar` (بحث + خانة فلاتر + إجراءات)، `DataTablePagination` (server-side: `page` من 1، `pageSize`، `total`)، `DataTableColumnHeader` (ترتيب يُبلَّغ للـ Backend، `manualSorting`)، `DataTableRowActions` (قائمة ⋮ بالإجراءات التي تمررها الـ Feature)، `data-table-features.ts` (`createDataTableColumnHelper<T>()`). ترتيب الحالات: تحميل → خطأ → فارغ → صفوف. التمرير الأفقي داخل الجدول فقط.
+  - `shared/labels.ts`: النصوص العربية الافتراضية للمكونات المشتركة.
+  - `use-mobile.ts`: أُعيدت كتابته بـ `useSyncExternalStore` (بلا setState داخل effect).
+
+- **Files Created:** `src/shared/labels.ts`، `src/shared/components/{loading-state/LoadingState, error-state/ErrorState, status-badge/StatusBadge, confirm-dialog/ConfirmDialog}.tsx`، `src/shared/components/form-fields/{FormField, TextField, NumberField, TextareaField, DateField, SelectField, SwitchField}.tsx`، `src/shared/components/data-table/{DataTable, DataTableToolbar, DataTablePagination, DataTableColumnHeader, DataTableRowActions}.tsx` + `data-table-features.ts`، و`src/components/ui/{alert-dialog, textarea, switch, spinner, empty}.tsx` (CLI).
+- **Files Modified:** `src/index.css`، `eslint.config.js`، `src/hooks/use-mobile.ts`، `src/shared/components/empty-state/EmptyState.tsx`، `package.json`، `package-lock.json`.
+- **Files Deleted:** `src/components/data-table.tsx`.
+
+- **API Contracts:** لا يوجد. (Pagination Contract — س9 — ما زال مفتوحاً؛ DataTable يدعم page/pageSize/total حالياً.)
+- **Business Rules:** لا منطق طلبات في المكونات العامة؛ `ConfirmDialog` لا يفترض نجاح العملية.
+
+- **Validation:** Type Check ✅، Build ✅، Lint: خطأ واحد متبقٍ في `chart-area-interactive.tsx` (غير معروض، يُعالج في ADM-30). لا أخطاء في ملفات المهمة.
+- **Manual Testing (المتصفح المدمج):**
+  - تم تركيب المكونات مؤقتاً في المتصفح عبر استيراد الوحدات من خادم التطوير (لا شيء أُضيف لكود التطبيق، وأُزيل بعد الاختبار). استُخدم صفّان مؤقتان داخل جلسة الاختبار فقط للتحقق من عرض الصفوف.
+  - DataTable: حالات التحميل والخطأ (مع زر إعادة المحاولة) والفراغ ظاهرة؛ الضغط على رأس العمود يرسل `[{ id: "name", desc: false }]`؛ «الصفحة التالية» تنقل من 1 إلى 2 و«الصفحة 2 من 4» مع إجمالي 35.
+  - ConfirmDialog: التأكيد بلا سبب يعرض «يجب إدخال السبب.»؛ عند فشل العملية تظهر رسالة الخطأ ويبقى الحوار مفتوحاً؛ «إلغاء» يغلقه.
+  - StatusBadge بالدرجات الخمس، وحقول النماذج بالعربية وRTL. ألوان الهوية ظاهرة في الـ Sidebar والخلفية.
+  - Mobile 375: الـ Sidebar يفتح كـ Sheet بعد تعديل `use-mobile`، بلا Overflow.
+  - رسالة React «change in the order of Hooks» ظهرت مرة واحدة أثناء الـ HMR عند استبدال `use-mobile`، ولم تتكرر بعد إعادة تحميل الصفحة مرتين.
+  - لم يُختبر: Dark mode، وTablet بشكل منفصل.
+
+- **Remaining Issues:** هوية الوضع الداكن؛ Pagination Contract (س9)؛ خطأ Lint في `chart-area-interactive.tsx`.
+- **Next Step:** ADM-04 — Dashboard Auth.

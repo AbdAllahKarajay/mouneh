@@ -1631,6 +1631,9 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 - **(ADM-02) س19:** عناصر Sidebar غير المسموحة مخفية.
 - **(ADM-02) س20:** الوصول المباشر لمسار غير مسموح يعرض صفحة 403 في مكانها (لا Redirect).
 - **(ADM-02) Guards:** تُوصل بالمسارات في ADM-04 مع تسجيل الدخول الحقيقي؛ قبلها لا جلسة وهمية.
+- **(ADM-03) Date picker:** `<input type="date">` أصلي؛ لا react-day-picker ولا date-fns.
+- **(ADM-03) Theme:** ألوان الهوية مطبّقة كـ tokens في `index.css` (+ `success`/`warning`/`info`). Dark mode بلا هوية بعد.
+- **(ADM-03) Lint:** `react-refresh/only-export-components` موقوفة لـ `src/components/ui/**` فقط. `@dnd-kit/*` أُزيلت مع `data-table.tsx` القديم.
 - **(ADM-02) مسارات Part A:** مقترحة (`/admin/products`…) وتحتاج موافقة A؛ المسار بلا صفحة يعرض «قيد الإنشاء».
 
 ## اقتراحات أولية تحتاج الموافقة
@@ -1721,6 +1724,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 لا تنشئ صفحات A.
 
 ### ADM-03 — Shared UI Components
+
+- [x] **Status:** Completed — 2026-11-27 — تفاصيل في `docs/PROGRESS.md`. DataTable وStatusBadge وConfirmDialog وForm Fields وUI States + ألوان الهوية. Type Check ✅، Build ✅، Lint: خطأ واحد في ملف غير معروض.
 
 المطلوب:
 - DataTable.
@@ -2261,6 +2266,10 @@ refactor(shared): extract reusable data table
   - Full sidebar config (11 Admin + 6 Super Admin), provisional permission keys, access logic, usePermission.
   - RequireAuth/RequirePermission + 403 + Under Construction pages; guards wired in ADM-04.
   - Type Check and Build passed; no new Lint errors; browser + permission-logic tests passed.
+- 2026-11-27 — ADM-03 — Shared UI Components — Completed
+  - DataTable (TanStack v9, server-side sorting/pagination), StatusBadge, ConfirmDialog, form fields, Loading/Error/Empty states.
+  - Brand theme tokens; removed demo data-table and @dnd-kit; ESLint rule scoped for components/ui; use-mobile fixed.
+  - Type Check and Build passed; Lint 1 error (unused chart file); components browser-tested in a temporary harness.
 
 ---
 

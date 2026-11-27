@@ -23,7 +23,7 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 ## التقنيات المعتمدة (المثبتة فعلياً)
 - React 19، TypeScript 6، Vite 8 (port 5174)، Tailwind v4، shadcn/ui 4 (style `radix-vega`)، radix-ui، lucide-react، `cn` (عبر `@/lib/utils`). الخط: Cairo Variable مستضاف ذاتياً (`@fontsource-variable/cairo`).
 - React Router 7 (`react-router-dom`)، TanStack Table 9، Zod 4، axios (أساس Shared API Client).
-- **غير معتمدة بعد:** TanStack Query، React Hook Form، date-fns. لا تضف أي مكتبة دون موافقة Farah.
+- **غير معتمدة بعد:** TanStack Query، React Hook Form، date-fns، react-day-picker. لا تضف أي مكتبة دون موافقة Farah.
 - لا تعدّل إعدادات TS/ESLint/Vite/Build دون موافقة.
 - Scripts: `npm run dev` / `build` / `lint`. Type check: `npx tsc -p tsconfig.app.json --noEmit`. لا يوجد سكربت اختبارات.
 
@@ -34,7 +34,8 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - التنقل: `src/app/config/sidebar-config.ts` (17 عنصراً، مجموعتان، `owner` A/B، `visibility`، `requiredPermission`). نصوص الـ Shell في `src/app/labels.ts`.
 - الصلاحيات: مفاتيح **مؤقتة** في `src/app/config/permissions-config.ts` (غيّرها هناك فقط عند وصول المفاتيح الرسمية). المنطق في `src/shared/lib/permissions/access.ts`، والـ Hook `usePermission` (`can`, `canAccess`, `useAccess`). Super Admin وصول كامل.
 - Guards في `src/app/router/guards/` (`RequireAuth`, `RequirePermission` → 403 في مكانها). **غير موصولة حتى ADM-04**، والـ Sidebar يعرض كل العناصر عند غياب الجلسة (مؤقت).
-- المسار بلا صفحة داخل `/admin` يعرض `UnderConstructionPage`. مكوّن عام: `src/shared/components/empty-state/EmptyState.tsx`.
+- المسار بلا صفحة داخل `/admin` يعرض `UnderConstructionPage`.
+- **المكونات المشتركة (`src/shared/components/`) — استخدمها ولا تكررها:** `data-table/` (`DataTable` + `createDataTableColumnHelper<T>()` + `DataTableColumnHeader` + `DataTableRowActions`؛ الترتيب والترقيم server-side: `page` من 1 و`pageSize` و`total`)، `status-badge/` (`label` + `tone`؛ ربط الحالات بالـ tone داخل الـ Feature)، `confirm-dialog/` (سبب اختياري/إلزامي، يُغلق بعد نجاح `onConfirm` فقط)، `form-fields/` (Text/Number/Textarea/Date/Select/Switch)، `loading-state/`، `error-state/`، `empty-state/`. نصوصها الافتراضية في `src/shared/labels.ts`.
 - `src/app/` (layouts, router, providers, config) · `src/shared/` (components, hooks, lib/api, types) · `src/features/<feature>/` (pages, components, api, hooks, types, labels.ts).
 - المصدر المرجعي لـ shadcn: https://github.com/shadcn-ui/ui
 
@@ -49,10 +50,10 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 
 ## No Mock Data (إلزامي)
 لا Mock Data، لا MSW، لا Fake Responses، لا سجلات تجريبية داخل المكونات، لا مجلدات mocks/handlers. عند غياب API: Loading/Empty/Error حقيقية.
-ملاحظة: `section-cards` و`chart-area-interactive` و`data-table` و`nav-documents` و`nav-secondary` و`nav-user` غير معروضة وما زالت تحتوي بيانات/نصوص تجريبية — تُنظَّف عند استخدامها.
+ملاحظة: `section-cards` و`chart-area-interactive` و`nav-documents` و`nav-secondary` و`nav-user` غير معروضة وما زالت تحتوي بيانات/نصوص تجريبية — تُنظَّف عند استخدامها.
 
 ## Theme وRTL
-- ألوان الهوية عبر CSS Variables فقط (لا Hex داخل Components): Dark Brown #2B1A14، Burgundy #7A1F2B، Olive #5B6B3A، Orange #E8A35C، Cream #EFE3CF، Ivory #FBF5EA.
+- ألوان الهوية مطبّقة في `src/index.css` (`--brand-*`، والـ Hex هناك فقط): Dark Brown #2B1A14، Burgundy #7A1F2B، Olive #5B6B3A، Orange #E8A35C، Cream #EFE3CF، Ivory #FBF5EA. استخدم tokens فقط: `primary` (Burgundy)، `background` (Ivory)، `secondary/muted/sidebar` (Cream)، `success` (Olive)، `warning` (Orange)، `info`، `destructive`. Dark mode بلا هوية بعد.
 - الواجهة عربية RTL. خصائص منطقية فقط (`ms/me/ps/pe/start/end/text-start/text-end`). ممنوع `ml/mr/pl/pr/left/right`.
 - مطبّق: `"rtl": true` في `components.json` (المكونات الجديدة تُضاف RTL تلقائياً)، `migrate rtl` على `ui/`، `DirectionProvider dir="rtl"`، `<html lang="ar" dir="rtl">`، Sidebar بـ `side="right" dir="rtl"`. الأيقونات الاتجاهية تحتاج `rtl:rotate-180`.
 - المسارات بالبادئة `/admin/...`. Responsive: Desktop أساسي + Tablet + Mobile.
@@ -68,7 +69,7 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - عند نقص معلومة: لا تخترعها، اسأل Farah.
 
 ## الحالة
-- **آخر مهمة مكتملة:** ADM-02 — Sidebar Configuration & Route Protection (2026-11-27).
-- **المهمة التالية:** ADM-03 — Shared UI Components.
-- **معلّق:** 9 أخطاء Lint في ملفات shadcn المولّدة (لا تؤثر على Build)؛ ألوان الهوية لم تُطبّق بعد.
+- **آخر مهمة مكتملة:** ADM-03 — Shared UI Components (2026-11-27).
+- **المهمة التالية:** ADM-04 — Dashboard Auth.
+- **معلّق:** خطأ Lint واحد في `chart-area-interactive.tsx` (غير معروض، ADM-30)؛ هوية Dark mode؛ Pagination Contract (س9). قاعدة `only-export-components` موقوفة لـ `components/ui` فقط.
 - **تشغيل للمعاينة:** `D:\mouneh\.claude\launch.json` (اسم `admin-dev`).

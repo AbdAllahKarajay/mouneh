@@ -178,3 +178,14 @@
     box-shadow: none;
   }
 }
+
+/* Brand logo (BrandLogo): inline SVG, no background. The Cream wordmark («مونة», last group)
+   uses the Burgundy primary token so it stays readable on light backgrounds. */
+.brand-logo svg {
+  display: block;
+  height: 100%;
+  width: auto;
+}
+.brand-logo svg > g:last-of-type .cls-1 {
+  fill: var(--primary);
+}

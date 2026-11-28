@@ -1,19 +1,22 @@
 /**
  * @component BrandLogo
  * @feature app
- * @purpose Official «مونة الجدّات» logo (src/assets/brand/logo.svg) on a dark badge.
+ * @purpose Official «مونة الجدّات» logo (src/assets/brand/logo.svg), shown with no background.
  * @props size: "sm" (sidebar) | "lg" (login); className.
- * @rules The logo artwork uses Cream text + Burgundy illustration, so it is always shown on
- *        the dark (foreground / Dark Brown) token for contrast. Artwork colors are not changed.
+ * @rules - The SVG file is not modified. It is inlined so CSS can recolor only the Cream
+ *          wordmark («مونة») with the Burgundy `primary` token, which keeps it readable on the
+ *          light Ivory / Cream backgrounds (see `.brand-logo` in index.css). The grandma
+ *          illustration keeps its original colors.
+ *        - Trusted local asset only (bundled at build time), never user content.
  * @used-by AppSidebar, LoginPage
  */
-import logoUrl from "@/assets/brand/logo.svg"
+import logoSvg from "@/assets/brand/logo.svg?raw"
 import { appLabels } from "@/app/labels"
 import { cn } from "@/lib/utils"
 
 const sizes = {
-  sm: "h-9 px-1.5",
-  lg: "h-14 px-3",
+  sm: "h-9",
+  lg: "h-16",
 } as const
 
 export function BrandLogo({
@@ -25,13 +28,10 @@ export function BrandLogo({
 }) {
   return (
     <span
-      className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-lg bg-foreground py-1",
-        sizes[size],
-        className
-      )}
-    >
-      <img src={logoUrl} alt={appLabels.brandName} className="h-full w-auto" />
-    </span>
+      role="img"
+      aria-label={appLabels.brandName}
+      className={cn("brand-logo inline-flex shrink-0 items-center", sizes[size], className)}
+      dangerouslySetInnerHTML={{ __html: logoSvg }}
+    />
   )
 }

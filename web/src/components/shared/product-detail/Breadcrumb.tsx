@@ -2,7 +2,6 @@ import { Link } from "react-router-dom"
 
 export type Crumb = { label: string; to?: string }
 
-/* Body/Medium: 16px / 400 / لون #766452 */
 export function Breadcrumb({ items }: { items: readonly Crumb[] }) {
   return (
     <nav aria-label="مسار التنقل">

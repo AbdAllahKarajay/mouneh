@@ -1,0 +1,37 @@
+export type OrderChannel = "regular" | "shipping" | "events"
+
+export const CHANNEL_ORDER: readonly OrderChannel[] = [
+  "regular",
+  "shipping",
+  "events",
+]
+
+export const CHANNEL_LABELS: Record<OrderChannel, string> = {
+  regular: "شراء عادي",
+  shipping: "شحن خارجي",
+  events: "للمناسبات",
+}
+
+export type ChannelAvailability = Record<OrderChannel, boolean>
+
+export type DetailFact = { label: string; value: string }
+
+export type DetailGrandma = { id: string; name: string; image: string }
+
+export type DetailSummaryData = {
+  badge: string
+  name: string
+  grandma: DetailGrandma
+  rating: number
+  reviewsCount: number
+  price: number
+  unit: string
+  description: string
+  facts: readonly DetailFact[]
+}
+
+export type DetailImage = { src: string; alt: string }
+
+export function formatPrice(value: number) {
+  return `${value.toLocaleString("en-US")} ل.س`
+}

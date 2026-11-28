@@ -1,57 +1,25 @@
-import type { ProductCardData } from "@/components/shared/ProductCard"
+import type {
+  ChannelAvailability,
+  DetailImage,
+  DetailSummaryData,
+} from "@/components/shared/product-detail/detail"
 import { ASSETS } from "@/lib/assets"
 
-export type OrderChannel = "regular" | "shipping" | "events"
-
-export const CHANNEL_LABELS: Record<OrderChannel, string> = {
-  regular: "شراء عادي",
-  shipping: "شحن خارجي",
-  events: "للمناسبات",
-}
-
-export type ProductDetail = {
+export type ProductDetail = DetailSummaryData & {
   id: string
-  name: string
+  shortName: string
   category: { label: string; href: string }
-  badge: string
-  grandma: { id: string; name: string; image: string }
-  rating: number
-  reviewsCount: number
-  /** السعر كرقم لحساب المجموع */
-  price: number
-  unit: string
-  description: string
   prepDays: number
-  facts: readonly { label: string; value: string }[]
-  /** القناة غير المتاحة تظهر رمادية وغير قابلة للنقر */
-  channels: Record<OrderChannel, boolean>
-  /** أول صورة = الصورة الكبيرة الافتراضية */
-  images: readonly { src: string; alt: string }[]
+  channels: ChannelAvailability
+  images: readonly DetailImage[]
   relatedIds: readonly string[]
 }
-
-export function formatPrice(value: number) {
-  return `${value.toLocaleString("en-US")} ل.س`
-}
-
-/** منتجات تظهر في قسم "منتجات أخرى" فقط ولا تظهر في صفحة المنتجات */
-export const DETAIL_ONLY_PRODUCTS: readonly ProductCardData[] = [
-  {
-    id: "makdous",
-    name: "مكدوس",
-    grandmaName: "أم خالد",
-    rating: 4.9,
-    price: "125,000 ل.س",
-    unit: "مرطبان (800 غ)",
-    availability: "available",
-    image: ASSETS.mounehMakdous,
-  },
-]
 
 export const PRODUCT_DETAILS: Record<string, ProductDetail> = {
   "warak-enab": {
     id: "warak-enab",
     name: "ورق عنب على الطريقة الشامية",
+    shortName: "ورق عنب",
     category: { label: "طبخات", href: "/products?category=cooked" },
     badge: "يُحضَّر عند الطلب",
     grandma: {

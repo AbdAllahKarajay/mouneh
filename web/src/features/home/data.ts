@@ -11,7 +11,7 @@ export type FeatureItem = {
 export const FEATURES: readonly FeatureItem[] = [
   {
     id: "real-grandmas",
-    title: "بلادي جدات حقيقيات",
+    title: "بأيدي جدات حقيقيات",
     description: "وصفات تراثية أصيلة 100%",
   },
   {
@@ -55,11 +55,11 @@ export const CATEGORIES: readonly CategoryItem[] = [
     arrowClassName: "text-brand-burgundy",
   },
   {
-    id: "meals",
-    title: "وجبات",
+    id: "mouneh",
+    title: "مونة",
     description:
       "اختار وجبتك لليوم، وخلي حنية إيدين جداتنا تكمل سفرتك.",
-    href: "/products?category=meals",
+    href: "/products?category=mouneh",
     className: "bg-brand-olive text-brand-cream",
     arrowClassName: "text-brand-olive",
   },
@@ -68,7 +68,7 @@ export const CATEGORIES: readonly CategoryItem[] = [
     title: "صناديق",
     description:
       "هدايا ومواسم بتحكي قصة، مليانة بركة ورسالة صوتية بتلمس القلب.",
-    href: "/boxes",
+    href: "/products?category=boxes",
     className: "bg-brand-orange text-brand-cream",
     arrowClassName: "text-brand-orange",
   },

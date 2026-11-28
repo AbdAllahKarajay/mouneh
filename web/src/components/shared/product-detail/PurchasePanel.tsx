@@ -4,13 +4,13 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import {
   CHANNEL_LABELS,
+  CHANNEL_ORDER,
   formatPrice,
+  type ChannelAvailability,
   type OrderChannel,
-  type ProductDetail,
-} from "../data"
+} from "./detail"
 
 const MAX_QUANTITY = 99
-const CHANNEL_ORDER: readonly OrderChannel[] = ["regular", "shipping", "events"]
 
 const ACTIONS: Record<OrderChannel, { label: string; primary: boolean }> = {
   regular: { label: "أضف إلى السلة", primary: true },
@@ -19,11 +19,23 @@ const ACTIONS: Record<OrderChannel, { label: string; primary: boolean }> = {
 }
 
 type PurchasePanelProps = {
-  product: Pick<ProductDetail, "price" | "unit" | "prepDays" | "channels">
+  price: number
+  unit: string
+  channels: ChannelAvailability
+  hideUnavailable?: boolean
+  note?: string
 }
 
-export function PurchasePanel({ product }: PurchasePanelProps) {
-  const { channels } = product
+export function PurchasePanel({
+  price,
+  unit,
+  channels,
+  hideUnavailable = false,
+  note,
+}: PurchasePanelProps) {
+  const visibleChannels = CHANNEL_ORDER.filter(
+    (c) => !hideUnavailable || channels[c]
+  )
   const [quantity, setQuantity] = useState(1)
   const [channel, setChannel] = useState<OrderChannel>(
     CHANNEL_ORDER.find((c) => channels[c]) ?? "regular"
@@ -38,12 +50,17 @@ export function PurchasePanel({ product }: PurchasePanelProps) {
       >
         <h2
           id="channels-title"
-          className="text-xl leading-none font-normal text-brand-ink"
+          className="text-xl leading-none font-normal text-brand-olive"
         >
           قنوات الطلب المتاحة:
         </h2>
-        <ul className="mt-4 grid grid-cols-3 gap-3">
-          {CHANNEL_ORDER.map((item) => {
+        <ul
+          className="mt-4 grid gap-3"
+          style={{
+            gridTemplateColumns: `repeat(${visibleChannels.length}, minmax(0, 1fr))`,
+          }}
+        >
+          {visibleChannels.map((item) => {
             const enabled = channels[item]
             const selected = channel === item
             return (
@@ -80,7 +97,7 @@ export function PurchasePanel({ product }: PurchasePanelProps) {
             id="quantity-label"
             className="text-xl leading-none font-normal text-brand-ink"
           >
-            الكمية ({product.unit})
+            الكمية ({unit})
           </span>
 
           <div
@@ -119,15 +136,16 @@ export function PurchasePanel({ product }: PurchasePanelProps) {
           </div>
         </div>
 
-        <p className="mt-4 rounded-lg bg-brand-sand px-3 py-2.5 text-xs leading-5 text-brand-ink/75">
-          يحتاج المنتج إلى {product.prepDays} أيام للتحضير. سنحدّد موعد وفترة
-          التسليم المتاحة عند إتمام الطلب.
-        </p>
+        {note && (
+          <p className="mt-4 rounded-lg bg-brand-sand px-3 py-2.5 text-xs leading-5 text-brand-ink/75">
+            {note}
+          </p>
+        )}
 
         <div className="mt-4 flex items-center justify-between gap-4">
           <span className="text-sm text-brand-ink">المجموع</span>
           <span className="text-xl font-bold text-brand-burgundy">
-            {formatPrice(product.price * quantity)}
+            {formatPrice(price * quantity)}
           </span>
         </div>
 

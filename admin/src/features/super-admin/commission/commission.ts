@@ -6,8 +6,12 @@
  *        stored by the Backend; Part A reads it for the grandma entitlements report.
  *        This feature never calculates entitlements.
  * @uses apiRequest
+ * @preview TODO: Replace with real API integration — while VITE_PREVIEW_DATA is on (dev only)
+ *          the preview source in src/preview/ is used instead (src/preview/README.md).
  * @used-by CommissionPage
  */
+import { commissionPreviewApi } from "@/preview/sources/super-admin.preview"
+import { PREVIEW_DATA_ENABLED } from "@/preview/preview-mode"
 import { apiRequest } from "@/shared/lib/api/api-client"
 import type { ISODateTime } from "@/shared/types/common"
 
@@ -21,7 +25,7 @@ export type CommissionSettings = {
 /** PROPOSED path — change here only. */
 export const COMMISSION_ENDPOINT = "/admin/commission"
 
-export const commissionApi = {
+const commissionHttpApi = {
   get(signal?: AbortSignal) {
     return apiRequest<CommissionSettings>({ method: "GET", url: COMMISSION_ENDPOINT, signal })
   },
@@ -29,6 +33,11 @@ export const commissionApi = {
     return apiRequest<CommissionSettings>({ method: "PUT", url: COMMISSION_ENDPOINT, data: { rate } })
   },
 }
+
+export type CommissionApi = typeof commissionHttpApi
+
+// TODO: Replace with real API integration — the preview branch is dev-only (src/preview/).
+export const commissionApi: CommissionApi = PREVIEW_DATA_ENABLED ? commissionPreviewApi : commissionHttpApi
 
 /** PROVISIONAL validation (§15 Q17): 0–100 with up to 2 decimals. */
 export const COMMISSION_LIMITS = { min: 0, max: 100, decimals: 2 } as const

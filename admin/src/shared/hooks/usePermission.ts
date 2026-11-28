@@ -1,7 +1,7 @@
 /**
  * @hook usePermission
  * @feature shared
- * @purpose Exposes `can(permissionKey)` and `canAccess(requirement)` for the current admin.
+ * @purpose Exposes `can(permissionKey)`, `canAccess(requirement)` and `isSuperAdmin` for the current admin.
  * @data Reads AccessContext from AccessReactContext (provided by AuthProvider; null = not signed in).
  * @rules No UI logic. Permission keys come from app/config/permissions-config.ts.
  * @uses access.ts
@@ -28,6 +28,7 @@ export function usePermission() {
     (requirement: AccessRequirement) => meetsRequirement(access, requirement),
     [access]
   )
+  const isSuperAdmin = access?.isSuperAdmin ?? false
 
-  return { access, can, canAccess }
+  return { access, can, canAccess, isSuperAdmin }
 }

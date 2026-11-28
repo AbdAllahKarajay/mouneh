@@ -1,10 +1,12 @@
 /**
  * @types admin
  * @feature super-admin/admins
- * @purpose Admin account management contracts (Super Admin).
- * @rules Final Admin fields come from the Backend (§12.1, §15 Q5). Only `id`, `name`, role
- *        reference and account status (concept.md §10.4: Active / Disabled) are assumed;
- *        email is optional until confirmed. Passwords are never returned by the API.
+ * @purpose Admin account management contracts with CUSTOM per-admin permissions.
+ * @rules - Decision (Farah, 2026-11-28): each admin gets an individual combination of
+ *          permissions chosen by the Super Admin; no fixed role is required.
+ *        - Permission keys are the provisional catalog in app/config/permissions-config.ts.
+ *        - Passwords are sent only on creation and are never returned or displayed.
+ *        - PROPOSED (docs/api-contracts/super-admin.md, §15 Q5).
  * @spec concept.md §12 · docs/api-contracts/super-admin.md
  * @used-by admins API service and pages (ADM-31)
  */
@@ -17,13 +19,11 @@ export type AdminAccountStatus = "active" | "disabled"
 export type Admin = {
   id: ID
   name: string
-  /** PENDING (§15 Q5) */
-  email?: string
-  /** Super Admin vs regular Admin. */
+  email: string
+  /** Super Admin (full access) vs regular Admin (custom permissions). */
   role_type: AdminRoleType
-  /** Assigned role for regular admins (null for Super Admin). */
-  role_id: ID | null
-  role_name?: string | null
+  /** Custom permission keys (ignored for Super Admin, who has full access). */
+  permissions: string[]
   status: AdminAccountStatus
   /** PROVISIONAL */
   created_at: ISODateTime
@@ -32,25 +32,25 @@ export type Admin = {
 export type AdminsQuery = PaginationParams & {
   search?: string
   status?: AdminAccountStatus
-  role_id?: ID
 }
 
 export type AdminsResponse = PaginatedResponse<Admin>
 
-/** PENDING (§15 Q5): identifier and initial password flow (invite vs set password). */
+/** PROPOSED (§15 Q5): password set by the Super Admin at creation. */
 export type CreateAdminRequest = {
   name: string
   email: string
-  role_id: ID
+  password: string
+  permissions: string[]
 }
 
 export type UpdateAdminRequest = {
-  name?: string
-  email?: string
+  name: string
+  email: string
 }
 
-export type AssignRoleRequest = {
-  role_id: ID
+export type UpdateAdminPermissionsRequest = {
+  permissions: string[]
 }
 
 export type SetAdminStatusRequest = {

@@ -9,7 +9,7 @@
 | [auth.md](auth.md) | دخول الأدمن، الجلسة، الخروج | `src/shared/types/auth.ts` |
 | [orders.md](orders.md) | الطلبات، التفاصيل، الإجراءات، العروض المفلترة | `src/features/orders/types/` |
 | [delivery-shipping.md](delivery-shipping.md) | مناطق التوصيل، بلدان وشركات الشحن | `src/features/delivery-shipping/types/` |
-| [super-admin.md](super-admin.md) | المدراء، الأدوار والصلاحيات، إعدادات النظام والدفع، العمولة، سجل النشاطات | `src/features/super-admin/*/` |
+| [super-admin.md](super-admin.md) | المدراء وصلاحياتهم المخصصة، إعدادات النظام والدفع، العمولة، سجل النشاطات | `src/features/super-admin/*/` |
 | [dashboard.md](dashboard.md) | ملخص الصفحة الرئيسية (Contract 7) | `src/features/dashboard-home/types/` |
 
 ## Conventions (PROPOSED)

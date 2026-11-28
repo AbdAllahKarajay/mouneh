@@ -14,10 +14,12 @@
  */
 import { Navigate, type RouteObject } from "react-router-dom"
 
+import { PERMISSIONS } from "@/app/config/permissions-config"
 import { getSidebarItem } from "@/app/config/sidebar-config"
 import { appLabels } from "@/app/labels"
 import { ROUTES } from "@/app/router/paths"
 import type { RouteHandle } from "@/app/router/route-handle"
+import { RequirePermission } from "@/app/router/guards/RequirePermission"
 import { sectionRoute } from "@/app/router/route-helpers"
 import { DeliveryShippingPage } from "@/features/delivery-shipping/pages/DeliveryShippingPage"
 import { OrderDetailsPage } from "@/features/orders/pages/OrderDetailsPage"
@@ -26,7 +28,6 @@ import { ActivityLogPage } from "@/features/super-admin/activity-log/pages/Activ
 import { AdminsPage } from "@/features/super-admin/admins/pages/AdminsPage"
 import { CommissionPage } from "@/features/super-admin/commission/pages/CommissionPage"
 import { PaymentSettingsPage } from "@/features/super-admin/payment-settings/pages/PaymentSettingsPage"
-import { RolesPage } from "@/features/super-admin/roles-permissions/pages/RolesPage"
 import { SystemSettingsPage } from "@/features/super-admin/system-settings/pages/SystemSettingsPage"
 
 const titles = appLabels.routeTitles
@@ -52,9 +53,11 @@ export const partBRoutes: RouteObject[] = [
       handle: { title: titles.ordersGifts } satisfies RouteHandle,
     },
     {
+      // Details need their own permission (orders.view_details) on top of orders.view.
       path: ROUTES.orderDetails,
-      element: <OrderDetailsPage />, // ADM-11 (+ ADM-20/21/23)
+      element: <RequirePermission requirement={{ requiredPermission: PERMISSIONS.ordersViewDetails }} />,
       handle: { title: titles.orderDetails } satisfies RouteHandle,
+      children: [{ index: true, element: <OrderDetailsPage /> }], // ADM-11 (+ ADM-20/21/23)
     },
   ]),
   sectionRoute(getSidebarItem(ROUTES.events), [
@@ -78,7 +81,6 @@ export const partBRoutes: RouteObject[] = [
 
   // Super Admin (concept §12) — Stage 3
   sectionRoute(getSidebarItem(ROUTES.admins), [{ index: true, element: <AdminsPage /> }]), // ADM-31
-  sectionRoute(getSidebarItem(ROUTES.roles), [{ index: true, element: <RolesPage /> }]), // ADM-32
   sectionRoute(getSidebarItem(ROUTES.systemSettings), [{ index: true, element: <SystemSettingsPage /> }]), // ADM-33
   sectionRoute(getSidebarItem(ROUTES.paymentSettings), [{ index: true, element: <PaymentSettingsPage /> }]), // ADM-34
   sectionRoute(getSidebarItem(ROUTES.commission), [{ index: true, element: <CommissionPage /> }]), // ADM-35

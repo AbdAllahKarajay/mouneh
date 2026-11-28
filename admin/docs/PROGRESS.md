@@ -637,3 +637,80 @@
 - **معلّق خارجياً:** س5، س6، س7، س14، س16، س17، س18، وContract 6/7 مع A.
 
 - **Next Step:** لا توجد مهام تالية في IMPLEMENTATION_PLAN.md بعد Stage 3 — المتبقي ربط الـ Backend الحقيقي وحسم الأسئلة المفتوحة.
+
+---
+
+### Task: Brand Logo — بلا خلفية (طلب Farah)
+
+- **Date:** 2026-11-28
+- **Status:** Completed
+- **Change:** أُزيل المربع الداكن خلف الشعار. `BrandLogo` يضمّن ملف الـ SVG مباشرة (`?raw`) دون تعديله، وCSS في `index.css` (`.brand-logo`) يلوّن كلمة «مونة» فقط بالـ token `primary` (Burgundy) لأنها Cream في الملف الأصلي ولا تُقرأ على الخلفيات الفاتحة. رسم الجدة بألوانه الأصلية.
+- **Files Modified:** `src/app/components/BrandLogo.tsx`، `src/index.css`.
+- **Validation:** Type Check ✅، Build ✅. تحقق في المتصفح: الشعار في الـ Sidebar بلا خلفية (خلفية شفافة)، لون الكلمة `#7A1F2B`، وجه الجدة `#EFE3CF`.
+
+---
+
+### Update: Preview Data + Admin Custom Permissions (طلب Farah)
+
+- **Date:** 2026-11-28
+- **Status:** Completed
+
+#### Inspection & conflicts (عُرضت قبل التنفيذ)
+1. **No Mock (§3.3)** ← استثناء مؤقت معتمد لبيانات معاينة صغيرة (dev-only، مجلد واحد، تبديل في طبقة الـ Service).
+2. **ADM-31/32 كانت على الأدوار** ← صلاحيات مخصصة لكل مدير؛ الأدوار صارت قوالب مرجعية اختيارية (بانتظار قرار الإبقاء/الإزالة).
+3. **كلمة المرور عند الإنشاء (Q5 مفتوح)** ← حقل كلمة مرور + تأكيد بقاعدة مؤقتة، موثّق كـ PROPOSED.
+4. **مفاتيح الصلاحيات** كانت بالقسم ← كتالوج مؤقت مفصّل `section.action` في ملف واحد.
+5. **إدارة المدراء كانت لـ Super Admin فقط** ← قابلة للتفويض بـ `admins.*` مع حماية الذات وعدم منح ما لا يملكه المدير؛ باقي صفحات النظام لـ Super Admin.
+6. **«لا محاكاة محلية للعمليات»** ← في المعاينة فقط: عمليات المدراء في الذاكرة لاختبار سير العمل؛ أي عملية أخرى ترفض برسالة «غير متاحة في وضع المعاينة».
+
+#### 1. Preview data (TEMPORARY)
+- `src/preview/preview-mode.ts` (`PREVIEW_DATA_ENABLED = DEV && VITE_PREVIEW_DATA === "true"`)، `preview-helpers.ts`، `README.md` (طريقة الإزالة).
+- `data/orders.data.ts`: 6 طلبات متسقة — MG-1041 عادي بانتظار المراجعة (غير مدفوع)، MG-1038 مجدول + هدية مؤكد مدفوع، MG-1035 شحن لألمانيا بانتظار الدفع (مهلة + رابط دفع)، MG-1032 مناسبة خطوبة قيد التحضير، MG-1029 شحن هدية للإمارات تم الشحن (أرامكس + تتبع)، MG-1020 تم التسليم. بلا أسعار (Contract 4 معلّق).
+- `data/admins.data.ts` (Super Admin + 3 مدراء بصلاحيات مختلفة، أحدهم موقوف)، `data/settings.data.ts` (3 مناطق، 3 بلدان، 3 شركات، دوران، إعدادات النظام JOD، طرق الدفع والمهل، العمولة 12.5%، 5 نشاطات).
+- `sources/*.preview.ts` بنفس واجهات الخدمات الحقيقية؛ ملخص الرئيسية محسوب من نفس الطلبات (أرقام متطابقة).
+- كل Service (orders، orders-lookups، dashboard، delivery، shipping، admins، roles، system/payment/commission settings، activity-log) صار: تنفيذ HTTP + `export type XApi` + سطر تبديل واحد `PREVIEW_DATA_ENABLED ? preview : http` مع `TODO: Replace with real API integration`.
+- `DevPreviewBanner` يعرض تنبيه البيانات التجريبية. `VITE_PREVIEW_DATA` في `vite-env.d.ts` و`.env.example` و`.env.local` (محلي).
+
+#### 2. Custom admin permissions
+- **Catalog:** `src/app/config/permissions-config.ts` (معرّفات مؤقتة + المجموعات)، `permissions-labels.ts` (تسميات عربية منفصلة)، `permission-catalog.ts` (كتالوج جاهز للواجهة).
+- **Access:** `requiredPermission` يقبل مفتاحاً أو قائمة «أيٌّ من» (`shared/lib/permissions/access.ts`، `shared/types/access.ts`)؛ `usePermission` يوفّر `isSuperAdmin`.
+- **Sidebar/Routes/Actions:** عناصر الـ Sidebar على المفاتيح الجديدة (الرئيسية `dashboard.view`، التوصيل والشحن `delivery.view | shipping.view`، المدراء `admins.view`)؛ `HomeGate` يحوّل من لا يملك `dashboard.view` إلى أول قسم مسموح؛ تفاصيل الطلب تتطلب `orders.view_details`؛ إجراءات الطلب لكل منها صلاحيتها؛ التوصيل/الشحن view/manage لكل تبويب.
+- **Shared picker:** `shared/components/permission-picker/PermissionPicker.tsx` (تجميع، تحديد/إلغاء القسم والكل، عداد الاختيار، قراءة فقط، مفاتيح مقفلة) — استبدل `PermissionMatrix` في الأدوار.
+- **Admins:** `Admin.permissions` بدل الدور؛ `AdminFormDialog` (اسم، بريد، كلمة مرور، تأكيد، صلاحيات) + `validation/admin.schema.ts`؛ `EditPermissionsDialog`؛ `useGrantablePermissions`؛ `AdminsPage` (عمود عدد الصلاحيات، تفاصيل بقائمة الصلاحيات، حذف، كل إجراء بصلاحيته، حماية الذات، لا كلمات مرور في أي عرض). حُذف `AssignRoleDialog`.
+- Contracts: `docs/api-contracts/super-admin.md` (قسم Update 2026-11-28).
+
+#### Files
+- **Created:** `src/preview/**`، `src/app/config/{permissions-labels, permission-catalog}.ts`، `src/app/router/guards/HomeGate.tsx`، `src/shared/components/permission-picker/PermissionPicker.tsx`، `src/features/super-admin/admins/{components/EditPermissionsDialog.tsx, hooks/useGrantablePermissions.ts, validation/admin.schema.ts}`.
+- **Modified:** `permissions-config.ts`، `sidebar-config.ts`، `router.tsx`، `part-b-routes.tsx`، `shared/types/access.ts`، `shared/lib/permissions/access.ts`، `shared/hooks/usePermission.ts`، كل ملفات الـ API المذكورة، `OrderActionsBar.tsx`، `OrdersViewsNav.tsx`، `DeliveryShippingPage.tsx`، `delivery-shipping/labels.ts`، admins (types، api، hooks، labels، AdminFormDialog، AdminsPage)، roles (RoleFormDialog، RolesPage، useRoles، roles.api)، `DevPreviewBanner.tsx`، `app/labels.ts`، `vite-env.d.ts`، `.env.example`، `docs/api-contracts/super-admin.md`.
+- **Deleted:** `roles-permissions/components/PermissionMatrix.tsx`، `admins/components/AssignRoleDialog.tsx`.
+
+#### Validation
+- Type Check ✅، Build ✅، Lint: الخطأ الوحيد القديم (`chart-area-interactive.tsx`).
+- **بيانات المعاينة غير موجودة في الـ Build** (بحث نصي عن أسماء وأرقام المعاينة = 0)؛ أُصلح تسرّب أولي لبيانات المدراء بجعل التخزين كسولاً.
+
+#### Manual Testing (المتصفح، معاينة Super Admin + بيانات)
+- الرئيسية: 6/1/1/1/0/0/12/2، المتابعة (1 مراجعة، 1 مهلة، 1 بدء تحضير، 2 نفاد)، 5 أحدث طلبات، 5 تسليمات قادمة مرتبة.
+- الجدول: 6 طلبات بحالات دفع وطلب مختلفة؛ المجدولة (MG-1038)، الشحن (MG-1035، MG-1029 مع أرامكس والتتبع)، الهدايا (MG-1038، MG-1029)، المناسبات (MG-1032).
+- إضافة مدير: فارغ → 5 رسائل؛ كلمة مرور ضعيفة وتأكيد مختلف → رسالتان؛ «تحديد القسم — الطلبات» → 6/6 مع «عرض إعدادات التوصيل» → «تم اختيار 7 من 24»؛ بريد مكرر → «البريد الإلكتروني مستخدم لمدير آخر.»؛ بريد جديد → يُضاف بـ «7 صلاحية»، وكلمة المرور لا تظهر في أي مكان.
+- إجراءات صفي: لنفسي «التفاصيل/تعديل البيانات» فقط؛ للمدير الجديد كل الإجراءات. تعديل الصلاحيات (إلغاء قسم الطلبات + عرض الإحصائيات) → «2 صلاحية».
+- مدير بصلاحيات `orders.view,shipping.view`: الدخول يحوّل إلى `/admin/orders`؛ تفاصيل الطلب → 403؛ `/local` يحوّل إلى `/international` مع تبويب المحلي معطّل ولا أزرار إضافة؛ `/admin/admins` → 403. منطق الـ Sidebar: الطلبات + التوصيل والشحن فقط؛ مدير مفوّض (`dashboard.view, admins.view, admins.create`): الرئيسية + إدارة المدراء.
+- لم يُختبر: Mobile لهذه التحديثات بالتفصيل؛ الطباعة؛ أي ربط حقيقي.
+
+#### Remaining
+- **قرار Farah:** إبقاء صفحة الأدوار كقوالب أو إزالتها.
+- تأكيد مفاتيح الصلاحيات الرسمية وسياسة كلمة المرور وطريقة إنشاء الحساب مع الـ Backend (س5، س7).
+- **إزالة `src/preview/` وسطور التبديل عند ربط الـ Backend** (خطوات في `src/preview/README.md`).
+
+---
+
+### Task: حذف صفحة «الأدوار والصلاحيات» (قرار Farah)
+
+- **Date:** 2026-11-28
+- **Status:** Completed
+- **Reason:** بعد اعتماد الصلاحيات المخصصة لكل مدير، لم تعد الأدوار مطلوبة؛ الصلاحيات تُدار من «إدارة المدراء» فقط.
+- **Removed:** مجلد `src/features/super-admin/roles-permissions/` كاملاً (الصفحة، النموذج، الـ API، الـ hook، الـ labels، الـ types)، عنصر الـ Sidebar، المسار `ROUTES.roles` وتسجيله في `part-b-routes.tsx`، تسمية `nav.roles`، وبيانات/مصدر المعاينة للأدوار (`PREVIEW_ROLES`، `rolesPreviewApi`).
+- **Modified:** `sidebar-config.ts`، `app/labels.ts`، `router/paths.ts`، `routes/part-b-routes.tsx`، `preview/data/settings.data.ts`، `preview/sources/super-admin.preview.ts`، `permission-catalog.ts` (تعليق)، والتوثيق (`IMPLEMENTATION_PLAN.md`، `CLAUDE.md`، `docs/api-contracts/{super-admin,README}.md`).
+- **Kept:** `PermissionPicker` المشترك والكتالوج المركزي (يستخدمهما إدارة المدراء)، و`role_type` (`admin` / `super_admin`) للتمييز بين المدير ومدير النظام.
+- **Validation:** Type Check ✅، Build ✅، Lint: الخطأ الوحيد القديم. لا مراجع متبقية (بحث نصي).
+- **Manual Testing:** الـ Sidebar 16 عنصراً؛ «إدارة النظام»: المدراء، إعدادات النظام، الدفع، العمولة، السجل. `/admin/roles` يعرض «هذا القسم قيد الإنشاء» كأي مسار غير معروف.
+- **Note:** concept.md §12 يذكر «الأدوار والصلاحيات» كقسم؛ القرار الحالي يغطيه داخل «إدارة المدراء».

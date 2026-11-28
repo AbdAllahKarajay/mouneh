@@ -32,8 +32,9 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - `src/components/` — ملفات Dashboard Block وLogin Block (تُكيَّف ولا يعاد بناؤها، ولا تُحذف Sidebar).
 - **تسجيل المسارات:** أقسام B في `src/app/router/routes/part-b-routes.tsx`، وأقسام A في `part-a-routes.tsx` (**ملك A** — Contract 8، لا تعدّل مدخلاتها). استخدم `sectionRoute(getSidebarItem(ROUTES.x), children)` و`pendingRoute` من `route-helpers.tsx`؛ الصفحة الجديدة تستبدل الـ placeholder. روابط: `orderDetailsPath(id)`، `customerOrdersPath(id)`.
 - Router: Data Router (`createBrowserRouter`) في `src/app/router/router.tsx`. المسارات في `ROUTES` (`paths.ts`). عنوان الصفحة عبر `handle: { title }` ويقرؤه `SiteHeader`. كل صفحات الداشبورد أبناء `DashboardLayout` (`src/app/layouts/`).
-- التنقل: `src/app/config/sidebar-config.ts` (17 عنصراً، مجموعتان، `owner` A/B، `visibility`، `requiredPermission`). نصوص الـ Shell في `src/app/labels.ts`.
-- الصلاحيات: مفاتيح **مؤقتة** في `src/app/config/permissions-config.ts` (غيّرها هناك فقط عند وصول المفاتيح الرسمية). المنطق في `src/shared/lib/permissions/access.ts`، والـ Hook `usePermission` (`can`, `canAccess`, `useAccess`). Super Admin وصول كامل.
+- التنقل: `src/app/config/sidebar-config.ts` (16 عنصراً، مجموعتان، `owner` A/B، `visibility`، `requiredPermission`). نصوص الـ Shell في `src/app/labels.ts`.
+- الصلاحيات: كتالوج **مؤقت** مفصّل `section.action` — المعرّفات والمجموعات في `src/app/config/permissions-config.ts` (غيّر القيم هناك فقط عند وصول المفاتيح الرسمية)، التسميات في `permissions-labels.ts`، والكتالوج الجاهز للواجهة `permission-catalog.ts`. استخدم ثوابت `PERMISSIONS` دائماً (لا نصوص مفاتيح في المكونات). المنطق في `src/shared/lib/permissions/access.ts` (`requiredPermission` مفتاح أو «أيٌّ من» قائمة)، والـ Hook `usePermission` (`can`, `canAccess`, `isSuperAdmin`). Super Admin وصول كامل. `HomeGate` يحوّل من لا يملك `dashboard.view`.
+- **المدراء (2026-11-28):** صلاحيات مخصصة لكل مدير (لا أدوار إلزامية) عبر `PermissionPicker` (`src/shared/components/permission-picker/`). إدارة المدراء قابلة للتفويض بـ `admins.*`؛ لا يعدّل المدير صلاحياته/حسابه ولا يمنح ما لا يملكه (`useGrantablePermissions`). **صفحة «الأدوار والصلاحيات» حُذفت (قرار Farah 2026-11-28)** — الصلاحيات تُدار من «إدارة المدراء» فقط.
 - Guards في `src/app/router/guards/` موصولة: `RequireAuth` يحيط بالـ Layout، وكل قسم من `sidebar-config` له `RequirePermission` (403 في مكانها). الـ Sidebar يُصفّى بالصلاحيات دائماً.
 - **Auth:** `AuthProvider` في `src/app/providers/` (يركّبه `AppRoot`)، `useAuth()` في `src/shared/hooks/` (Contract 3)، الـ Service في `src/features/auth/api/`. Contract **PROPOSED** في `docs/api-contracts/auth.md` (Cookie httpOnly، بلا Token في الواجهة).
 - **الطلبات (Stage 2):** الإجراءات من `src/features/orders/lib/status-flow.ts` (`getOrderActions`؛ `available_actions` من الـ Backend أولاً) عبر `OrderActionsBar` + `useOrderActions` (إعادة تحميل بعد كل نجاح). العروض المفلترة = إعداد في `views/order-views.ts` فوق `OrdersPage` والأعمدة من `components/orders-columns.tsx` — أضف عرضاً بالإعداد لا بصفحة جديدة. ملخص الجدة `lib/grandma-summary.ts` (بلا بيانات العميل/الأسعار).
@@ -53,17 +54,19 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - ممنوع الاستيراد بين Features؛ المشترك في `shared/`. Orders views داخل `features/orders/views/`.
 - Backend مصدر الحقيقة: الصلاحيات، الحالات، الانتقالات، الأسعار، الرسوم، can_cancel، payment_deadline، العمولة.
 - `status` منفصل عن `payment_status`. `order_type` = regular | shipping | event فقط؛ Scheduled وGift أعلام منفصلة.
-- الصلاحيات على 3 طبقات: Sidebar، Route Guard، Actions. لا تفترض Permission Keys.
+- الصلاحيات على 3 طبقات: Sidebar، Route Guard، Actions — بنفس مفاتيح `PERMISSIONS`.
 - Header Comment إنجليزي لكل Component/Hook/Page/Service (§18).
 - نصوص UI عربية في `labels.ts` لكل Feature؛ أسماء الكود إنجليزية.
 
 ## No Mock Data (إلزامي)
 لا Mock Data، لا MSW، لا Fake Responses، لا سجلات تجريبية داخل المكونات، لا مجلدات mocks/handlers. عند غياب API: Loading/Empty/Error حقيقية.
-**الاستثناء الوحيد المعتمد (2026-11-28):** Dev Preview — جلسة دخول فقط (`src/app/providers/dev-preview-session.ts`) في `npm run dev` عبر `VITE_DEV_PREVIEW_ROLE`/`VITE_DEV_PREVIEW_PERMISSIONS` في `.env.local`، مع `DevPreviewBanner`، ومحذوفة من الـ Build. لا توسّعه لبيانات Domain.
+**استثناءات مؤقتة معتمدة (2026-11-28)، كلاهما في `npm run dev` فقط ومحذوفان من الـ Build ويُزالان عند ربط الـ Backend:**
+1. Dev Preview Session — `src/app/providers/dev-preview-session.ts` عبر `VITE_DEV_PREVIEW_ROLE`/`VITE_DEV_PREVIEW_PERMISSIONS`.
+2. Preview Data — `src/preview/` (README) عبر `VITE_PREVIEW_DATA=true`. كل Feature API Service = تنفيذ HTTP + سطر تبديل `PREVIEW_DATA_ENABLED ? preview : http` (`TODO: Replace with real API integration`). **لا تضع بيانات في المكونات ولا تكبّر البيانات**؛ أي Service جديد يحتاج معاينة يضيف مصدراً في `src/preview/sources/` بنفس الواجهة.
 ملاحظة: `section-cards` و`chart-area-interactive` و`nav-documents` و`nav-secondary` غير معروضة وما زالت تحتوي بيانات/نصوص تجريبية — تُنظَّف عند استخدامها.
 
 ## Theme وRTL
-- الشعار: `src/assets/brand/logo.svg` عبر `BrandLogo` (`src/app/components/`) على خلفية داكنة؛ لا تضع ملفات المصدر في `dist/` (يُمسح مع كل Build).
+- الشعار: `src/assets/brand/logo.svg` عبر `BrandLogo` (`src/app/components/`) مضمّناً بلا خلفية، وكلمة «مونة» ملوّنة بـ `primary` عبر `.brand-logo` في `index.css`؛ لا تضع ملفات المصدر في `dist/` (يُمسح مع كل Build).
 - ألوان الهوية مطبّقة في `src/index.css` (`--brand-*`، والـ Hex هناك فقط): Dark Brown #2B1A14، Burgundy #7A1F2B، Olive #5B6B3A، Orange #E8A35C، Cream #EFE3CF، Ivory #FBF5EA. استخدم tokens فقط: `primary` (Burgundy)، `background` (Ivory)، `secondary/muted/sidebar` (Cream)، `success` (Olive)، `warning` (Orange)، `info`، `destructive`. Dark mode بلا هوية بعد.
 - الواجهة عربية RTL. خصائص منطقية فقط (`ms/me/ps/pe/start/end/text-start/text-end`). ممنوع `ml/mr/pl/pr/left/right`.
 - مطبّق: `"rtl": true` في `components.json` (المكونات الجديدة تُضاف RTL تلقائياً)، `migrate rtl` على `ui/`، `DirectionProvider dir="rtl"`، `<html lang="ar" dir="rtl">`، Sidebar بـ `side="right" dir="rtl"`. الأيقونات الاتجاهية تحتاج `rtl:rotate-180`.

@@ -12,13 +12,15 @@
 |---|---|---|
 | `id` | ID | — |
 | `name` | string | — |
-| `email` | string (optional) | **Q5 مفتوح** |
+| `email` | string | مطلوب (2026-11-28) |
 | `role_type` | `admin \| super_admin` | concept §1 |
-| `role_id`, `role_name` | ID \| null | — |
+| `permissions` | string[] | **صلاحيات مخصصة لكل مدير** (2026-11-28) — مفاتيح الكتالوج المؤقت |
 | `status` | `active \| disabled` | concept §10.4 |
 | `created_at` | datetime | PROVISIONAL |
 
-## Role & Permission
+## Role & Permission — ❌ REMOVED (2026-11-28)
+
+> حُذفت الأدوار بقرار Farah: الصلاحيات تُمنح لكل مدير مباشرة (انظر «Update 2026-11-28» أدناه). الجدولان التاليان للأرشيف فقط.
 
 | Entity | Fields |
 |---|---|
@@ -71,3 +73,24 @@ Code: `src/features/super-admin/{system-settings/system-settings.ts, payment-set
 commission = 0–100 with ≤ 2 decimals (Q17). **Secrets** of the payment provider are never returned.
 **Languages** shown in the UI (`ar`, `en`) are provisional until the Backend lists supported languages.
 **Self-protection:** the UI hides role change / deactivation for the signed-in admin; the Backend must enforce it.
+
+## Update 2026-11-28 — Custom permissions per admin (PROPOSED)
+
+يختار Super Admin صلاحيات كل مدير فردياً؛ لا يُشترط دور. لا توجد أدوار (حُذفت صفحة الأدوار والصلاحيات وEndpoints الأدوار و`/admin/permissions`).
+
+| Operation | Method & Path | Body | Response |
+|---|---|---|---|
+| Create admin | `POST /admin/admins` | `{ name, email, password, permissions: string[] }` | `Admin` (بلا كلمة مرور) |
+| Update admin | `PUT /admin/admins/:id` | `{ name, email }` | `Admin` |
+| Update permissions | `PUT /admin/admins/:id/permissions` | `{ permissions: string[] }` | `Admin` |
+| Delete admin | `DELETE /admin/admins/:id` | — | `204` |
+| ~~Assign role~~ | ~~`PATCH /admin/admins/:id/role`~~ | — | أُلغي لصالح الصلاحيات المخصصة |
+
+**Permission catalog (PROVISIONAL, `section.action`):** `src/app/config/permissions-config.ts` —
+dashboard.view · orders.{view, view_details, approve, reject, update_status, cancel} · events.view ·
+delivery.{view, manage} · shipping.{view, manage} · admins.{view, create, edit, delete, manage_permissions} ·
+Part A: {grandmas, products, categories, subscriptions, boxes, customers, reports}.view.
+عند وصول المفاتيح الرسمية تُغيَّر القيم في هذا الملف فقط.
+
+**Rules:** Super Admin وصول كامل. لا يعدّل المدير صلاحياته ولا يوقف/يحذف نفسه، ولا يمنح صلاحية لا يملكها (يجب أن يفرضها الـ Backend).
+**Password (PROVISIONAL, Q5):** 8+ أحرف تحتوي حرفاً ورقماً؛ لا تُعاد كلمة المرور في أي رد.

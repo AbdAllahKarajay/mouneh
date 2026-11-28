@@ -1,10 +1,10 @@
 /**
- * @hook useAdmins, useRoleOptions
+ * @hook useAdmins
  * @feature super-admin/admins
- * @purpose Admins list state (page, search, status) and the roles lookup for forms.
+ * @purpose Admins list state (page, search, status).
  * @data adminsApi through useApiQuery.
  * @rules No UI logic; filtering and paging are server-side.
- * @used-by AdminsPage, AdminFormDialog, AssignRoleDialog
+ * @used-by AdminsPage
  */
 import { useCallback, useState } from "react"
 
@@ -32,7 +32,7 @@ export function useAdmins() {
     (signal: AbortSignal) => adminsApi.list(JSON.parse(key) as AdminsQuery, signal),
     [key]
   )
-  const result = useApiQuery(`admins:${key}`, fetcher)
+  const result = useApiQuery(`admins:${key}`, fetcher, { keepPreviousData: true })
 
   return {
     ...result,
@@ -50,9 +50,4 @@ export function useAdmins() {
     },
     hasFilters: Boolean(debouncedSearch || status),
   }
-}
-
-export function useRoleOptions() {
-  const fetcher = useCallback((signal: AbortSignal) => adminsApi.roleOptions(signal), [])
-  return useApiQuery("admins:role-options", fetcher)
 }

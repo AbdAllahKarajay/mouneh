@@ -1,25 +1,28 @@
 /**
  * @service adminsApi
  * @feature super-admin/admins
- * @purpose Admin accounts: list, details, create, update, activate/deactivate, assign role,
- *          and the roles lookup needed by the forms.
+ * @purpose Admin accounts: list, details, create (with password + permissions), update,
+ *          update permissions, activate/deactivate, delete.
  * @data Admin contracts (PROPOSED, docs/api-contracts/super-admin.md).
- * @rules No UI logic. The Backend enforces that an admin cannot raise their own permissions.
- *        Roles are read from the roles endpoint (path only; no import of the roles feature).
- * @uses apiRequest
- * @used-by useAdmins, AdminFormDialog, AssignRoleDialog, AdminsPage
+ * @rules - No UI logic. The Backend must enforce that an admin cannot raise their own
+ *          permissions or grant permissions they do not hold.
+ *        - TODO: Replace with real API integration — while VITE_PREVIEW_DATA is on (dev only),
+ *          the preview source in src/preview/ is used instead (see src/preview/README.md).
+ * @uses apiRequest, preview source
+ * @used-by useAdmins, AdminFormDialog, EditPermissionsDialog, AdminsPage
  */
 import type {
   Admin,
   AdminsQuery,
   AdminsResponse,
-  AssignRoleRequest,
   CreateAdminRequest,
   SetAdminStatusRequest,
+  UpdateAdminPermissionsRequest,
   UpdateAdminRequest,
 } from "@/features/super-admin/admins/types/admin.types"
+import { adminsPreviewApi } from "@/preview/sources/admins.preview"
+import { PREVIEW_DATA_ENABLED } from "@/preview/preview-mode"
 import { apiRequest } from "@/shared/lib/api/api-client"
-import type { ID } from "@/shared/types/common"
 
 const id = (value: string) => encodeURIComponent(value)
 
@@ -28,13 +31,10 @@ export const ADMINS_ENDPOINTS = {
   list: "/admin/admins",
   admin: (adminId: string) => `/admin/admins/${id(adminId)}`,
   status: (adminId: string) => `/admin/admins/${id(adminId)}/status`,
-  role: (adminId: string) => `/admin/admins/${id(adminId)}/role`,
-  roles: "/admin/roles",
+  permissions: (adminId: string) => `/admin/admins/${id(adminId)}/permissions`,
 } as const
 
-export type RoleOption = { id: ID; name: string }
-
-export const adminsApi = {
+const adminsHttpApi = {
   list(query: AdminsQuery, signal?: AbortSignal) {
     return apiRequest<AdminsResponse>({ method: "GET", url: ADMINS_ENDPOINTS.list, params: query, signal })
   },
@@ -47,13 +47,18 @@ export const adminsApi = {
   update(adminId: string, body: UpdateAdminRequest) {
     return apiRequest<Admin>({ method: "PUT", url: ADMINS_ENDPOINTS.admin(adminId), data: body })
   },
+  updatePermissions(adminId: string, body: UpdateAdminPermissionsRequest) {
+    return apiRequest<Admin>({ method: "PUT", url: ADMINS_ENDPOINTS.permissions(adminId), data: body })
+  },
   setStatus(adminId: string, body: SetAdminStatusRequest) {
     return apiRequest<Admin>({ method: "PATCH", url: ADMINS_ENDPOINTS.status(adminId), data: body })
   },
-  assignRole(adminId: string, body: AssignRoleRequest) {
-    return apiRequest<Admin>({ method: "PATCH", url: ADMINS_ENDPOINTS.role(adminId), data: body })
-  },
-  roleOptions(signal?: AbortSignal) {
-    return apiRequest<RoleOption[]>({ method: "GET", url: ADMINS_ENDPOINTS.roles, signal })
+  remove(adminId: string) {
+    return apiRequest<void>({ method: "DELETE", url: ADMINS_ENDPOINTS.admin(adminId) })
   },
 }
+
+export type AdminsApi = typeof adminsHttpApi
+
+// TODO: Replace with real API integration (remove the preview branch).
+export const adminsApi: AdminsApi = PREVIEW_DATA_ENABLED ? adminsPreviewApi : adminsHttpApi

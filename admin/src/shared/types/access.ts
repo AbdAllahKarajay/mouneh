@@ -1,10 +1,10 @@
 /**
- * @type AccessContext
+ * @type AccessContext, AccessRequirement, PermissionGroup
  * @feature shared
- * @purpose The minimum access data the UI needs to evaluate permissions.
- * @rules NOT the final auth/user schema. The Auth contract (ADM-04) maps the Backend
- *        session to this shape. `null` means there is no signed-in admin.
- * @used-by permissions lib, usePermission, guards
+ * @purpose Access data the UI needs to evaluate permissions, and the labeled catalog shape.
+ * @rules NOT the final auth/user schema. The Auth contract maps the Backend session to this
+ *        shape. `null` means there is no signed-in admin.
+ * @used-by permissions lib, usePermission, guards, PermissionPicker
  */
 export type AccessContext = {
   isSuperAdmin: boolean
@@ -17,5 +17,13 @@ export type AccessVisibility = "all" | "super_admin"
 /** Anything that declares access requirements (sidebar items, routes, actions). */
 export type AccessRequirement = {
   visibility?: AccessVisibility
-  requiredPermission?: string
+  /** One key, or a list meaning "any of these keys". */
+  requiredPermission?: string | readonly string[]
+}
+
+/** Labeled permission catalog group (for pickers and read-only lists). */
+export type PermissionGroup = {
+  id: string
+  label: string
+  permissions: readonly { key: string; label: string }[]
 }

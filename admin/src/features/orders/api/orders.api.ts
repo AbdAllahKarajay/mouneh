@@ -8,6 +8,8 @@
  *        - The Backend validates every transition (409 when not allowed); the UI never
  *          changes a status locally and never simulates payment.
  * @uses apiRequest, ORDERS_ENDPOINTS
+ * @preview TODO: Replace with real API integration — while VITE_PREVIEW_DATA is on (dev only)
+ *          the preview source in src/preview/ is used instead (src/preview/README.md).
  * @used-by useOrders, useOrderDetails, useOrderActions
  */
 import { ORDERS_ENDPOINTS as E } from "@/features/orders/api/orders.endpoints"
@@ -21,9 +23,11 @@ import type {
   ShipOrderRequest,
   UpdateOrderStatusRequest,
 } from "@/features/orders/types/order-api.types"
+import { ordersPreviewApi } from "@/preview/sources/orders.preview"
+import { PREVIEW_DATA_ENABLED } from "@/preview/preview-mode"
 import { apiRequest } from "@/shared/lib/api/api-client"
 
-export const ordersApi = {
+const ordersHttpApi = {
   list(query: OrdersQuery, signal?: AbortSignal) {
     return apiRequest<OrdersListResponse>({ method: "GET", url: E.list, params: query, signal })
   },
@@ -52,3 +56,8 @@ export const ordersApi = {
     return apiRequest<OrderMutationResponse>({ method: "POST", url: E.cancel(orderId), data: body })
   },
 }
+
+export type OrdersApi = typeof ordersHttpApi
+
+// TODO: Replace with real API integration — the preview branch is dev-only (src/preview/).
+export const ordersApi: OrdersApi = PREVIEW_DATA_ENABLED ? ordersPreviewApi : ordersHttpApi

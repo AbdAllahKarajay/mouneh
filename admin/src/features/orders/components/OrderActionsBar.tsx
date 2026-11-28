@@ -8,7 +8,8 @@
  * @data Actions from status-flow.getOrderActions (Backend `available_actions` first);
  *       mutations through useOrderActions → ordersApi.
  * @rules - No free status dropdown; one explicit next step only.
- *        - No action without the orders permission; hidden actions are also enforced by the Backend.
+ *        - Each action requires its own permission (orders.approve / reject / update_status /
+ *          cancel); hidden actions are also enforced by the Backend.
  *        - awaiting_payment is informational: payment confirmation is Backend-only.
  * @uses ConfirmDialog, ShipOrderDialog, Button, usePermission
  * @used-by OrderDetailsPage
@@ -51,8 +52,22 @@ export function OrderActionsBar({ order, onChanged }: { order: Order; onChanged:
   const [pending, setPending] = useState<Pending>(null)
   const [shipOpen, setShipOpen] = useState(false)
 
-  if (!can(PERMISSIONS.orders)) return null
-  const options = getOrderActions(order)
+  // Each action needs its own permission (app/config/permissions-config.ts).
+  const allowedByPermission = (option: OrderActionOption) => {
+    switch (option.kind) {
+      case "approve":
+        return can(PERMISSIONS.ordersApprove)
+      case "reject":
+        return can(PERMISSIONS.ordersReject)
+      case "advance":
+      case "ship":
+        return can(PERMISSIONS.ordersUpdateStatus)
+      case "cancel":
+        return can(PERMISSIONS.ordersCancel)
+    }
+  }
+  const options = getOrderActions(order).filter(allowedByPermission)
+  if (options.length === 0 && order.status !== "awaiting_payment") return null
   const cancelOption = options.find((o): o is Extract<OrderActionOption, { kind: "cancel" }> => o.kind === "cancel")
 
   return (

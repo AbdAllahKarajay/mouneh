@@ -8,7 +8,7 @@
  *        - Section routes are registered per owner: routes/part-b-routes.tsx (Part B) and
  *          routes/part-a-routes.tsx (Part A, Contract 8). Do not add sections here.
  *        - Unknown /admin paths render UnderConstructionPage inside the layout.
- * @uses AppRoot, RequireAuth, DashboardLayout, LoginPage, DashboardHomePage,
+ * @uses AppRoot, RequireAuth, HomeGate, DashboardLayout, LoginPage, DashboardHomePage,
  *       partBRoutes, partARoutes
  * @used-by App
  */
@@ -17,6 +17,7 @@ import { createBrowserRouter, Navigate } from "react-router-dom"
 import { AppRoot } from "@/app/layouts/AppRoot"
 import { DashboardLayout } from "@/app/layouts/DashboardLayout"
 import { UnderConstructionPage } from "@/app/pages/UnderConstructionPage"
+import { HomeGate } from "@/app/router/guards/HomeGate"
 import { RequireAuth } from "@/app/router/guards/RequireAuth"
 import type { RouteHandle } from "@/app/router/route-handle"
 import { ROUTES } from "@/app/router/paths"
@@ -40,7 +41,11 @@ export const router = createBrowserRouter([
             children: [
               {
                 index: true,
-                element: <DashboardHomePage />,
+                element: (
+                  <HomeGate>
+                    <DashboardHomePage />
+                  </HomeGate>
+                ),
                 handle: { title: dashboardHomeLabels.title } satisfies RouteHandle,
               },
               ...partBRoutes,

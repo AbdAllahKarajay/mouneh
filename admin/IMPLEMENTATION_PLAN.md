@@ -205,6 +205,13 @@ Features الموقع مثل:
 
 **هذا قرار إلزامي في المشروع الحالي.**
 
+> **استثناء مؤقت معتمد (Farah — 2026-11-28): بيانات معاينة صغيرة للواجهة.**
+> - الهدف معاينة الصفحات المنفّذة ببيانات واقعية قليلة، **وليس بناء Backend وهمي**.
+> - تعمل فقط في `npm run dev` مع `VITE_PREVIEW_DATA=true` في `.env.local`، ومحذوفة من الـ Build.
+> - كلها في مجلد واحد: `admin/src/preview/` (README فيه). كل Feature API Service يحتفظ بتنفيذ HTTP الحقيقي وينتهي بسطر تبديل واحد معلّم بـ `TODO: Replace with real API integration`. الـ Pages والـ Hooks لا تتغير.
+> - لا MSW ولا اعتراض شبكة ولا مكتبات. القراءة فقط لكل الصفحات؛ إدارة المدراء (إضافة/تعديل/صلاحيات/تفعيل/حذف) تعمل في الذاكرة لاختبار سير العمل وتُمسح عند التحديث؛ باقي عمليات الحفظ تعرض «غير متاحة في وضع المعاينة».
+> - **يجب إزالته عند ربط الـ Backend الحقيقي.**
+
 لا تستخدم:
 - Mock Data.
 - MSW.
@@ -1640,6 +1647,8 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 - **(ADM-10) Orders table:** حالة الجدول في الـ URL؛ `useApiQuery` بدل مكتبة بيانات؛ تواريخ `ar-u-nu-latn`؛ `date_from/date_to` على تاريخ إنشاء الطلب (مقترح)؛ حقلا عرض PROVISIONAL `customer_name`/`grandma_name`.
 - **(Stage 2) Status Flow:** في `src/features/orders/lib/status-flow.ts` (لا `shared/`، احتراماً لـ §5.1). `available_actions` من الـ Backend أولاً. سبب الرفض إلزامي والإلغاء اختياري حتى يحدد العقد. العروض المفلترة = إعداد فوق `OrdersPage`.
 - **(Stage 3) عرض الطلبات المشترك:** قيم الأنواع والحالات وتسمياتها وشاراتها في `src/shared/order-display/` (تحتاجها الرئيسية وتقارير A)؛ منطق الطلبات باقٍ في `features/orders`. Dashboard Summary = `GET /admin/dashboard/stats` واحد. قيم تحقق مؤقتة: عملة ISO، مهل 1–720 ساعة، عمولة 0–100 بمنزلتين، لغات `ar`/`en`.
+- **(2026-11-28) بيانات المعاينة:** استثناء مؤقت من §3.3 — انظر الملاحظة في §3.3 و`admin/src/preview/README.md`.
+- **(2026-11-28) صلاحيات مخصصة لكل مدير (يغيّر ADM-31/32):** Super Admin يختار صلاحيات كل مدير فردياً من كتالوج مجمّع حسب القسم؛ لا يُشترط دور ثابت. الكتالوج المؤقت (`section.action`) في `src/app/config/permissions-config.ts` (معرّفات) + `permissions-labels.ts` (تسميات) + `permission-catalog.ts` (للواجهة). الـ Sidebar والمسارات والإجراءات تستخدم نفس المفاتيح (`requiredPermission` يقبل «أيٌّ من»). نموذج الإضافة: الاسم، البريد، كلمة المرور + تأكيدها (قاعدة مؤقتة: 8+ أحرف بحرف ورقم)، الصلاحيات. يمكن تفويض إدارة المدراء بصلاحيات `admins.*` (لا يعدّل المدير صلاحياته ولا يمنح ما لا يملكه)؛ باقي صفحات النظام لـ Super Admin فقط. صفحة «الأدوار والصلاحيات» **حُذفت** (قرار Farah، 2026-11-28): لا أدوار في النظام؛ الصلاحيات تُدار لكل مدير من «إدارة المدراء». القائمة الجانبية 16 عنصراً.
 - **(ADM-02) مسارات Part A:** مقترحة (`/admin/products`…) وتحتاج موافقة A؛ المسار بلا صفحة يعرض «قيد الإنشاء».
 
 ## اقتراحات أولية تحتاج الموافقة
@@ -1985,7 +1994,7 @@ A تضيف عناصر Features الخاصة بها بالتنسيق مع B، و�
 
 ### ADM-32 — Roles & Permissions
 
-- [x] **Status:** Completed — 2026-11-28 — الأدوار + مصفوفة صلاحيات من Catalog الـ Backend.
+- [x] **Status:** Completed — 2026-11-28 — ثم **حُذفت الصفحة بقرار Farah (2026-11-28)**: الصلاحيات المخصصة تُدار لكل مدير من «إدارة المدراء» (ADM-31)، فلم تعد الأدوار مطلوبة.
 
 المطلوب:
 - Roles List.
@@ -2346,6 +2355,10 @@ refactor(shared): extract reusable data table
   - Dashboard home (summary contract), admins, roles + permission matrix, system / payment / commission settings, activity log.
   - Order display moved to shared/order-display; new shared FormDialog / SettingsCard / SettingsLoader.
   - Type Check and Build passed; pages and dialogs tested in preview + temporary harness; Checkpoint 3 complete (external items pending).
+- 2026-11-28 — Update: Preview data + custom admin permissions — Completed
+  - TEMPORARY local preview data in src/preview/ (dev-only switch per service, excluded from build).
+  - Granular provisional permission catalog; per-admin custom permissions (create with password, edit permissions, delete); sidebar / routes / actions use the same keys; HomeGate.
+  - Type Check and Build passed; preview + permission workflows browser-tested.
 
 ---
 

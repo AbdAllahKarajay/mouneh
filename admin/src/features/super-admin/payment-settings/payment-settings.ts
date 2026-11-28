@@ -7,8 +7,12 @@
  *        (no hardcoded list). Provider secrets are never returned or shown.
  *        No fake payment integration.
  * @uses apiRequest
+ * @preview TODO: Replace with real API integration — while VITE_PREVIEW_DATA is on (dev only)
+ *          the preview source in src/preview/ is used instead (src/preview/README.md).
  * @used-by PaymentSettingsPage
  */
+import { paymentSettingsPreviewApi } from "@/preview/sources/super-admin.preview"
+import { PREVIEW_DATA_ENABLED } from "@/preview/preview-mode"
 import { apiRequest } from "@/shared/lib/api/api-client"
 
 export type PaymentMethodSetting = {
@@ -38,7 +42,7 @@ export const PAYMENT_SETTINGS_ENDPOINTS = {
   deadlines: "/admin/settings/payment/deadlines",
 } as const
 
-export const paymentSettingsApi = {
+const paymentSettingsHttpApi = {
   get(signal?: AbortSignal) {
     return apiRequest<PaymentSettings>({ method: "GET", url: PAYMENT_SETTINGS_ENDPOINTS.settings, signal })
   },
@@ -53,6 +57,11 @@ export const paymentSettingsApi = {
     return apiRequest<PaymentDeadlines>({ method: "PUT", url: PAYMENT_SETTINGS_ENDPOINTS.deadlines, data: body })
   },
 }
+
+export type PaymentSettingsApi = typeof paymentSettingsHttpApi
+
+// TODO: Replace with real API integration — the preview branch is dev-only (src/preview/).
+export const paymentSettingsApi: PaymentSettingsApi = PREVIEW_DATA_ENABLED ? paymentSettingsPreviewApi : paymentSettingsHttpApi
 
 export const DEADLINE_LIMITS = { min: 1, max: 720 } as const
 

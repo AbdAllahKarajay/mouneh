@@ -1,7 +1,7 @@
 /**
  * @labels adminsLabels
  * @feature super-admin/admins
- * @purpose Arabic UI strings for admin management (Super Admin).
+ * @purpose Arabic UI strings for admin management with custom permissions.
  * @spec concept.md §12
  */
 export const adminsLabels = {
@@ -12,50 +12,64 @@ export const adminsLabels = {
     name: "الاسم",
     email: "البريد الإلكتروني",
     type: "النوع",
-    role: "الدور",
+    permissions: "الصلاحيات",
     status: "الحالة",
     createdAt: "تاريخ الإضافة",
     actions: "الإجراءات",
   },
   roleType: { super_admin: "مدير النظام", admin: "مدير" },
+  fullAccess: "كل الصلاحيات",
+  permissionsCount: (n: number) => (n === 0 ? "بلا صلاحيات" : `${n} صلاحية`),
   status: { active: "نشط", disabled: "موقوف" },
   filterStatus: "الحالة",
   all: "الكل",
   you: "(أنت)",
   actions: {
     details: "التفاصيل",
-    edit: "تعديل",
-    assignRole: "تغيير الدور",
+    edit: "تعديل البيانات",
+    permissions: "تعديل الصلاحيات",
     activate: "تفعيل",
     deactivate: "إيقاف",
+    delete: "حذف",
   },
   form: {
     createTitle: "إضافة مدير",
     editTitle: "تعديل بيانات المدير",
-    createDescription: "يحدد الخادم طريقة تعيين كلمة المرور الأولى (دعوة أو تعيين مباشر).",
-    name: "الاسم",
+    createDescription: "أدخل بيانات المدير واختر صلاحياته بشكل فردي من القائمة.",
+    name: "الاسم الكامل",
     email: "البريد الإلكتروني",
-    role: "الدور",
-    nameRequired: "أدخل الاسم.",
+    password: "كلمة المرور",
+    confirmPassword: "تأكيد كلمة المرور",
+    passwordHint: "8 أحرف على الأقل، وتحتوي على حرف ورقم.",
+    permissions: "الصلاحيات",
+    nameRequired: "أدخل الاسم الكامل.",
     emailRequired: "أدخل البريد الإلكتروني.",
     emailInvalid: "صيغة البريد الإلكتروني غير صحيحة.",
-    roleRequired: "اختر الدور.",
-    rolesError: "تعذّر تحميل الأدوار.",
-    noRoles: "لا توجد أدوار بعد. أنشئ دوراً من «الأدوار والصلاحيات».",
+    passwordRequired: "أدخل كلمة المرور.",
+    passwordWeak: "كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف ورقم.",
+    confirmRequired: "أعد إدخال كلمة المرور.",
+    confirmMismatch: "كلمتا المرور غير متطابقتين.",
+    permissionsRequired: "اختر صلاحية واحدة على الأقل.",
   },
-  assignRole: {
-    title: (name: string) => `تغيير دور «${name}»`,
-    description: "الصلاحيات تُحدَّث حسب الدور الجديد بعد الحفظ.",
+  permissionsDialog: {
+    title: (name: string) => `صلاحيات «${name}»`,
+    description: "اختر الصلاحيات المسموحة لهذا المدير. تُطبّق بعد الحفظ.",
   },
   toggle: {
     deactivateTitle: (name: string) => `إيقاف حساب «${name}»؟`,
     activateTitle: (name: string) => `تفعيل حساب «${name}»؟`,
     deactivateDescription: "لن يتمكن هذا المدير من الدخول إلى اللوحة حتى يُعاد تفعيله.",
-    activateDescription: "سيتمكن هذا المدير من الدخول بصلاحيات دوره.",
+    activateDescription: "سيتمكن هذا المدير من الدخول بصلاحياته.",
+  },
+  remove: {
+    title: (name: string) => `حذف حساب «${name}»؟`,
+    description: "سيُحذف الحساب نهائياً ولن يتمكن صاحبه من الدخول. لا يمكن التراجع عن هذا الإجراء.",
   },
   details: {
     title: "تفاصيل المدير",
+    permissions: "الصلاحيات الممنوحة",
+    superAdminAccess: "مدير النظام لديه وصول كامل لكل الأقسام والعمليات.",
     close: "إغلاق",
   },
-  selfNotice: "لا يمكنك تغيير دورك أو إيقاف حسابك بنفسك.",
+  selfNotice: "لا يمكنك تعديل صلاحياتك أو إيقاف أو حذف حسابك بنفسك.",
 } as const

@@ -23,7 +23,6 @@ export const appLabels = {
     customers: "العملاء",
     reports: "التقارير",
     admins: "إدارة المدراء",
-    roles: "الأدوار والصلاحيات",
     systemSettings: "إعدادات النظام",
     paymentSettings: "إعدادات الدفع",
     commission: "العمولة",
@@ -32,6 +31,8 @@ export const appLabels = {
   devPreview: {
     title: "وضع المعاينة (للتطوير فقط)",
     description: "جلسة تجريبية محلية بلا Backend — لا توجد بيانات حقيقية، ولا يظهر هذا الوضع في نسخة الإنتاج.",
+    dataNotice:
+      "البيانات المعروضة تجريبية للمعاينة فقط. إضافة المدراء وتعديل صلاحياتهم تعمل مؤقتاً داخل هذه الصفحة وتُمسح عند التحديث؛ باقي عمليات الحفظ غير متاحة.",
   },
   routeTitles: {
     orderDetails: "تفاصيل الطلب",

@@ -20,7 +20,7 @@ const ORDER: OrdersViewId[] = ["all", "scheduled", "shipping", "gifts", "events"
 
 export function OrdersViewsNav({ current }: { current: OrdersViewId }) {
   const { can } = usePermission()
-  const views = ORDER.filter((id) => id !== "events" || can(PERMISSIONS.events)).map((id) => ORDER_VIEWS[id])
+  const views = ORDER.filter((id) => id !== "events" || can(PERMISSIONS.eventsView)).map((id) => ORDER_VIEWS[id])
 
   return (
     <nav aria-label={ordersLabels.views.nav} className="-mx-1 overflow-x-auto pb-1">

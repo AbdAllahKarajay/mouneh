@@ -6,8 +6,12 @@
  *        Language options are provisional until the Backend lists supported languages.
  *        No CMS or other settings (plan §12.3).
  * @uses apiRequest
+ * @preview TODO: Replace with real API integration — while VITE_PREVIEW_DATA is on (dev only)
+ *          the preview source in src/preview/ is used instead (src/preview/README.md).
  * @used-by SystemSettingsPage
  */
+import { systemSettingsPreviewApi } from "@/preview/sources/super-admin.preview"
+import { PREVIEW_DATA_ENABLED } from "@/preview/preview-mode"
 import { apiRequest } from "@/shared/lib/api/api-client"
 
 export type SystemSettings = {
@@ -21,7 +25,7 @@ export type SystemSettings = {
 /** PROPOSED path — change here only. */
 export const SYSTEM_SETTINGS_ENDPOINT = "/admin/settings/system"
 
-export const systemSettingsApi = {
+const systemSettingsHttpApi = {
   get(signal?: AbortSignal) {
     return apiRequest<SystemSettings>({ method: "GET", url: SYSTEM_SETTINGS_ENDPOINT, signal })
   },
@@ -29,6 +33,11 @@ export const systemSettingsApi = {
     return apiRequest<SystemSettings>({ method: "PUT", url: SYSTEM_SETTINGS_ENDPOINT, data: body })
   },
 }
+
+export type SystemSettingsApi = typeof systemSettingsHttpApi
+
+// TODO: Replace with real API integration — the preview branch is dev-only (src/preview/).
+export const systemSettingsApi: SystemSettingsApi = PREVIEW_DATA_ENABLED ? systemSettingsPreviewApi : systemSettingsHttpApi
 
 export const systemSettingsLabels = {
   title: "الإعدادات العامة",

@@ -6,8 +6,8 @@
  *          (countries, companies + link to shipping orders).
  * @props tab: which tab the route opened (/admin/delivery-shipping/local | /international).
  * @data ManagedListSection per list → zones / countries / companies adapters (PROPOSED contracts).
- * @rules - Viewing requires the section permission (route guard); editing settings requires
- *          the separate delivery settings permission (plan §10.7). Backend enforces both.
+ * @rules - Local tab: delivery.view / delivery.manage. International tab: shipping.view /
+ *          shipping.manage (plan §10.7). The route needs either view key. Backend enforces all.
  *        - No separate delivery orders or delivery statuses: local orders are tracked in the
  *          unified orders table by order status (plan §10.3).
  *        - Delivery days / periods / holidays wait for their contract (Q12): shown as pending.
@@ -25,7 +25,7 @@ import {
   ShoppingBagIcon,
   TruckIcon,
 } from "lucide-react"
-import { Link, useNavigate } from "react-router-dom"
+import { Link, Navigate, useNavigate } from "react-router-dom"
 
 import { PERMISSIONS } from "@/app/config/permissions-config"
 import { ROUTES } from "@/app/router/paths"
@@ -85,7 +85,18 @@ function OrdersLinkCard({
 export function DeliveryShippingPage({ tab }: { tab: DeliveryShippingTab }) {
   const navigate = useNavigate()
   const { can } = usePermission()
-  const canManage = can(PERMISSIONS.deliverySettings)
+  const canViewLocal = can(PERMISSIONS.deliveryView)
+  const canViewInternational = can(PERMISSIONS.shippingView)
+  const canManageLocal = can(PERMISSIONS.deliveryManage)
+  const canManageInternational = can(PERMISSIONS.shippingManage)
+
+  // The section route allows delivery.view OR shipping.view; open the tab the admin may see.
+  if (tab === "local" && !canViewLocal && canViewInternational) {
+    return <Navigate to={tabRoutes.international} replace />
+  }
+  if (tab === "international" && !canViewInternational && canViewLocal) {
+    return <Navigate to={tabRoutes.local} replace />
+  }
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
@@ -96,11 +107,11 @@ export function DeliveryShippingPage({ tab }: { tab: DeliveryShippingTab }) {
         className="gap-4"
       >
         <TabsList>
-          <TabsTrigger value="local">
+          <TabsTrigger value="local" disabled={!canViewLocal}>
             <TruckIcon />
             {L.tabs.local}
           </TabsTrigger>
-          <TabsTrigger value="international">
+          <TabsTrigger value="international" disabled={!canViewInternational}>
             <PlaneIcon />
             {L.tabs.international}
           </TabsTrigger>
@@ -120,7 +131,7 @@ export function DeliveryShippingPage({ tab }: { tab: DeliveryShippingTab }) {
             labels={L.zones}
             icon={MapPinIcon}
             hasFee
-            canManage={canManage}
+            canManage={canManageLocal}
           />
           <Card>
             <CardHeader>
@@ -147,7 +158,7 @@ export function DeliveryShippingPage({ tab }: { tab: DeliveryShippingTab }) {
             labels={L.countries}
             icon={GlobeIcon}
             hasFee
-            canManage={canManage}
+            canManage={canManageInternational}
           />
           <ManagedListSection
             queryKey="shipping-companies"
@@ -155,7 +166,7 @@ export function DeliveryShippingPage({ tab }: { tab: DeliveryShippingTab }) {
             labels={L.companies}
             icon={BuildingIcon}
             hasFee={false}
-            canManage={canManage}
+            canManage={canManageInternational}
           />
         </TabsContent>
       </Tabs>

@@ -35,7 +35,6 @@ export const ROUTES = {
 
   // Super Admin (Part B)
   admins: "/admin/admins",
-  roles: "/admin/roles",
   systemSettings: "/admin/settings/system",
   paymentSettings: "/admin/settings/payment",
   commission: "/admin/commission",

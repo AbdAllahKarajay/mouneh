@@ -1,31 +1,38 @@
 /**
  * @page AdminsPage
  * @feature super-admin/admins
- * @purpose Admin management (ADM-31): list, details, add, edit, activate/deactivate, assign role.
- * @data useAdmins → adminsApi (PROPOSED contract).
- * @rules - Super Admin only (route guard + sidebar visibility).
- *        - The signed-in admin cannot change their own role or deactivate themself
- *          (and the Backend must enforce it too).
- *        - Super Admin accounts have no assignable role.
- *        - Every mutation reloads the list from the Backend.
- * @uses DataTable, AdminFormDialog, AssignRoleDialog, ConfirmDialog, Dialog, DescriptionList
+ * @purpose Admin management (ADM-31, updated 2026-11-28): list, details, add (with password and
+ *          custom permissions), edit, edit permissions, activate/deactivate, delete.
+ * @data useAdmins → adminsApi (PROPOSED; preview source while VITE_PREVIEW_DATA is on).
+ * @rules - Each action requires its admins.* permission; Super Admin has full access.
+ *        - The signed-in admin cannot edit their own permissions, deactivate or delete themself.
+ *        - Super Admin accounts have full access: no permission editing for them.
+ *        - Passwords are never shown (table or details).
+ *        - Every mutation reloads the list.
+ * @uses DataTable, AdminFormDialog, EditPermissionsDialog, ConfirmDialog, Dialog, PermissionPicker
  * @used-by part-b-routes.tsx (/admin/admins)
  * @spec concept.md §12 · IMPLEMENTATION_PLAN §12.1
  */
-import { EyeIcon, PencilIcon, PlusIcon, PowerIcon, PowerOffIcon, ShieldCheckIcon, UserCogIcon } from "lucide-react"
+import {
+  EyeIcon,
+  KeyRoundIcon,
+  PencilIcon,
+  PlusIcon,
+  PowerIcon,
+  PowerOffIcon,
+  Trash2Icon,
+  UserCogIcon,
+} from "lucide-react"
 import { useMemo, useState } from "react"
 
+import { PERMISSION_CATALOG } from "@/app/config/permission-catalog"
+import { PERMISSIONS } from "@/app/config/permissions-config"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { adminsApi } from "@/features/super-admin/admins/api/admins.api"
 import { AdminFormDialog } from "@/features/super-admin/admins/components/AdminFormDialog"
-import { AssignRoleDialog } from "@/features/super-admin/admins/components/AssignRoleDialog"
+import { EditPermissionsDialog } from "@/features/super-admin/admins/components/EditPermissionsDialog"
 import { ADMINS_PAGE_SIZE, useAdmins } from "@/features/super-admin/admins/hooks/useAdmins"
 import { adminsLabels as L } from "@/features/super-admin/admins/labels"
 import type { Admin, AdminAccountStatus } from "@/features/super-admin/admins/types/admin.types"
@@ -35,17 +42,20 @@ import { DataTableFilterSelect } from "@/shared/components/data-table/DataTableF
 import { DataTableRowActions, type RowAction } from "@/shared/components/data-table/DataTableRowActions"
 import { createDataTableColumnHelper } from "@/shared/components/data-table/data-table-features"
 import { DescriptionList } from "@/shared/components/description-list/DescriptionList"
+import { PermissionPicker } from "@/shared/components/permission-picker/PermissionPicker"
 import { StatusBadge } from "@/shared/components/status-badge/StatusBadge"
 import { useAuth } from "@/shared/hooks/useAuth"
-import { displayValue, formatDateTime } from "@/shared/lib/format/date"
+import { usePermission } from "@/shared/hooks/usePermission"
+import { formatDateTime } from "@/shared/lib/format/date"
 
 const c = L.columns
 const col = createDataTableColumnHelper<Admin>()
 
 type Dialogs =
   | { kind: "form"; admin: Admin | null }
-  | { kind: "role"; admin: Admin }
+  | { kind: "permissions"; admin: Admin }
   | { kind: "toggle"; admin: Admin }
+  | { kind: "delete"; admin: Admin }
   | { kind: "details"; admin: Admin }
   | null
 
@@ -54,10 +64,21 @@ const statusOptions = (Object.keys(L.status) as AdminAccountStatus[]).map((value
   label: L.status[value],
 }))
 
+function PermissionsCell({ admin }: { admin: Admin }) {
+  if (admin.role_type === "super_admin") return <Badge>{L.fullAccess}</Badge>
+  return <Badge variant="secondary">{L.permissionsCount(admin.permissions.length)}</Badge>
+}
+
 export function AdminsPage() {
   const { user } = useAuth()
+  const { can } = usePermission()
   const list = useAdmins()
   const [dialog, setDialog] = useState<Dialogs>(null)
+
+  const canCreate = can(PERMISSIONS.adminsCreate)
+  const canEdit = can(PERMISSIONS.adminsEdit)
+  const canDelete = can(PERMISSIONS.adminsDelete)
+  const canManagePermissions = can(PERMISSIONS.adminsManagePermissions)
 
   const columns = useMemo(
     () =>
@@ -75,17 +96,17 @@ export function AdminsPage() {
         col.accessor("email", {
           header: c.email,
           enableSorting: false,
-          cell: ({ getValue }) => <span dir="ltr">{displayValue(getValue())}</span>,
+          cell: ({ getValue }) => <span dir="ltr">{getValue()}</span>,
         }),
         col.accessor("role_type", {
           header: c.type,
           enableSorting: false,
           cell: ({ getValue }) => L.roleType[getValue()],
         }),
-        col.accessor("role_name", {
-          header: c.role,
-          enableSorting: false,
-          cell: ({ getValue }) => displayValue(getValue()),
+        col.display({
+          id: "permissions",
+          header: c.permissions,
+          cell: ({ row }) => <PermissionsCell admin={row.original} />,
         }),
         col.accessor("status", {
           header: c.status,
@@ -105,34 +126,45 @@ export function AdminsPage() {
           cell: ({ row }) => {
             const admin = row.original
             const isSelf = admin.id === user?.id
+            const isSuper = admin.role_type === "super_admin"
             const actions: RowAction[] = [
               { label: L.actions.details, icon: EyeIcon, onSelect: () => setDialog({ kind: "details", admin }) },
-              { label: L.actions.edit, icon: PencilIcon, onSelect: () => setDialog({ kind: "form", admin }) },
             ]
-            if (admin.role_type === "admin" && !isSelf) {
+            if (canEdit) {
+              actions.push({ label: L.actions.edit, icon: PencilIcon, onSelect: () => setDialog({ kind: "form", admin }) })
+            }
+            if (canManagePermissions && !isSuper && !isSelf) {
               actions.push({
-                label: L.actions.assignRole,
-                icon: ShieldCheckIcon,
-                onSelect: () => setDialog({ kind: "role", admin }),
+                label: L.actions.permissions,
+                icon: KeyRoundIcon,
+                onSelect: () => setDialog({ kind: "permissions", admin }),
               })
             }
-            if (!isSelf) {
+            if (canEdit && !isSelf) {
               actions.push({
                 label: admin.status === "active" ? L.actions.deactivate : L.actions.activate,
                 icon: admin.status === "active" ? PowerOffIcon : PowerIcon,
-                destructive: admin.status === "active",
                 onSelect: () => setDialog({ kind: "toggle", admin }),
+              })
+            }
+            if (canDelete && !isSelf && !isSuper) {
+              actions.push({
+                label: L.actions.delete,
+                icon: Trash2Icon,
+                destructive: true,
+                onSelect: () => setDialog({ kind: "delete", admin }),
               })
             }
             return <DataTableRowActions actions={actions} />
           },
         }),
       ]),
-    [user?.id]
+    [user?.id, canEdit, canDelete, canManagePermissions]
   )
 
   const closeDialog = () => setDialog(null)
   const toggling = dialog?.kind === "toggle" ? dialog.admin : null
+  const deleting = dialog?.kind === "delete" ? dialog.admin : null
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
@@ -140,7 +172,7 @@ export function AdminsPage() {
         columns={columns}
         data={list.data?.items ?? []}
         getRowId={(admin) => admin.id}
-        isLoading={list.isLoading}
+        isLoading={list.isLoading && !list.data}
         error={list.error ? { description: list.error.message } : null}
         onRetry={list.refetch}
         isRetrying={list.isRetrying}
@@ -157,10 +189,12 @@ export function AdminsPage() {
           />
         }
         actions={
-          <Button size="sm" onClick={() => setDialog({ kind: "form", admin: null })}>
-            <PlusIcon />
-            {L.add}
-          </Button>
+          canCreate ? (
+            <Button size="sm" onClick={() => setDialog({ kind: "form", admin: null })}>
+              <PlusIcon />
+              {L.add}
+            </Button>
+          ) : undefined
         }
         pagination={
           list.data && list.data.meta.total > ADMINS_PAGE_SIZE
@@ -178,25 +212,33 @@ export function AdminsPage() {
       {dialog?.kind === "form" && (
         <AdminFormDialog admin={dialog.admin} onClose={closeDialog} onSaved={list.refetch} />
       )}
-      {dialog?.kind === "role" && (
-        <AssignRoleDialog admin={dialog.admin} onClose={closeDialog} onSaved={list.refetch} />
+      {dialog?.kind === "permissions" && (
+        <EditPermissionsDialog admin={dialog.admin} onClose={closeDialog} onSaved={list.refetch} />
       )}
       {dialog?.kind === "details" && (
         <Dialog open onOpenChange={(open) => !open && closeDialog()}>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
             <DialogHeader>
               <DialogTitle>{L.details.title}</DialogTitle>
             </DialogHeader>
             <DescriptionList
+              columns={2}
               items={[
                 { label: c.name, value: dialog.admin.name },
-                { label: c.email, value: <span dir="ltr">{displayValue(dialog.admin.email)}</span> },
+                { label: c.email, value: <span dir="ltr">{dialog.admin.email}</span> },
                 { label: c.type, value: L.roleType[dialog.admin.role_type] },
-                { label: c.role, value: displayValue(dialog.admin.role_name) },
                 { label: c.status, value: L.status[dialog.admin.status] },
                 { label: c.createdAt, value: formatDateTime(dialog.admin.created_at) },
               ]}
             />
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-medium">{L.details.permissions}</span>
+              {dialog.admin.role_type === "super_admin" ? (
+                <p className="text-sm text-muted-foreground">{L.details.superAdminAccess}</p>
+              ) : (
+                <PermissionPicker catalog={PERMISSION_CATALOG} value={dialog.admin.permissions} readOnly />
+              )}
+            </div>
             <DialogFooter>
               <Button variant="outline" onClick={closeDialog}>
                 {L.details.close}
@@ -221,6 +263,19 @@ export function AdminsPage() {
         onConfirm={async () => {
           if (!toggling) return
           await adminsApi.setStatus(toggling.id, { status: toggling.status === "active" ? "disabled" : "active" })
+          list.refetch()
+        }}
+      />
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => !open && closeDialog()}
+        title={deleting ? L.remove.title(deleting.name) : ""}
+        description={L.remove.description}
+        confirmLabel={L.actions.delete}
+        destructive
+        onConfirm={async () => {
+          if (!deleting) return
+          await adminsApi.remove(deleting.id)
           list.refetch()
         }}
       />

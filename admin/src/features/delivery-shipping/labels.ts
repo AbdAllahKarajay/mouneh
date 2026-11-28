@@ -41,7 +41,7 @@ export const deliveryShippingLabels = {
     feeRequired: "أدخل الرسوم.",
     feeInvalid: "الرسوم يجب أن تكون رقماً يساوي صفراً أو أكثر.",
     feeHint: "القيمة كما تُحفظ في النظام؛ العملة من إعدادات النظام.",
-    readOnlyNotice: "تعديل هذه الإعدادات يتطلب صلاحية «إعدادات الشحن والتوصيل».",
+    readOnlyNotice: "عرض فقط: التعديل يتطلب صلاحية إدارة هذا القسم.",
   },
   ordersLink: {
     localTitle: "طلبات التوصيل المحلي",

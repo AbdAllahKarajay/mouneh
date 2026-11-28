@@ -19,4 +19,11 @@ export const ASSETS = {
   giftBasketPickles: "/images/gift-basket-pickles.webp",
   mounehBlackOlives: "/images/mouneh-black-olives.webp",
   bannerShamiMouneh: "/images/banner-shami-mouneh.webp",
+
+  dishWaraqEnieb: "/images/dish-waraq-enieb.webp",
+  warakEnabPrep: "/images/warak-enab-prep.webp",
+  warakEnabFilling: "/images/warak-enab-filling.webp",
+  grandmaPortrait: "/images/grandma.webp",
+
+  mounehMakdous: "/images/makdous.webp",
 } as const

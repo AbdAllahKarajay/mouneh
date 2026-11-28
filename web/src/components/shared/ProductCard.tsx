@@ -57,8 +57,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <div className="flex flex-1 flex-col gap-3 p-4">
             <div className="flex items-center justify-between gap-2">
-            <h3 className="text-lg font-bold text-brand-ink">
-                {/* رابط ممتد: يغطي الكارد كله */}
+            <h3 className="text-2xl leading-none font-bold text-[#39251E]">
                 <Link
                 to={ROUTES.product(product.id)}
                 className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-brand-burgundy focus-visible:after:ring-inset"
@@ -84,10 +83,9 @@ export function ProductCard({ product }: ProductCardProps) {
             <span className="text-xs text-brand-ink/60">{product.unit}</span>
             </div>
 
-            {/* relative z-10: يبقى الزر مستقلاً فوق رابط الكارد */}
             <Button
             type="button"
-            className="relative z-10 mt-auto h-10 w-full rounded-lg text-sm font-bold"
+            className="relative z-10 mt-auto h-10 w-full rounded-lg text-xl leading-none font-bold transition-all hover:bg-[#5f1620] hover:shadow-md"
             >
             أضف إلى السلة
             </Button>

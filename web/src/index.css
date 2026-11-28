@@ -5,7 +5,7 @@
 
 @font-face {
   font-family: "Cocon Next Arabic";
-  src: url('COCON-NEXT-ARABIC-LIGHT.OTF') format('woff2');
+  src: url("/fonts/COCON-NEXT-ARABIC-LIGHT.OTF") format("opentype");
   font-weight: 300;
   font-style: normal;
 }

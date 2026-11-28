@@ -103,5 +103,5 @@ export const PRODUCTS: readonly CatalogProduct[] = [
     unit: "كيلو",
     availability: "available",
     image: ASSETS.dishKibbeh,
-  },
+    }
 ]

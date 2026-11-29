@@ -1,105 +1,85 @@
 /**
  * @page ActivityLogPage
  * @feature admins/activity-log
- * @purpose ADM-36: read-only list of admin activities with search, date range, pagination and
- *          a details dialog.
- * @data activityLogApi (PROPOSED) through useApiQuery; filters are server-side.
- * @rules Read-only: no create / edit / delete, no local or fake records.
- * @uses DataTable, DataTableRowActions, Dialog, DescriptionList, Input
+ * @purpose Read-only admin activity log (concept §25): time, admin, action, affected entity;
+ *          filters by admin and date range; server-side paging.
+ * @data activityLogApi (GET /super-admin/activity-logs) through useApiQuery; admin names from
+ *       useAdminOptions (the log returns only user_id — §12 Q21).
+ * @rules Read-only: no create / edit / delete, no local or fake records. Super Admin only.
+ * @uses DataTable, DataTableFilterSelect, Input, Button
  * @used-by part-b-routes.tsx (/admin/activity-log)
- * @spec concept.md §12 · IMPLEMENTATION_PLAN §12.6
+ * @spec concept.md §25 · swagger GET /super-admin/activity-logs
  */
-import { EyeIcon, FilterXIcon, HistoryIcon, SearchXIcon } from "lucide-react"
+import { FilterXIcon, HistoryIcon, SearchXIcon } from "lucide-react"
 import { useCallback, useMemo, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import {
   activityLogApi,
   activityLogLabels as L,
+  entityTypeLabel,
   type ActivityLogEntry,
   type ActivityLogQuery,
 } from "@/features/admins/activity-log/activity-log"
+import { useAdminOptions } from "@/features/admins/hooks/useAdmins"
 import { DataTable } from "@/shared/components/data-table/DataTable"
-import { DataTableRowActions } from "@/shared/components/data-table/DataTableRowActions"
+import { DataTableFilterSelect } from "@/shared/components/data-table/DataTableFilterSelect"
 import { createDataTableColumnHelper } from "@/shared/components/data-table/data-table-features"
-import { DescriptionList } from "@/shared/components/description-list/DescriptionList"
 import { useApiQuery } from "@/shared/hooks/useApiQuery"
-import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue"
-import { displayValue, formatDateTime } from "@/shared/lib/format/date"
+import { formatDateTime } from "@/shared/lib/format/date"
 
 const c = L.columns
 const col = createDataTableColumnHelper<ActivityLogEntry>()
 const PAGE_SIZE = 20
 
-function DetailsValue({ details }: { details: ActivityLogEntry["details"] }) {
-  if (details === null || details === undefined || details === "") return <>—</>
-  if (typeof details === "string") return <>{details}</>
-  return (
-    <dl className="grid gap-1 text-sm">
-      {Object.entries(details).map(([key, value]) => (
-        <div key={key} className="flex gap-2">
-          <dt className="text-muted-foreground" dir="ltr">
-            {key}:
-          </dt>
-          <dd className="break-all">{typeof value === "object" ? JSON.stringify(value) : String(value)}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
 export function ActivityLogPage() {
   const [page, setPage] = useState(1)
-  const [search, setSearch] = useState("")
+  const [userId, setUserId] = useState<string | undefined>()
   const [dateFrom, setDateFrom] = useState("")
   const [dateTo, setDateTo] = useState("")
-  const [selected, setSelected] = useState<ActivityLogEntry | null>(null)
-  const debouncedSearch = useDebouncedValue(search.trim())
+  const admins = useAdminOptions()
 
   const query: ActivityLogQuery = {
     page,
     limit: PAGE_SIZE,
-    ...(debouncedSearch ? { search: debouncedSearch } : {}),
+    ...(userId ? { user_id: userId } : {}),
     ...(dateFrom ? { date_from: dateFrom } : {}),
     ...(dateTo ? { date_to: dateTo } : {}),
   }
   const key = JSON.stringify(query)
-  const fetcher = useCallback(
-    (signal: AbortSignal) => activityLogApi.list(JSON.parse(key) as ActivityLogQuery, signal),
-    [key]
-  )
-  const { data, error, isLoading, isRetrying, refetch } = useApiQuery(`activity:${key}`, fetcher)
-  const hasFilters = Boolean(debouncedSearch || dateFrom || dateTo)
+  const fetcher = useCallback((signal: AbortSignal) => activityLogApi.list(JSON.parse(key) as ActivityLogQuery, signal), [key])
+  const { data, error, isLoading, isRetrying, refetch } = useApiQuery(`activity:${key}`, fetcher, { keepPreviousData: true })
+  const hasFilters = Boolean(userId || dateFrom || dateTo)
+
+  const adminNames = useMemo(() => new Map((admins.data?.data ?? []).map((a) => [a.id, a.name])), [admins.data])
+  const adminOptions = (admins.data?.data ?? []).map((a) => ({ value: a.id, label: a.name }))
 
   const columns = useMemo(
     () =>
       col.columns([
-        col.accessor("created_at", {
+        col.accessor("occurred_at", {
           header: c.time,
           enableSorting: false,
           cell: ({ getValue }) => <span className="whitespace-nowrap">{formatDateTime(getValue())}</span>,
         }),
-        col.accessor("actor_name", { header: c.actor, enableSorting: false }),
-        col.accessor("action", { header: c.action, enableSorting: false }),
-        col.accessor("module", { header: c.module, enableSorting: false }),
-        col.accessor("target", {
-          header: c.target,
+        col.accessor("user_id", {
+          header: c.actor,
           enableSorting: false,
-          cell: ({ getValue }) => displayValue(getValue()),
+          cell: ({ getValue }) => adminNames.get(getValue()) ?? L.unknownAdmin(getValue()),
         }),
+        col.accessor("action", { header: c.action, enableSorting: false }),
         col.display({
-          id: "actions",
-          header: () => <span className="sr-only">{c.details}</span>,
-          cell: ({ row }) => (
-            <DataTableRowActions
-              actions={[{ label: c.details, icon: EyeIcon, onSelect: () => setSelected(row.original) }]}
-            />
-          ),
+          id: "entity",
+          header: c.entity,
+          cell: ({ row }) => {
+            const type = entityTypeLabel(row.original.entity_type)
+            if (!type) return "—"
+            return row.original.entity_id ? `${type} #${row.original.entity_id}` : type
+          },
         }),
       ]),
-    []
+    [adminNames]
   )
 
   return (
@@ -108,22 +88,25 @@ export function ActivityLogPage() {
         columns={columns}
         data={data?.data ?? []}
         getRowId={(entry) => entry.id}
-        isLoading={isLoading}
+        isLoading={isLoading && !data}
         error={error ? { description: error.message } : null}
         onRetry={refetch}
         isRetrying={isRetrying}
         emptyIcon={hasFilters ? SearchXIcon : HistoryIcon}
         emptyTitle={hasFilters ? L.emptyFiltered : L.empty}
-        search={{
-          value: search,
-          onChange: (value) => {
-            setSearch(value)
-            setPage(1)
-          },
-          placeholder: L.searchPlaceholder,
-        }}
         filters={
           <>
+            <DataTableFilterSelect
+              label={L.admin}
+              value={userId}
+              options={adminOptions}
+              allLabel={L.all}
+              className="w-full sm:w-48"
+              onChange={(value) => {
+                setUserId(value)
+                setPage(1)
+              }}
+            />
             <div className="flex items-center gap-2">
               <Input
                 type="date"
@@ -156,7 +139,7 @@ export function ActivityLogPage() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  setSearch("")
+                  setUserId(undefined)
                   setDateFrom("")
                   setDateTo("")
                   setPage(1)
@@ -169,37 +152,12 @@ export function ActivityLogPage() {
           </>
         }
         pagination={
-          data
+          data && data.meta.total > PAGE_SIZE
             ? { page: data.meta.page, pageSize: data.meta.limit, total: data.meta.total, onPageChange: setPage }
             : undefined
         }
       />
       <p className="text-xs text-muted-foreground">{L.readOnly}</p>
-
-      {selected && (
-        <Dialog open onOpenChange={(open) => !open && setSelected(null)}>
-          <DialogContent className="sm:max-w-lg">
-            <DialogHeader>
-              <DialogTitle>{L.details.title}</DialogTitle>
-            </DialogHeader>
-            <DescriptionList
-              items={[
-                { label: c.time, value: formatDateTime(selected.created_at) },
-                { label: c.actor, value: selected.actor_name },
-                { label: c.action, value: selected.action },
-                { label: c.module, value: selected.module },
-                { label: c.target, value: displayValue(selected.target) },
-                { label: L.details.extra, value: <DetailsValue details={selected.details} /> },
-              ]}
-            />
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setSelected(null)}>
-                {L.details.close}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
     </div>
   )
 }

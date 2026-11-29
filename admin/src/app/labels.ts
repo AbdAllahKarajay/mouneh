@@ -31,6 +31,7 @@ export const appLabels = {
     orderDetails: "تفاصيل الطلب",
     customerDetails: "ملف العميل",
     taxonomy: "التصنيفات والمواسم",
+    boxes: "الصناديق والرسائل الصوتية",
   },
   accessDenied: {
     title: "لا تملك صلاحية الوصول",

@@ -4,7 +4,7 @@
  * @purpose Central route paths for the admin dashboard.
  * @rules All dashboard routes live under the /admin prefix. Do not hardcode paths in components.
  *        Part A paths (grandmas, products, subscriptions, reports) are PROVISIONAL proposals owned
- *        by Part A. Boxes have no route yet (IMPLEMENTATION_PLAN §12 Q12).
+ *        by Part A. Taxonomy and boxes have no sidebar item (IMPLEMENTATION_PLAN §12 Q12).
  * @used-by router.tsx, sidebar-config.ts, guards, features (links)
  */
 export const ROUTES = {
@@ -18,6 +18,8 @@ export const ROUTES = {
   customerDetails: "/admin/customers/:customerId",
   /** Categories & seasons sub-screen: no sidebar item (concept §13; placement §12 Q12). */
   taxonomy: "/admin/taxonomy",
+  /** Boxes + voice messages: no sidebar item (concept §13; placement §12 Q12). */
+  boxes: "/admin/boxes",
 
   // Part A (provisional)
   grandmas: "/admin/grandmas",

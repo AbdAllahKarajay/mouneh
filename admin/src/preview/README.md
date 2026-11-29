@@ -22,17 +22,19 @@
 
 | File | What |
 |---|---|
-| `data/orders.data.ts` | 7 orders in the raw Swagger `AdminOrder` shape: regular pending (cash), scheduled gift, shipping pending + paid, event preparing, shipping gift out for delivery, delivered, cancelled + refunded; plus 3 grandmas for the filter |
-| `data/admins.data.ts` | Super Admin + 3 admins with permission sets from the 26 keys (one disabled) |
-| `data/activity-log.data.ts` | A few activity entries |
-| `sources/*.preview.ts` | Same interfaces as the real transports (orders, dashboard: raw Swagger shapes; admins, activity log: pre-Swagger shapes until ADM-60/62) |
+| `data/orders.data.ts` | 7 orders (raw `AdminOrder`), 3 grandmas, 4 customers, zones |
+| `data/admins.data.ts` | Super Admin + 3 admins (raw `AdminUser`) and the 26-permission catalogue with ids |
+| `data/activity-log.data.ts` | 5 entries (raw `ActivityLog`) |
+| `data/taxonomy.data.ts` | 4 categories, 3 seasons |
+| `data/products.data.ts` | 5 products, 2 boxes (raw `AdminProduct`), 3 voice messages |
+| `sources/*.preview.ts` | Same raw transports as the real services; filtering / paging like a Backend would |
 
 ## Scope
 
 - **Read** operations work for every implemented Part B page.
 - **Admins** (create, edit, permissions, activate/deactivate) work **in memory**; changes reset
   on page reload. Passwords are never stored.
-- **All other mutations** (order actions…) fail with
+- **All other mutations** (orders, categories / seasons, boxes, images, voice messages) fail with
   «هذه العملية غير متاحة في وضع المعاينة» — no fake status transitions or payments.
 - Replacement by MSW handlers aligned with the Swagger is pending (IMPLEMENTATION_PLAN §12 Q20).
 

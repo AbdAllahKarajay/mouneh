@@ -1,20 +1,21 @@
 /**
- * @source activityLogPreviewApi
+ * @source activityLogPreviewTransport
  * @feature preview (TEMPORARY)
- * @purpose Preview implementation of the activity log service (same interface, local data).
+ * @purpose Serves PREVIEW_ACTIVITY through the activity log transport (raw Swagger shape),
+ *          with the admin / date filters and paging applied like the Backend.
  * @rules TODO: Replace with real API integration (delete with src/preview/).
  * @used-by features/admins/activity-log/activity-log.ts (only when PREVIEW_DATA_ENABLED)
  */
-import type { ActivityLogApi } from "@/features/admins/activity-log/activity-log"
+import type { ActivityLogTransport } from "@/features/admins/activity-log/activity-log"
 import { PREVIEW_ACTIVITY } from "@/preview/data/activity-log.data"
-import { matchesText, paginate, previewDelay } from "@/preview/preview-helpers"
+import { paginate, previewDelay } from "@/preview/preview-helpers"
 
-export const activityLogPreviewApi: ActivityLogApi = {
+export const activityLogPreviewTransport: ActivityLogTransport = {
   list(query, signal) {
     const rows = PREVIEW_ACTIVITY.filter((entry) => {
-      const day = entry.created_at.slice(0, 10)
+      const day = entry.occurred_at.slice(0, 10)
       return (
-        matchesText([entry.actor_name, entry.action, entry.module, entry.target], query.search) &&
+        (!query.user_id || entry.user_id === query.user_id) &&
         (!query.date_from || day >= query.date_from) &&
         (!query.date_to || day <= query.date_to)
       )

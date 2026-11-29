@@ -1,56 +1,60 @@
 /**
- * @data PREVIEW_ADMINS
+ * @data PREVIEW_ADMINS, PREVIEW_PERMISSION_CATALOGUE
  * @feature preview (TEMPORARY)
- * @purpose Four admin accounts showing Super Admin vs custom permission combinations.
+ * @purpose Super Admin + 3 admins in the raw Swagger `AdminUser` shape, and the 26-permission
+ *          catalogue with ids (GET /super-admin/permissions).
  * @rules TODO: Replace with real API integration (delete with src/preview/).
- *        No passwords are stored. The Super Admin id matches the Dev Preview session user
- *        ("dev-preview") so the "(أنت)" / self-protection rules can be seen.
- * @used-by admins.preview.ts
+ *        The Super Admin's id matches the dev preview session ("dev-preview").
+ * @used-by admins.preview.ts, activity-log.preview.ts
  */
-import { PERMISSIONS as P } from "@/app/config/permissions-config"
-import type { Admin } from "@/features/admins/types/admin.types"
+import { PERMISSION_GROUPS, PERMISSIONS as P } from "@/app/config/permissions-config"
+import type { ApiSchema } from "@/shared/types/api"
 
-export const PREVIEW_ADMINS: Admin[] = [
-  {
-    id: "dev-preview",
-    name: "معاينة — مدير النظام",
-    email: "superadmin@mouneh.example",
-    role_type: "super_admin",
-    permissions: [],
-    status: "active",
-    created_at: "2026-10-01T09:00:00+03:00",
-  },
-  {
-    id: "adm-2",
-    name: "هبة خليل",
-    email: "heba@mouneh.example",
-    role_type: "admin",
-    permissions: [
-      P.dashboardViewStats,
-      P.dashboardViewAttentionOrders,
-      P.ordersView,
-      P.ordersAcceptReject,
-      P.ordersUpdateStatus,
-    ],
-    status: "active",
-    created_at: "2026-10-12T11:20:00+03:00",
-  },
-  {
-    id: "adm-3",
-    name: "عمر نصّار",
-    email: "omar@mouneh.example",
-    role_type: "admin",
-    permissions: [P.ordersView, P.ordersUpdateStatus, P.ordersManagePaymentShipping, P.customersView, P.customersViewAddresses],
-    status: "active",
-    created_at: "2026-10-20T14:05:00+03:00",
-  },
-  {
-    id: "adm-4",
-    name: "ريم داود",
-    email: "reem@mouneh.example",
-    role_type: "admin",
-    permissions: [P.ordersView],
-    status: "disabled",
-    created_at: "2026-11-02T08:45:00+03:00",
-  },
+type RawAdmin = ApiSchema<"AdminUser">
+type RawPermission = ApiSchema<"Permission">
+
+export const PREVIEW_PERMISSION_CATALOGUE: RawPermission[] = PERMISSION_GROUPS.flatMap((group) => group.permissions).map((key, index) => ({
+  id: String(index + 1),
+  key,
+}))
+
+const byKey = (keys: readonly string[]): RawPermission[] =>
+  PREVIEW_PERMISSION_CATALOGUE.filter((permission) => keys.includes(permission.key))
+
+function admin(
+  id: string,
+  first_name: string,
+  last_name: string,
+  phone: string,
+  role: RawAdmin["role"],
+  status: RawAdmin["status"],
+  keys: readonly string[],
+  created_at: string
+): RawAdmin {
+  return { id, role, first_name, last_name, phone, status, permissions: byKey(keys), created_at, updated_at: created_at }
+}
+
+export const PREVIEW_ADMINS: RawAdmin[] = [
+  admin("dev-preview", "معاينة", "مدير النظام", "+962790000001", "super_admin", "active", [], "2026-10-01T09:00:00+03:00"),
+  admin(
+    "2",
+    "هبة",
+    "خليل",
+    "+962790000002",
+    "admin",
+    "active",
+    [P.dashboardViewStats, P.dashboardViewAttentionOrders, P.ordersView, P.ordersAcceptReject, P.ordersUpdateStatus],
+    "2026-10-12T11:20:00+03:00"
+  ),
+  admin(
+    "3",
+    "عمر",
+    "نصّار",
+    "+962790000003",
+    "admin",
+    "active",
+    [P.ordersView, P.ordersUpdateStatus, P.ordersManagePaymentShipping, P.customersView, P.customersViewAddresses],
+    "2026-10-20T14:05:00+03:00"
+  ),
+  admin("4", "ريم", "داود", "+962790000004", "admin", "disabled", [P.ordersView], "2026-11-02T08:45:00+03:00"),
 ]

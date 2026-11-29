@@ -1,19 +1,17 @@
 /**
  * @page AdminsPage
  * @feature admins
- * @purpose Admin management (ADM-31, updated 2026-11-28): list, details, add (with password and
- *          custom permissions), edit, edit permissions, activate/deactivate. No delete (Swagger:
- *          admins are never hard-deleted; they are disabled).
- * @data useAdmins → adminsApi (PROPOSED; preview source while VITE_PREVIEW_DATA is on).
+ * @purpose Admin management (concept §25): list (status filter + paging), details, add (name,
+ *          phone, initial password, permissions), edit (incl. optional password reset), edit
+ *          permissions, disable / reactivate. No delete (admins are disabled, never deleted).
+ * @data useAdmins → adminsApi (GET/POST/PATCH /super-admin/admins, PUT …/permissions).
  * @rules - Super Admin only (route guard; Swagger x-required-role: super_admin). No delegation.
- *        - The signed-in admin cannot edit their own permissions or deactivate themself.
- *        - Fields/endpoints are still the pre-Swagger proposal; aligned in ADM-60.
+ *        - The signed-in admin cannot edit their own permissions or disable themself.
  *        - Super Admin accounts have full access: no permission editing for them.
- *        - Passwords are never shown (table or details).
- *        - Every mutation reloads the list.
+ *        - Passwords are never shown. Every mutation reloads the list.
  * @uses DataTable, AdminFormDialog, EditPermissionsDialog, ConfirmDialog, Dialog, PermissionPicker
  * @used-by part-b-routes.tsx (/admin/admins)
- * @spec concept.md §12 · IMPLEMENTATION_PLAN §12.1
+ * @spec concept.md §25 · swagger /super-admin/admins
  */
 import {
   EyeIcon,
@@ -63,7 +61,7 @@ const statusOptions = (Object.keys(L.status) as AdminAccountStatus[]).map((value
 }))
 
 function PermissionsCell({ admin }: { admin: Admin }) {
-  if (admin.role_type === "super_admin") return <Badge>{L.fullAccess}</Badge>
+  if (admin.role === "super_admin") return <Badge>{L.fullAccess}</Badge>
   return <Badge variant="secondary">{L.permissionsCount(admin.permissions.length)}</Badge>
 }
 
@@ -85,12 +83,12 @@ export function AdminsPage() {
             </span>
           ),
         }),
-        col.accessor("email", {
-          header: c.email,
+        col.accessor("phone", {
+          header: c.phone,
           enableSorting: false,
           cell: ({ getValue }) => <span dir="ltr">{getValue()}</span>,
         }),
-        col.accessor("role_type", {
+        col.accessor("role", {
           header: c.type,
           enableSorting: false,
           cell: ({ getValue }) => L.roleType[getValue()],
@@ -118,7 +116,7 @@ export function AdminsPage() {
           cell: ({ row }) => {
             const admin = row.original
             const isSelf = admin.id === user?.id
-            const isSuper = admin.role_type === "super_admin"
+            const isSuper = admin.role === "super_admin"
             const actions: RowAction[] = [
               { label: L.actions.details, icon: EyeIcon, onSelect: () => setDialog({ kind: "details", admin }) },
             ]
@@ -158,8 +156,7 @@ export function AdminsPage() {
         onRetry={list.refetch}
         isRetrying={list.isRetrying}
         emptyIcon={UserCogIcon}
-        emptyTitle={L.empty}
-        search={{ value: list.search, onChange: list.setSearch, placeholder: L.searchPlaceholder }}
+        emptyTitle={list.status ? L.emptyFiltered : L.empty}
         filters={
           <DataTableFilterSelect
             label={L.filterStatus}
@@ -204,15 +201,15 @@ export function AdminsPage() {
               columns={2}
               items={[
                 { label: c.name, value: dialog.admin.name },
-                { label: c.email, value: <span dir="ltr">{dialog.admin.email}</span> },
-                { label: c.type, value: L.roleType[dialog.admin.role_type] },
+                { label: c.phone, value: <span dir="ltr">{dialog.admin.phone}</span> },
+                { label: c.type, value: L.roleType[dialog.admin.role] },
                 { label: c.status, value: L.status[dialog.admin.status] },
                 { label: c.createdAt, value: formatDateTime(dialog.admin.created_at) },
               ]}
             />
             <div className="flex flex-col gap-2">
               <span className="text-sm font-medium">{L.details.permissions}</span>
-              {dialog.admin.role_type === "super_admin" ? (
+              {dialog.admin.role === "super_admin" ? (
                 <p className="text-sm text-muted-foreground">{L.details.superAdminAccess}</p>
               ) : (
                 <PermissionPicker catalog={PERMISSION_CATALOG} value={dialog.admin.permissions} readOnly />
@@ -241,7 +238,7 @@ export function AdminsPage() {
         destructive={toggling?.status === "active"}
         onConfirm={async () => {
           if (!toggling) return
-          await adminsApi.setStatus(toggling.id, { status: toggling.status === "active" ? "disabled" : "active" })
+          await adminsApi.update(toggling.id, { status: toggling.status === "active" ? "disabled" : "active" })
           list.refetch()
         }}
       />

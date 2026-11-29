@@ -1,14 +1,18 @@
 /**
- * @data preview activity log
+ * @data PREVIEW_ACTIVITY
  * @feature preview (TEMPORARY)
- * @purpose A few activity entries so the activity log page can be previewed.
+ * @purpose A few activity entries in the raw Swagger `ActivityLog` shape, matching the preview
+ *          orders and admins.
  * @rules TODO: Replace with real API integration (delete with src/preview/).
+ *        Action and entity_type values are illustrative: the real list is open (M-15).
  * @used-by src/preview/sources/activity-log.preview.ts
  */
-import type { ActivityLogEntry } from "@/features/admins/activity-log/activity-log"
+import type { ApiSchema } from "@/shared/types/api"
 
-export const PREVIEW_ACTIVITY: ActivityLogEntry[] = [
-  { id: "act-5", actor_id: "adm-2", actor_name: "هبة خليل", action: "تحويل الطلب إلى «قيد التحضير»", module: "الطلبات", target: "MG-1032", details: { from: "confirmed", to: "preparing" }, created_at: "2026-11-28T07:00:00+03:00" },
-  { id: "act-4", actor_id: "adm-2", actor_name: "هبة خليل", action: "قبول طلب", module: "الطلبات", target: "MG-1035", details: { status: "confirmed" }, created_at: "2026-11-28T09:30:00+03:00" },
-  { id: "act-3", actor_id: "adm-3", actor_name: "عمر نصّار", action: "تسجيل شحنة", module: "الطلبات", target: "MG-1029", details: { company: "أرامكس", tracking: "AWB 3021 7788 45" }, created_at: "2026-11-26T12:10:00+03:00" },
+export const PREVIEW_ACTIVITY: ApiSchema<"ActivityLog">[] = [
+  { id: "5", user_id: "2", action: "order.status_changed", entity_type: "order", entity_id: "1032", occurred_at: "2026-11-28T07:00:00+03:00" },
+  { id: "4", user_id: "3", action: "order.shipment_recorded", entity_type: "order", entity_id: "1029", occurred_at: "2026-11-26T12:10:00+03:00" },
+  { id: "3", user_id: "2", action: "order.rejected", entity_type: "order", entity_id: "1020", occurred_at: "2026-11-18T14:00:00+03:00" },
+  { id: "2", user_id: "dev-preview", action: "admin.disabled", entity_type: "admin", entity_id: "4", occurred_at: "2026-11-10T10:00:00+03:00" },
+  { id: "1", user_id: "dev-preview", action: "admin.created", entity_type: "admin", entity_id: "3", occurred_at: "2026-10-20T14:05:00+03:00" },
 ]

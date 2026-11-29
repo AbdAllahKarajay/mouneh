@@ -2,7 +2,7 @@
  * @routes partBRoutes
  * @feature app
  * @purpose Route registration for Part B sections: orders (+ details), customers (+ profile),
- *          categories & seasons (no sidebar item), and the Super Admin pages (admins, activity log).
+ *          categories & seasons and boxes (no sidebar items), and the Super Admin pages.
  * @rules - Owned by Part B. A page replaces the under-construction index in its task.
  *        - Scheduled / event / shipping / gift orders are filters on the single orders table
  *          (concept §15), not separate routes.
@@ -24,6 +24,7 @@ import { CustomerProfilePage } from "@/features/customers/pages/CustomerProfileP
 import { CustomersPage } from "@/features/customers/pages/CustomersPage"
 import { ActivityLogPage } from "@/features/admins/activity-log/pages/ActivityLogPage"
 import { AdminsPage } from "@/features/admins/pages/AdminsPage"
+import { BoxesPage } from "@/features/boxes/pages/BoxesPage"
 import { TaxonomyPage } from "@/features/taxonomy/pages/TaxonomyPage"
 import { OrderDetailsPage } from "@/features/orders/pages/OrderDetailsPage"
 import { OrdersPage } from "@/features/orders/pages/OrdersPage"
@@ -54,6 +55,14 @@ export const partBRoutes: RouteObject[] = [
     element: <RequirePermission requirement={{ requiredPermission: [PERMISSIONS.productsView, PERMISSIONS.productsCreateEdit] }} />,
     handle: { title: titles.taxonomy } satisfies RouteHandle,
     children: [{ index: true, element: <TaxonomyPage /> }],
+  },
+
+  // Boxes + voice messages: guarded like the products reads (products.view | products.create_edit).
+  {
+    path: ROUTES.boxes,
+    element: <RequirePermission requirement={{ requiredPermission: [PERMISSIONS.productsView, PERMISSIONS.productsCreateEdit] }} />,
+    handle: { title: titles.boxes } satisfies RouteHandle,
+    children: [{ index: true, element: <BoxesPage /> }],
   },
 
   // Super Admin only (concept §13)

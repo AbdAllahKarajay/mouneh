@@ -1,78 +1,77 @@
 /**
- * @source adminsPreviewApi
+ * @source adminsPreviewTransport
  * @feature preview (TEMPORARY)
- * @purpose Let the Admin creation and custom-permissions workflow be tested visually without a
- *          Backend: list, details, create, edit, edit permissions, activate/deactivate.
+ * @purpose In-memory admins (raw Swagger shapes) so the admin-management workflow can be tried
+ *          without a Backend: list (status filter + paging), create, edit / disable, permissions,
+ *          and the permission catalogue.
  * @rules - TODO: Replace with real API integration (delete with src/preview/).
- *        - In-memory only for this browser tab: changes reset on page reload. Nothing is sent
- *          anywhere and this is NOT a Backend.
- *        - Passwords are validated by the form but never stored, returned or shown.
- *        - Mirrors the agreed rules: duplicate email → 409; cannot disable yourself.
+ *        - Changes live in memory and reset on page reload. Passwords are never stored.
+ *        - Mirrors the Swagger rules it can: duplicate phone → 409; permissions only for `admin`.
  * @used-by features/admins/api/admins.api.ts (only when PREVIEW_DATA_ENABLED)
  */
-import type { AdminsApi } from "@/features/admins/api/admins.api"
-import type { Admin } from "@/features/admins/types/admin.types"
-import { PREVIEW_ADMINS } from "@/preview/data/admins.data"
-import { matchesText, paginate, previewDelay } from "@/preview/preview-helpers"
+import type { AdminsTransport } from "@/features/admins/api/admins.api"
+import type { RawAdmin } from "@/features/admins/types/admin.types"
+import { PREVIEW_ADMINS, PREVIEW_PERMISSION_CATALOGUE } from "@/preview/data/admins.data"
+import { paginate, previewDelay } from "@/preview/preview-helpers"
 import { ApiError } from "@/shared/lib/api/api-error"
 
 // Lazy in-memory store (no module-level side effects, so production builds drop this file).
-let store: Admin[] | null = null
+let store: RawAdmin[] | null = null
 let nextId = 5
 const getAdmins = () => (store ??= structuredClone(PREVIEW_ADMINS))
-const setAdmins = (next: Admin[]) => {
-  store = next
-}
 
-function find(adminId: string): Admin {
+function find(adminId: string): RawAdmin {
   const admin = getAdmins().find((candidate) => candidate.id === adminId)
   if (!admin) throw new ApiError("not_found")
   return admin
 }
 
-function ensureUniqueEmail(email: string, exceptId?: string) {
-  if (getAdmins().some((a) => a.email.toLowerCase() === email.toLowerCase() && a.id !== exceptId)) {
-    throw new ApiError("conflict", { message: "البريد الإلكتروني مستخدم لمدير آخر." })
+function ensureUniquePhone(phone: string | undefined, exceptId?: string) {
+  if (phone && getAdmins().some((a) => a.phone === phone && a.id !== exceptId)) {
+    throw new ApiError("conflict", { message: "رقم الهاتف مستخدم لحساب آخر." })
   }
 }
 
-function replace(updated: Admin) {
-  setAdmins(getAdmins().map((a) => (a.id === updated.id ? updated : a)))
+function save(updated: RawAdmin) {
+  store = getAdmins().map((a) => (a.id === updated.id ? updated : a))
   return previewDelay(updated)
 }
 
-export const adminsPreviewApi: AdminsApi = {
-  list(query, signal) {
-    const rows = getAdmins().filter(
-      (a) => matchesText([a.name, a.email], query.search) && (!query.status || a.status === query.status)
-    )
-    return previewDelay(paginate(rows, query.page, query.limit), signal)
-  },
-  async details(adminId, signal) {
-    return previewDelay(find(adminId), signal)
-  },
+const permissionsFor = (ids: readonly string[] = []) => PREVIEW_PERMISSION_CATALOGUE.filter((p) => ids.includes(p.id))
+
+export const adminsPreviewTransport: AdminsTransport = {
+  list: (query, signal) =>
+    previewDelay(
+      paginate(getAdmins().filter((a) => !query.status || a.status === query.status), query.page, query.limit),
+      signal
+    ),
   async create(body) {
-    ensureUniqueEmail(body.email)
-    const admin: Admin = {
-      id: `adm-${nextId++}`,
-      name: body.name,
-      email: body.email,
-      role_type: "admin",
-      permissions: [...body.permissions],
+    ensureUniquePhone(body.phone)
+    const now = new Date().toISOString()
+    const admin: RawAdmin = {
+      id: String(nextId++),
+      role: "admin",
+      first_name: body.first_name,
+      last_name: body.last_name,
+      phone: body.phone,
       status: "active",
-      created_at: new Date().toISOString(),
+      permissions: permissionsFor(body.permission_ids),
+      created_at: now,
+      updated_at: now,
     }
-    setAdmins([...getAdmins(), admin])
+    store = [...getAdmins(), admin]
     return previewDelay(admin)
   },
   async update(adminId, body) {
-    ensureUniqueEmail(body.email, adminId)
-    return replace({ ...find(adminId), name: body.name, email: body.email })
+    ensureUniquePhone(body.phone, adminId)
+    const { password: _password, ...changes } = body
+    void _password
+    return save({ ...find(adminId), ...changes, updated_at: new Date().toISOString() })
   },
-  async updatePermissions(adminId, body) {
-    return replace({ ...find(adminId), permissions: [...body.permissions] })
+  async replacePermissions(adminId, body) {
+    const admin = find(adminId)
+    if (admin.role !== "admin") throw new ApiError("conflict", { message: "لا تُعدَّل صلاحيات مدير النظام." })
+    return save({ ...admin, permissions: permissionsFor(body.permission_ids) })
   },
-  async setStatus(adminId, body) {
-    return replace({ ...find(adminId), status: body.status })
-  },
+  catalogue: (signal) => previewDelay(PREVIEW_PERMISSION_CATALOGUE, signal),
 }

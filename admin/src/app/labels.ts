@@ -29,6 +29,8 @@ export const appLabels = {
   },
   routeTitles: {
     orderDetails: "تفاصيل الطلب",
+    customerDetails: "ملف العميل",
+    taxonomy: "التصنيفات والمواسم",
   },
   accessDenied: {
     title: "لا تملك صلاحية الوصول",

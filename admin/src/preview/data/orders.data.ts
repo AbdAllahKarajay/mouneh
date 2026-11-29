@@ -1,12 +1,12 @@
 /**
- * @data PREVIEW_ORDERS, PREVIEW_GRANDMAS
+ * @data PREVIEW_ORDERS, PREVIEW_GRANDMAS, PREVIEW_CUSTOMERS
  * @feature preview (TEMPORARY)
  * @purpose Seven internally consistent orders in the raw Swagger shape (AdminOrder) covering
  *          regular / scheduled / gift / event / shipping and the order + payment statuses.
  * @rules - TODO: Replace with real API integration (delete with src/preview/).
  *        - Typed with the generated Swagger types, so the mapping layer is exercised as with
  *          the Backend. Reference "today" for the preview is 2026-11-29.
- * @used-by orders.preview.ts, dashboard.preview.ts
+ * @used-by orders.preview.ts, dashboard.preview.ts, customers.preview.ts
  */
 import type { ApiSchema } from "@/shared/types/api"
 
@@ -39,7 +39,10 @@ const khaled = customer("202", "خالد", "يوسف", "+962795252525")
 const lina = customer("203", "لينا", "حداد", "+962796363636")
 const rami = customer("204", "رامي", "سلامة", "+962797474747")
 
-const zones = {
+/** Customers referenced by the orders (also used by the customers preview). */
+export const PREVIEW_CUSTOMERS = [sara, khaled, lina, rami]
+
+export const PREVIEW_ZONES = {
   west: { id: "1", name: "عمّان الغربية", fee: 2, is_active: true },
   east: { id: "2", name: "عمّان الشرقية", fee: 2.5, is_active: true },
 }
@@ -52,7 +55,7 @@ function contact(g: (typeof PREVIEW_GRANDMAS)[number]) {
   return { admin_phone: g.admin_phone, order_hours_from: g.order_hours_from, order_hours_to: g.order_hours_to }
 }
 
-function address(id: string, zone: typeof zones.west, street: string, phone: string) {
+function address(id: string, zone: typeof PREVIEW_ZONES.west, street: string, phone: string) {
   return {
     id,
     delivery_zone_id: zone.id,
@@ -97,7 +100,7 @@ export const PREVIEW_ORDERS: RawOrder[] = [
     delivery_date: "2026-11-29",
     delivery_period: evening,
     payment_method: cash,
-    address: address("301", zones.west, "خلدا، شارع وصفي التل، بناية 14", sara.phone),
+    address: address("301", PREVIEW_ZONES.west, "خلدا، شارع وصفي التل، بناية 14", sara.phone),
     items: [
       { id: "1", product_id: "51", product_name: "ورق عنب بزيت الزيتون (1 كغ)", quantity: 2, unit_price: 7 },
       { id: "2", product_id: "52", product_name: "مكدوس باذنجان (برطمان)", quantity: 1, unit_price: 4 },
@@ -128,7 +131,7 @@ export const PREVIEW_ORDERS: RawOrder[] = [
     delivery_period: morning,
     prepare_start_date: "2026-12-02",
     payment_method: card,
-    address: address("302", zones.east, "جبل الحسين، شارع خالد بن الوليد", khaled.phone),
+    address: address("302", PREVIEW_ZONES.east, "جبل الحسين، شارع خالد بن الوليد", khaled.phone),
     items: [
       { id: "3", product_id: "61", product_name: "معمول بالتمر (علبة 1 كغ)", quantity: 1, unit_price: 18 },
       { id: "4", product_id: "62", product_name: "صندوق مونة الشتاء", quantity: 1, unit_price: 12 },
@@ -136,7 +139,7 @@ export const PREVIEW_ORDERS: RawOrder[] = [
     gift: {
       recipient_name: "منى يوسف",
       recipient_phone: "+962799898989",
-      recipient_delivery_zone: zones.east,
+      recipient_delivery_zone: PREVIEW_ZONES.east,
       recipient_address: "الشميساني، عمارة 7، الطابق الثاني",
       wrapping_type: "صندوق قماشي",
       card_message: "كل عام وأنتِ بخير يا أمي",
@@ -213,7 +216,7 @@ export const PREVIEW_ORDERS: RawOrder[] = [
       event_date: "2026-12-03",
       event_time: "19:00",
       guests_count: 40,
-      delivery_zone: zones.west,
+      delivery_zone: PREVIEW_ZONES.west,
       event_address: "قاعة الياسمين، دابوق",
       contact_phone: rami.phone,
       special_notes: "التسليم قبل ساعة من الموعد.",
@@ -288,7 +291,7 @@ export const PREVIEW_ORDERS: RawOrder[] = [
     delivery_date: "2026-11-22",
     delivery_period: evening,
     payment_method: cash,
-    address: address("302", zones.east, "جبل الحسين، شارع خالد بن الوليد", khaled.phone),
+    address: address("302", PREVIEW_ZONES.east, "جبل الحسين، شارع خالد بن الوليد", khaled.phone),
     items: [{ id: "9", product_id: "72", product_name: "مربى المشمش (برطمان)", quantity: 3, unit_price: 4 }],
     delivery_responsible_note: "سُلّم مع السائق أبو علي.",
     can_cancel: false,

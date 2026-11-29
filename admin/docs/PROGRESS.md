@@ -745,3 +745,19 @@
 - **Manual Testing (المتصفح، معاينة Super Admin + بيانات):** الرئيسية (5 بطاقات بأرقام مطابقة للجدول، 3 قوائم متابعة، 4 تسليمات قادمة، أحدث الطلبات)؛ Sidebar 9 عناصر؛ الجدول 7 طلبات، «المجدولة» → `?scheduled=true&sort=prepare_start_date` (1038 فقط)، «الشحن» → 1035/1029/1020؛ تفاصيل 1035 (قبول/رفض/إلغاء، أقسام الشحن والدفع 40+15=55 كما أرسلها الخادم)؛ 1041 نقدي معلّق: قبول، رفض، تسجيل النقد، ملاحظة التوصيل، إلغاء؛ الرفض بسبب → «غير متاحة في وضع المعاينة» دون تغيير؛ نافذة إضافة مدير: «2 من 26» عند اختيار «قبول ورفض» (العرض تلقائياً)، وإلغاء العرض يزيل التابع؛ Mobile 375px بلا تمرير أفقي.
 - **لم يُختبر:** صفحة الدخول ومسار التوكن/التحديث مع Backend حقيقي (لا Backend؛ وضع المعاينة يتجاوز الدخول)، الطباعة، مدير `admin` بصلاحيات (س17 يجعلها فارغة خارج المعاينة).
 - **Remaining:** ADM-42 (س20)، إبلاغ A بتعديل `part-a-routes.tsx` وبعقود C4–C8، س17/س18/س26.
+
+---
+
+### Task: Stage 2 — العملاء والتصنيفات والمواسم (ADM-50، 51، 52 + Checkpoint 2)
+
+- **Date:** 2026-11-30
+- **Status:** Completed
+- **ADM-50 قائمة العملاء:** `features/customers/` جديد. `customers.api.ts` (transport خام HTTP/preview + mapping)، `useCustomers` (بحث `q` مؤجَّل + صفحة)، `CustomersPage` (الاسم يفتح الملف، الهاتف، تاريخ الإنشاء، `AccountStatusBadge`، ترقيم). لا عدد طلبات/اشتراكات (غير موجود في الـ API — س8).
+- **ADM-51 ملف العميل:** `CustomerProfilePage` — البيانات، العناوين (`customers.view_addresses`)، `CustomerOrdersSection` و`CustomerSubscriptionsSection` (`customers.view_orders_subscriptions`، ترقيم 5 من الخادم، رابط القائمة الكاملة لمن يملك `orders.view`/`subscriptions.view`). الطلب يُفتح فقط لمن يملك `orders.view`. تسميات حالة الاشتراك داخل الـ Feature (لا استيراد من A).
+- **ADM-52 التصنيفات والمواسم:** `features/taxonomy/` جديد، المسار `/admin/taxonomy` بحارس `products.view | products.create_edit` وبلا عنصر Sidebar. جدولان مع إضافة/تعديل (`TaxonomyFormDialogs`) لمن يملك `products.create_edit`؛ تحقق: الاسم 1–100، نهاية الموسم ≥ البداية. الـ API يعيد مصفوفة كاملة، فالترقيم (10) يُقطع منها محلياً (س10). لا حذف.
+- **Routes:** `ROUTES.customerDetails`، `ROUTES.taxonomy`، `customerDetailsPath()`، `customerSubscriptionsPath()`؛ عناوين الصفحات في `app/labels.ts`.
+- **Preview:** `customers.preview.ts` (نفس عملاء الطلبات + عناوين + اشتراكان)، `taxonomy.preview.ts` (4 تصنيفات، 3 مواسم؛ الحفظ «غير متاح»). `orders.data.ts` يصدّر `PREVIEW_CUSTOMERS` و`PREVIEW_ZONES`.
+- **Validation:** Type Check ✅، Build ✅، Lint: الخطأ الوحيد القديم.
+- **Manual Testing (المتصفح، Super Admin + معاينة):** القائمة 4 عملاء؛ ملف سارة: العنوان الافتراضي، طلبان (#1041، #1029)، اشتراك #601؛ «كل طلبات العميل» → `/admin/orders?customer=201` بطلبين وشارة فلتر العميل (**Checkpoint 2 ✅**)؛ `/admin/taxonomy`: 4 تصنيفات و3 مواسم بحالاتها؛ موسم بنهاية قبل البداية → رسالة تحقق؛ بتواريخ صحيحة → «غير متاحة في وضع المعاينة».
+- **لم يُختبر:** إخفاء الأقسام لمدير بلا صلاحية (يحتاج جلسة `admin` بصلاحيات — س17)؛ صفحة اشتراكات A مع `?customer=`.
+- **Remaining:** س8، س10، س12؛ إبلاغ A بأن `/admin/subscriptions?customer=ID` يجب أن يُطبّق الفلتر (C5).

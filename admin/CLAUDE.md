@@ -42,6 +42,7 @@ Foundation (Layout, Sidebar, routing, permissions, shared components, api-client
 - **Auth:** `AuthProvider` في `src/app/providers/`، `useAuth()` في `src/shared/hooks/`، الـ Service في `src/features/auth/api/` (`POST /auth/login` بالهاتف، استعادة بالـ refresh token). صلاحيات الـ `admin` فارغة حتى يعيدها الباك (س17).
 - **الطلبات:** Types خام من الـ Swagger في `types/order-api.types.ts` → `api/order-mappers.ts` → نماذج `types/order.types.ts`. الإجراءات من `lib/status-flow.ts` عبر `OrderActionsBar` + `useOrderActions` + `OrderFormDialogs`. العروض الأربعة فلاتر في `lib/quick-views.ts` على `/admin/orders`. ملخص الجدة `lib/grandma-summary.ts`.
 - **عرض الطلبات المشترك:** أنواع/حالات الطلب وتسمياتها وشاراتها في `src/shared/order-display/` (استخدمها أي Feature تعرض طلبات). منطق الطلبات في `features/orders` فقط.
+- **العملاء والتصنيفات:** `src/features/customers/` (قائمة + ملف بأقسام حسب الصلاحية) و`src/features/taxonomy/` (`/admin/taxonomy`، بلا عنصر Sidebar). الروابط: `customerDetailsPath`، `customerOrdersPath`، `customerSubscriptionsPath`.
 - **نماذج:** `shared/components/form-dialog/FormDialog.tsx` (إضافة/تعديل، يُركّب فقط عند الفتح، يعرض خطأ الـ API ويبقى مفتوحاً).
 - **قراءة البيانات:** Feature hook يستخدم `useApiQuery(key, fetcher, { keepPreviousData? })` من `src/shared/hooks/` (لا TanStack Query). التواريخ عبر `src/shared/lib/format/date.ts` والمبالغ `format/number.ts`. مثال كامل: `src/features/orders/` (transport خام ← mapper ← نموذج؛ حالة الجدول في الـ URL `useOrdersQueryParams`).
 - **الـ Service:** transport خام (HTTP أو preview بنفس شكل الـ Swagger) + تحويل إلى نماذج الـ Feature؛ المكونات لا ترى الـ response الخام.
@@ -86,8 +87,8 @@ Foundation (Layout, Sidebar, routing, permissions, shared components, api-client
 - عند نقص معلومة: لا تخترعها، اسأل Farah.
 
 ## الحالة
-- **آخر مهمة مكتملة:** Stage S (ADM-40، 41، 43–47) — 2026-11-29. ADM-42 (MSW) محجوبة على س20.
-- **المهمة التالية:** Stage 2 — ADM-50 (قائمة العملاء)، بعد حسم ما يلزم من §12 (س8).
+- **آخر مهمة مكتملة:** Stage 2 (ADM-50، 51، 52 + Checkpoint 2) — 2026-11-30. قبلها Stage S (ADM-40، 41، 43–47). ADM-42 (MSW) محجوبة على س20.
+- **المهمة التالية:** Stage 3 — ADM-60 (مواءمة إدارة المدراء مع الـ Swagger). قرار Farah: جمع كل الأسئلة للباك في النهاية.
 - **ينتظر خارج الكود:** أسئلة §12 في الخطة (أهمها س1، س2، س17، س20، س26)، وإبلاغ A بتعديل `part-a-routes.tsx` وعقود C4–C8.
 - **معلّق:** خطأ Lint واحد في `chart-area-interactive.tsx` (غير معروض، ADM-30)؛ هوية Dark mode؛ Pagination Contract (س9). قاعدة `only-export-components` موقوفة لـ `components/ui` فقط.
 - **تشغيل للمعاينة:** `D:\mouneh\.claude\launch.json` (اسم `admin-dev`).

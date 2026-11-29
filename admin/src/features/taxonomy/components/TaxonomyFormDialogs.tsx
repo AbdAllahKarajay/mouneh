@@ -1,0 +1,118 @@
+/**
+ * @component CategoryFormDialog, SeasonFormDialog
+ * @feature taxonomy
+ * @purpose Add / edit forms for a category (name 1–100, active / hidden) and a season
+ *          (name 1–100, start date, end date ≥ start).
+ * @props item (null = add), onClose, onSaved (reload the list).
+ * @rules - Client checks mirror the Swagger limits only; uniqueness (409) and field errors (422)
+ *          come from the Backend and are shown by FormDialog.
+ *        - Season status is not editable (computed from the dates).
+ * @uses FormDialog, TextField, SelectField, DateField, taxonomyApi
+ * @used-by TaxonomyPage
+ */
+import { useState } from "react"
+
+import { taxonomyApi } from "@/features/taxonomy/api/taxonomy.api"
+import { categoryStatusLabels, taxonomyLabels } from "@/features/taxonomy/labels"
+import type { Category, CategoryStatus, Season } from "@/features/taxonomy/types/taxonomy.types"
+import { FormDialog } from "@/shared/components/form-dialog/FormDialog"
+import { DateField } from "@/shared/components/form-fields/DateField"
+import { SelectField } from "@/shared/components/form-fields/SelectField"
+import { TextField } from "@/shared/components/form-fields/TextField"
+
+const C = taxonomyLabels.categories
+const S = taxonomyLabels.seasons
+
+const statusOptions = (Object.keys(categoryStatusLabels) as CategoryStatus[]).map((value) => ({
+  value,
+  label: categoryStatusLabels[value],
+}))
+
+type DialogProps<T> = { item: T | null; onClose: () => void; onSaved: () => void }
+
+export function CategoryFormDialog({ item, onClose, onSaved }: DialogProps<Category>) {
+  const [name, setName] = useState(item?.name ?? "")
+  const [status, setStatus] = useState<CategoryStatus>(item?.status ?? "active")
+  const [error, setError] = useState<string>()
+
+  return (
+    <FormDialog
+      title={item ? C.editTitle : C.addTitle}
+      onClose={onClose}
+      onSubmit={async () => {
+        const trimmed = name.trim()
+        if (!trimmed) {
+          setError(C.nameRequired)
+          return false
+        }
+        await taxonomyApi.saveCategory(item?.id ?? null, { name: trimmed, status })
+        onSaved()
+      }}
+    >
+      <TextField
+        label={C.name}
+        required
+        maxLength={100}
+        value={name}
+        error={error}
+        onChange={(event) => {
+          setName(event.target.value)
+          setError(undefined)
+        }}
+      />
+      <SelectField
+        label={C.status}
+        description={C.statusHint}
+        required
+        options={statusOptions}
+        value={status}
+        onValueChange={(value) => setStatus(value as CategoryStatus)}
+      />
+    </FormDialog>
+  )
+}
+
+export function SeasonFormDialog({ item, onClose, onSaved }: DialogProps<Season>) {
+  const [name, setName] = useState(item?.name ?? "")
+  const [start, setStart] = useState(item?.start_date ?? "")
+  const [end, setEnd] = useState(item?.end_date ?? "")
+  const [errors, setErrors] = useState<{ name?: string; start?: string; end?: string }>({})
+
+  return (
+    <FormDialog
+      title={item ? S.editTitle : S.addTitle}
+      description={S.statusHint}
+      onClose={onClose}
+      onSubmit={async () => {
+        const trimmed = name.trim()
+        const next = {
+          name: trimmed ? undefined : S.nameRequired,
+          start: start ? undefined : S.dateRequired,
+          end: !end ? S.dateRequired : start && end < start ? S.endBeforeStart : undefined,
+        }
+        setErrors(next)
+        if (next.name || next.start || next.end) return false
+        await taxonomyApi.saveSeason(item?.id ?? null, { name: trimmed, start_date: start, end_date: end })
+        onSaved()
+      }}
+    >
+      <TextField
+        label={S.name}
+        required
+        maxLength={100}
+        value={name}
+        error={errors.name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <DateField label={S.startDate} required value={start} error={errors.start} onChange={(event) => setStart(event.target.value)} />
+      <DateField
+        label={S.endDate}
+        required
+        value={end}
+        min={start || undefined}
+        error={errors.end}
+        onChange={(event) => setEnd(event.target.value)}
+      />
+    </FormDialog>
+  )
+}

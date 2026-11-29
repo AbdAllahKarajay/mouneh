@@ -2,7 +2,9 @@ import { Link } from "react-router-dom"
 import { Rating } from "@/components/shared/Rating"
 import { Button } from "@/components/ui/button"
 import { ASSETS } from "@/lib/assets"
+import { PRIMARY_BUTTON_HOVER } from "@/lib/button-styles"
 import { ROUTES } from "@/lib/routes"
+import { cn } from "@/lib/utils"
 import type { Grandma } from "../data"
 
 type GrandmaCardProps = {
@@ -13,7 +15,7 @@ export function GrandmaCard({ grandma }: GrandmaCardProps) {
   const href = ROUTES.grandma(grandma.id)
 
   return (
-    <article className="relative flex h-full flex-col rounded-2xl border border-brand-sand bg-white/60 p-4 transition-all duration-200 hover:-translate-y-1 hover:border-brand-burgundy/30 hover:shadow-lg hover:shadow-brand-ink/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <article className="flex h-full flex-col rounded-2xl border border-brand-sand bg-white/60 p-4 transition-all duration-200 hover:-translate-y-1 hover:border-brand-burgundy/30 hover:shadow-lg hover:shadow-brand-ink/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <img
         src={ASSETS.grandmaIcon}
         alt=""
@@ -21,14 +23,7 @@ export function GrandmaCard({ grandma }: GrandmaCardProps) {
         className="mx-auto h-28 w-auto object-contain"
       />
 
-      <h3 className="mt-4 text-lg font-bold text-brand-ink">
-        <Link
-          to={href}
-          className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-brand-burgundy focus-visible:after:ring-inset"
-        >
-          {grandma.name}
-        </Link>
-      </h3>
+      <h3 className="mt-4 text-lg font-bold text-brand-ink">{grandma.name}</h3>
       <p className="mt-2 text-sm leading-6 text-brand-ink/70">
         {grandma.description}
       </p>
@@ -44,7 +39,10 @@ export function GrandmaCard({ grandma }: GrandmaCardProps) {
 
       <Button
         asChild
-        className="relative z-10 mt-4 h-10 w-full rounded-lg text-sm font-bold"
+        className={cn(
+          "mt-4 h-10 w-full cursor-pointer rounded-lg text-sm font-bold",
+          PRIMARY_BUTTON_HOVER
+        )}
       >
         <Link to={href}>تعرف عليها</Link>
       </Button>

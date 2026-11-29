@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom"
 import { Rating } from "@/components/shared/Rating"
 import { Button } from "@/components/ui/button"
+import { PRIMARY_BUTTON_HOVER } from "@/lib/button-styles"
 import { ROUTES } from "@/lib/routes"
 import { cn } from "@/lib/utils"
 
@@ -21,12 +22,9 @@ const AVAILABILITY: Record<
     ProductAvailability,
     { label: string; className: string }
     > = {
-    available: { label: "متوفر", className: "bg-brand-olive text-brand-cream" },
-    preorder: { label: "طلب مسبق", className: "bg-brand-orange text-brand-cream" },
-    unavailable: {
-        label: "غير متوفر",
-        className: "bg-brand-ink/70 text-brand-cream",
-    },
+    available: { label: "متوفر", className: "bg-brand-olive" },
+    preorder: { label: "طلب مسبق", className: "bg-brand-orange" },
+    unavailable: { label: "غير متوفر", className: "bg-[#767676]" },
 }
 
 type ProductCardProps = {
@@ -45,9 +43,10 @@ export function ProductCard({ product }: ProductCardProps) {
             loading="lazy"
             className="aspect-16/10 w-full object-cover"
             />
+            {/* 16px / 400 / أبيض #FFFFFF — حشو 5×16 — نصف قطر 16px */}
             <span
             className={cn(
-                "absolute top-3 right-3 rounded-md px-2.5 py-1 text-xs font-bold",
+                "absolute top-3 right-3 rounded-[16px] px-4 py-1.25 text-base leading-none font-normal text-white",
                 badge.className
             )}
             >
@@ -85,7 +84,10 @@ export function ProductCard({ product }: ProductCardProps) {
 
             <Button
             type="button"
-            className="relative z-10 mt-auto h-10 w-full rounded-lg text-xl leading-none font-bold transition-all hover:bg-[#5f1620] hover:shadow-md"
+            className={cn(
+                "relative z-10 mt-auto h-10 w-full cursor-pointer rounded-lg text-xl leading-none font-bold",
+                PRIMARY_BUTTON_HOVER
+            )}
             >
             أضف إلى السلة
             </Button>

@@ -27,7 +27,7 @@ export const BOX_DETAILS: Record<string, BoxDetail> = {
     id: "mouneh-shami-box",
     name: "صندوق مونة الشام",
     shortName: "صندوق مونة الشام",
-    category: { label: "الصناديق", href: "/boxes" },
+    category: { label: "الصناديق", href: "/products?category=boxes" },
     badge: "متوفر",
     grandma: {
       id: "um-ahmad-1",

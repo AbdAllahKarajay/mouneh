@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom"
 import { Rating } from "@/components/shared/Rating"
 import { Button } from "@/components/ui/button"
+import { PRIMARY_BUTTON_HOVER } from "@/lib/button-styles"
+import { cn } from "@/lib/utils"
 import { GRANDMA_OF_THE_MONTH } from "../data"
 
 export function GrandmaOfTheMonth() {
@@ -42,7 +44,13 @@ export function GrandmaOfTheMonth() {
             {grandma.story}
             </p>
 
-            <Button asChild className="mt-6 h-10 rounded-lg px-6 text-sm font-bold">
+            <Button
+            asChild
+            className={cn(
+                "mt-6 h-10 cursor-pointer rounded-lg px-6 text-sm font-bold",
+                PRIMARY_BUTTON_HOVER
+            )}
+            >
             <Link to={grandma.href}>تعرف عليها</Link>
             </Button>
         </div>

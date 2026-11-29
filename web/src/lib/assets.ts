@@ -34,4 +34,7 @@ export const ASSETS = {
 
   grandmasBanner: "/images/our-grandma.jpg",
   mosque: "/images/moscue.png",
+
+  profileBg: "/images/bg.png",
+  grandmaProfile: "/images/grandma-profile.jpg",
 } as const

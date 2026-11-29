@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { PRIMARY_BUTTON_HOVER } from "@/lib/button-styles"
 import { cn } from "@/lib/utils"
 import {
   CHANNEL_LABELS,
@@ -22,7 +23,9 @@ type PurchasePanelProps = {
   price: number
   unit: string
   channels: ChannelAvailability
+  /** true: القنوات غير المتاحة لا تظهر أصلاً (صفحة الصندوق) */
   hideUnavailable?: boolean
+  /** ملاحظة اختيارية فوق المجموع (مثل مدة التحضير) */
   note?: string
 }
 
@@ -44,6 +47,7 @@ export function PurchasePanel({
 
   return (
     <div className="flex flex-col gap-4">
+      {/* قنوات الطلب المتاحة: تبويبات قابلة للنقر تملأ عرض البوكس */}
       <section
         aria-labelledby="channels-title"
         className="rounded-xl border border-brand-sand bg-brand-sand/40 p-4"
@@ -88,6 +92,7 @@ export function PurchasePanel({
         </ul>
       </section>
 
+      {/* الكمية والمجموع */}
       <section
         aria-label="الكمية وإضافة الطلب"
         className="rounded-xl border border-brand-sand bg-brand-sand/30 p-5"
@@ -149,6 +154,7 @@ export function PurchasePanel({
           </span>
         </div>
 
+        {/* زر الإجراء يتبدل حسب القناة المختارة */}
         <Button
           key={channel}
           type="button"
@@ -156,7 +162,7 @@ export function PurchasePanel({
           className={cn(
             "mt-4 h-11 w-full cursor-pointer rounded-lg text-xl leading-none font-bold transition-all",
             action.primary
-              ? "hover:bg-[#5f1620] hover:shadow-md"
+              ? PRIMARY_BUTTON_HOVER
               : "border-brand-burgundy bg-transparent text-brand-burgundy hover:bg-brand-burgundy hover:text-white hover:shadow-md"
           )}
         >

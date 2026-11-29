@@ -1,9 +1,10 @@
 import { createBrowserRouter, Navigate } from "react-router-dom"
 import { HomePage } from "@/features/home/HomePage"
 import { ProductsPage } from "@/features/products/ProductsPage"
-import { ProductDetailPage } from "@/features/productDetail/ProductDetailPage"
+import { ProductDetailPage } from "@/features/product-detail/ProductDetailPage"
 import { BoxDetailPage } from "@/features/box-detail/BoxDetailPage"
 import { GrandmasPage } from "@/features/grandmas/GrandmasPage"
+import { GrandmaDetailPage } from "@/features/grandma-detail/GrandmaDetailPage"
 import { MainLayout } from "@/layouts/MainLayout"
 
 export const router = createBrowserRouter([
@@ -13,9 +14,10 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: "products", element: <ProductsPage /> },
+      { path: "products/boxes/:boxId", element: <BoxDetailPage /> },
       { path: "products/:productId", element: <ProductDetailPage /> },
-      { path: "boxes/:boxId", element: <BoxDetailPage /> },
       { path: "grandmas", element: <GrandmasPage /> },
+      { path: "grandmas/:grandmaId", element: <GrandmaDetailPage /> },
       { path: "*", element: <Navigate to="/" replace /> },
     ],
   },

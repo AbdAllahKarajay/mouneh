@@ -3,15 +3,20 @@
  * @feature shared
  * @purpose Single normalized error type for every API call (error normalization).
  * @rules - Features never inspect axios errors; they receive ApiError.
- *        - `message` is a user-facing Arabic text (Backend message when it provides one,
- *          otherwise a default from sharedLabels.apiErrors).
- *        - The Backend error body format is not agreed yet (IMPLEMENTATION_PLAN §15 Q8);
- *          `extractBackendMessage` is the single place to adapt it.
+ *        - Backend body = Swagger `ErrorResponse` { error: { code, message, details[], request_id } }.
+ *          `422` → kind "validation" with `fieldErrors` (details[].field → message);
+ *          `409` → kind "conflict" (business rule / invalid transition) with the stable `code`.
+ *        - `message` is user-facing Arabic (Backend message when present, otherwise a default
+ *          from sharedLabels.apiErrors).
+ * @uses shared/types/api (ErrorResponse)
  * @used-by api-client.ts, feature hooks, ConfirmDialog (via Error.message)
  */
 import { isAxiosError } from "axios"
 
 import { sharedLabels } from "@/shared/labels"
+import type { ApiSchema } from "@/shared/types/api"
+
+type ErrorResponse = ApiSchema<"ErrorResponse">
 
 export type ApiErrorKind =
   | "not_configured"
@@ -28,15 +33,30 @@ export type ApiErrorKind =
 export class ApiError extends Error {
   readonly kind: ApiErrorKind
   readonly status?: number
-  /** Raw Backend error body, kept for field-level validation once its format is agreed. */
-  readonly details?: unknown
+  /** Stable machine-readable Backend code (ErrorResponse.error.code). */
+  readonly code?: string
+  /** Field-level messages from a 422 (`details[].field` → message). */
+  readonly fieldErrors: Readonly<Record<string, string>>
+  /** Correlation ID for support. */
+  readonly requestId?: string
 
-  constructor(kind: ApiErrorKind, options: { message?: string; status?: number; details?: unknown } = {}) {
+  constructor(
+    kind: ApiErrorKind,
+    options: {
+      message?: string
+      status?: number
+      code?: string
+      fieldErrors?: Record<string, string>
+      requestId?: string
+    } = {}
+  ) {
     super(options.message ?? sharedLabels.apiErrors[kind])
     this.name = "ApiError"
     this.kind = kind
     this.status = options.status
-    this.details = options.details
+    this.code = options.code
+    this.fieldErrors = options.fieldErrors ?? {}
+    this.requestId = options.requestId
   }
 }
 
@@ -50,13 +70,19 @@ function kindFromStatus(status: number): ApiErrorKind {
   return "unknown"
 }
 
-/** Reads a human message from the Backend body if present. Adapt here once Q8 is agreed. */
-function extractBackendMessage(body: unknown): string | undefined {
-  if (body && typeof body === "object" && "message" in body) {
-    const message = (body as { message?: unknown }).message
-    if (typeof message === "string" && message.trim()) return message
+function readErrorBody(body: unknown): ErrorResponse["error"] | undefined {
+  if (!body || typeof body !== "object" || !("error" in body)) return undefined
+  const error = (body as { error?: unknown }).error
+  if (!error || typeof error !== "object") return undefined
+  return error as ErrorResponse["error"]
+}
+
+function toFieldErrors(details: ErrorResponse["error"]["details"]): Record<string, string> {
+  const result: Record<string, string> = {}
+  for (const detail of details ?? []) {
+    if (detail.field && !(detail.field in result)) result[detail.field] = detail.message
   }
-  return undefined
+  return result
 }
 
 export function toApiError(error: unknown): ApiError {
@@ -70,10 +96,13 @@ export function toApiError(error: unknown): ApiError {
       return new ApiError("network")
     }
     const { status, data } = error.response
+    const body = readErrorBody(data)
     return new ApiError(kindFromStatus(status), {
       status,
-      details: data,
-      message: extractBackendMessage(data),
+      code: body?.code,
+      message: body?.message?.trim() || undefined,
+      fieldErrors: toFieldErrors(body?.details),
+      requestId: body?.request_id,
     })
   }
 

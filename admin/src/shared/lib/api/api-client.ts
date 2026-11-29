@@ -1,40 +1,105 @@
 /**
  * @service apiClient
  * @feature shared
- * @purpose Shared HTTP client: base URL, headers, credentials, timeout, error normalization,
- *          and the global 401 hook.
- * @rules - Contains no feature logic and no endpoint paths (those live in each feature's api/).
- *        - Auth transport (PROPOSED, see docs/api-contracts/auth.md): the Backend keeps the
- *          session in an httpOnly cookie, so requests are sent `withCredentials` and the UI
- *          stores no token. If the Backend chooses bearer tokens, adapt only this file.
- *        - Without VITE_API_BASE_URL every call fails with ApiError("not_configured");
- *          nothing is faked.
- *        - Response envelope is not agreed yet (§15 Q8): `apiRequest` returns the body as-is.
- * @uses axios, api-config, api-error
- * @used-by feature API services (features/<feature>/api/*.api.ts)
+ * @purpose Shared HTTP client: base URL, Bearer auth, token refresh, logout, timeout and error
+ *          normalization. Every API request in the app goes through `apiRequest`.
+ * @rules - Auth transport per Swagger (ADR-008): `Authorization: Bearer <access_token>`.
+ *          On 401 the client calls POST /auth/refresh once (one shared request for parallel
+ *          failures), stores the rotated tokens and retries the original request once.
+ *          If refresh fails the tokens are cleared and the registered 401 handler runs.
+ *        - Tokens live only here (tokenStore). Feature services never see them.
+ *        - The only endpoint paths here are the auth transport ones (refresh / logout);
+ *          feature paths live in each feature's api/.
+ *        - Without VITE_API_BASE_URL every call fails with ApiError("not_configured").
+ * @uses axios, api-config, api-error, token-store, shared/types/api
+ * @used-by feature API services (features/<feature>/api/*), AuthProvider
  */
 import axios, { isCancel, type AxiosRequestConfig } from "axios"
 
 import { apiConfig, isApiConfigured } from "@/shared/lib/api/api-config"
 import { ApiError, toApiError } from "@/shared/lib/api/api-error"
+import { tokenStore } from "@/shared/lib/api/token-store"
+import type { ApiSchema } from "@/shared/types/api"
+
+export type AuthTokens = ApiSchema<"AuthResponse">
+
+const AUTH_TRANSPORT = {
+  refresh: "/auth/refresh",
+  logout: "/auth/logout",
+} as const
 
 export const apiClient = axios.create({
   baseURL: apiConfig.baseUrl || undefined,
   timeout: apiConfig.timeoutMs,
-  withCredentials: true,
   headers: { Accept: "application/json" },
+})
+
+apiClient.interceptors.request.use((config) => {
+  const token = tokenStore.getAccessToken()
+  if (token) config.headers.set("Authorization", `Bearer ${token}`)
+  return config
 })
 
 type UnauthorizedHandler = () => void
 let onUnauthorized: UnauthorizedHandler | null = null
 
-/** Registered by the AuthProvider: called when an authenticated request returns 401. */
+/** Registered by the AuthProvider: called when the session can no longer be refreshed. */
 export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
   onUnauthorized = handler
 }
 
+/** Stores the tokens of a successful login (or refresh). */
+export function startSession(auth: AuthTokens) {
+  tokenStore.setTokens(auth)
+}
+
+/** True when a refresh token is stored, i.e. a session may be restored. */
+export function hasStoredSession() {
+  return tokenStore.getRefreshToken() !== null
+}
+
+let refreshInFlight: Promise<AuthTokens> | null = null
+
+/** Rotates the refresh token. Parallel callers share one request. */
+export function refreshSession(): Promise<AuthTokens> {
+  if (!isApiConfigured) return Promise.reject(new ApiError("not_configured"))
+  const refreshToken = tokenStore.getRefreshToken()
+  if (!refreshToken) return Promise.reject(new ApiError("unauthorized"))
+
+  refreshInFlight ??= apiClient
+    .post<AuthTokens>(AUTH_TRANSPORT.refresh, { refresh_token: refreshToken })
+    .then((response) => {
+      tokenStore.setTokens(response.data)
+      return response.data
+    })
+    .catch((error: unknown) => {
+      const apiError = toApiError(error)
+      // Only an auth rejection ends the session; network errors keep the stored token.
+      if (apiError.kind === "unauthorized" || apiError.kind === "validation") tokenStore.clear()
+      throw apiError
+    })
+    .finally(() => {
+      refreshInFlight = null
+    })
+  return refreshInFlight
+}
+
+/** Revokes the refresh token on the Backend (best effort) and clears local tokens. */
+export async function endSession() {
+  const refreshToken = tokenStore.getRefreshToken()
+  try {
+    if (isApiConfigured && refreshToken) {
+      await apiClient.post(AUTH_TRANSPORT.logout, { refresh_token: refreshToken })
+    }
+  } catch {
+    // The access token expires on its own within 15 minutes (ADR-008).
+  } finally {
+    tokenStore.clear()
+  }
+}
+
 export type ApiRequestOptions = AxiosRequestConfig & {
-  /** Skip the global 401 handler (login / session check handle 401 themselves). */
+  /** Do not try a token refresh or call the global 401 handler (used by login). */
   skipAuthRedirect?: boolean
 }
 
@@ -48,9 +113,27 @@ export async function apiRequest<T>({ skipAuthRedirect, ...config }: ApiRequestO
   } catch (error) {
     if (isCancel(error)) throw error
     const apiError = toApiError(error)
-    if (apiError.kind === "unauthorized" && !skipAuthRedirect) {
-      onUnauthorized?.()
+    if (apiError.kind !== "unauthorized" || skipAuthRedirect) throw apiError
+
+    try {
+      await refreshSession()
+    } catch (refreshError) {
+      const refreshApiError = toApiError(refreshError)
+      if (refreshApiError.kind === "unauthorized" || refreshApiError.kind === "validation") {
+        onUnauthorized?.()
+        throw apiError
+      }
+      throw refreshApiError
     }
-    throw apiError
+
+    try {
+      const retried = await apiClient.request<T>(config)
+      return retried.data
+    } catch (retryError) {
+      if (isCancel(retryError)) throw retryError
+      const retryApiError = toApiError(retryError)
+      if (retryApiError.kind === "unauthorized") onUnauthorized?.()
+      throw retryApiError
+    }
   }
 }

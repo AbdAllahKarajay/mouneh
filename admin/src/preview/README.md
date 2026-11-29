@@ -22,24 +22,24 @@
 
 | File | What |
 |---|---|
-| `data/orders.data.ts` | 6 orders: regular pending, scheduled gift, shipping awaiting payment, event preparing, shipping gift shipped, delivered |
-| `data/admins.data.ts` | Super Admin + 3 admins with custom permission sets (one disabled) |
-| `data/settings.data.ts` | Zones, shipping countries, companies, roles, system / payment / commission settings, activity log |
-| `sources/*.preview.ts` | Same interfaces as the real services; filtering / paging like a Backend would |
+| `data/orders.data.ts` | 7 orders in the raw Swagger `AdminOrder` shape: regular pending (cash), scheduled gift, shipping pending + paid, event preparing, shipping gift out for delivery, delivered, cancelled + refunded; plus 3 grandmas for the filter |
+| `data/admins.data.ts` | Super Admin + 3 admins with permission sets from the 26 keys (one disabled) |
+| `data/activity-log.data.ts` | A few activity entries |
+| `sources/*.preview.ts` | Same interfaces as the real transports (orders, dashboard: raw Swagger shapes; admins, activity log: pre-Swagger shapes until ADM-60/62) |
 
 ## Scope
 
 - **Read** operations work for every implemented Part B page.
-- **Admins** (create, edit, permissions, activate/deactivate, delete) work **in memory** so the
-  custom-permissions workflow can be tested; changes reset on page reload. Passwords are never stored.
-- **All other mutations** (order actions, settings, zones…) fail with
+- **Admins** (create, edit, permissions, activate/deactivate) work **in memory**; changes reset
+  on page reload. Passwords are never stored.
+- **All other mutations** (order actions…) fail with
   «هذه العملية غير متاحة في وضع المعاينة» — no fake status transitions or payments.
-- Order prices / totals are intentionally absent (financial contract pending — Contract 4).
+- Replacement by MSW handlers aligned with the Swagger is pending (IMPLEMENTATION_PLAN §12 Q20).
 
 ## Removing it
 
 1. Delete `src/preview/`.
-2. In each `features/**/api/*.ts` (and the super-admin `*.ts` modules), replace the final
-   `PREVIEW_DATA_ENABLED ? … : …` line with `export const xApi = xHttpApi` and drop the two
-   preview imports (search for `TODO: Replace with real API integration`).
+2. In each `features/**/api/*.ts` (and `features/admins/activity-log/activity-log.ts`), replace the
+   `PREVIEW_DATA_ENABLED ? … : …` line with the HTTP implementation and drop the two preview
+   imports (search for `TODO: Replace with real API integration`).
 3. Remove `PREVIEW_DATA_ENABLED` from `DevPreviewBanner` and `VITE_PREVIEW_DATA` from env files.

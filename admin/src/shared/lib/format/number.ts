@@ -3,8 +3,8 @@
  * @feature shared
  * @purpose Display formatting for Backend amounts (fees). Display only — never computes prices.
  * @rules Latin digits, up to 2 decimals, no currency symbol until the platform currency setting
- *        is available (system settings, ADM-33).
- * @used-by delivery-shipping lists, other features showing amounts
+ *        is known (single platform currency, fixed before launch — concept §26).
+ * @used-by order details (prices, fees, refunds), features showing amounts
  */
 const amountFormatter = new Intl.NumberFormat("ar-u-nu-latn", {
   minimumFractionDigits: 0,

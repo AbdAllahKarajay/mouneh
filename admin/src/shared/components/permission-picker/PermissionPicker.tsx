@@ -3,11 +3,12 @@
  * @feature shared
  * @purpose Grouped permission selection: checkbox per permission, select/clear per section,
  *          global select/clear, and a clear count of what is selected. Read-only mode for details.
- * @props catalog (labeled groups), value (selected keys), onChange, readOnly,
- *        lockedKeys (keys the current admin may not grant — shown disabled).
- * @rules Generic: the catalog is passed in (app/config/permission-catalog.ts); no keys here.
+ * @props catalog (labeled groups), value (selected keys), onChange, readOnly.
+ * @rules - Generic: the catalog is passed in (app/config/permission-catalog.ts); no keys here.
+ *        - Dependencies come from the catalog (`implies`): checking a key also checks the view key
+ *          it requires, and unchecking a view key unchecks the keys that require it (concept §12).
  * @uses Checkbox, Label, Button, Badge
- * @used-by AdminFormDialog, EditPermissionsDialog, RoleFormDialog, details dialogs
+ * @used-by AdminFormDialog, EditPermissionsDialog, admin details
  */
 import { useId } from "react"
 
@@ -25,7 +26,7 @@ const labels = {
   clearAll: "إلغاء الكل",
   selectGroup: "تحديد القسم",
   clearGroup: "إلغاء القسم",
-  locked: "لا يمكنك منح صلاحية لا تملكها.",
+  requires: (label: string) => `تتطلب: ${label}`,
 }
 
 export function PermissionPicker({
@@ -33,27 +34,30 @@ export function PermissionPicker({
   value,
   onChange,
   readOnly = false,
-  lockedKeys = [],
   className,
 }: {
   catalog: readonly PermissionGroup[]
   value: readonly string[]
   onChange?: (next: string[]) => void
   readOnly?: boolean
-  lockedKeys?: readonly string[]
   className?: string
 }) {
   const baseId = useId()
   const selected = new Set(value)
-  const locked = new Set(lockedKeys)
-  const total = catalog.reduce((sum, group) => sum + group.permissions.length, 0)
-  const selectable = (keys: string[]) => keys.filter((key) => !locked.has(key))
+  const permissions = catalog.flatMap((group) => group.permissions)
+  const total = permissions.length
+  const labelOf = new Map(permissions.map((p) => [p.key, p.label]))
 
   function apply(keys: string[], checked: boolean) {
     const next = new Set(selected)
-    for (const key of selectable(keys)) {
+    for (const key of keys) {
       if (checked) next.add(key)
       else next.delete(key)
+    }
+    for (const permission of permissions) {
+      if (!permission.implies || !next.has(permission.key)) continue
+      if (checked) next.add(permission.implies)
+      else if (!next.has(permission.implies)) next.delete(permission.key)
     }
     onChange?.([...next])
   }
@@ -77,14 +81,12 @@ export function PermissionPicker({
           </>
         )}
       </div>
-      {locked.size > 0 && !readOnly && <p className="text-xs text-muted-foreground">{labels.locked}</p>}
 
       {catalog.map((group, groupIndex) => {
         const keys = group.permissions.map((p) => p.key)
         const count = keys.filter((key) => selected.has(key)).length
         const groupState = count === keys.length ? true : count > 0 ? "indeterminate" : false
         const groupId = `${baseId}-g${groupIndex}`
-        const allLocked = selectable(keys).length === 0
         return (
           <fieldset
             key={group.id}
@@ -96,7 +98,6 @@ export function PermissionPicker({
                 <Checkbox
                   id={groupId}
                   checked={groupState}
-                  disabled={allLocked}
                   onCheckedChange={(checked) => apply(keys, checked === true)}
                   aria-label={`${count === keys.length ? labels.clearGroup : labels.selectGroup} — ${group.label}`}
                 />
@@ -124,11 +125,14 @@ export function PermissionPicker({
                     <Checkbox
                       id={itemId}
                       checked={isChecked}
-                      disabled={readOnly || locked.has(permission.key)}
+                      disabled={readOnly}
                       onCheckedChange={(checked) => apply([permission.key], checked === true)}
                     />
                     <Label htmlFor={itemId} className={cn("font-normal", isChecked && "font-medium")}>
                       {permission.label}
+                      {permission.implies && !readOnly && (
+                        <span className="sr-only"> — {labels.requires(labelOf.get(permission.implies) ?? permission.implies)}</span>
+                      )}
                     </Label>
                   </div>
                 )

@@ -1,12 +1,13 @@
 /**
  * @component AuthProvider
  * @feature app
- * @purpose Owns the admin session: restores it from the Backend on load, exposes login/logout,
- *          reacts to 401s, and feeds AccessContext to the permission system.
+ * @purpose Owns the admin session: restores it on load (stored refresh token → POST /auth/refresh),
+ *          exposes login/logout, reacts to an expired session, and feeds AccessContext to the
+ *          permission system.
  * @data Uses authApi (features/auth). Session = Backend response, except the DEV-ONLY preview
  *       session (approved exception, `npm run dev` + VITE_DEV_PREVIEW_ROLE only, never in builds).
- * @rules - 401 on any authenticated request clears the session → RequireAuth sends to login.
- *        - No refresh-token flow (not defined by the Backend).
+ * @rules - Token refresh lives in the api-client; when it fails the client calls the 401 handler,
+ *          which clears the session → RequireAuth sends to login.
  *        - Lives in app/ (composition root) so shared code never imports a feature.
  * @uses authApi, getDevPreviewSession, AuthReactContext, AccessReactContext, setUnauthorizedHandler
  * @used-by AppRoot
@@ -43,18 +44,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isDevPreview) return
     let cancelled = false
     authApi
-      .getSession()
+      .restore()
       .then((restored) => {
         if (cancelled) return
         setSession(restored)
-        setStatus("authenticated")
+        setStatus(restored ? "authenticated" : "anonymous")
       })
       .catch((error: unknown) => {
         if (cancelled) return
         const apiError = toApiError(error)
         setSession(null)
         setStatus("anonymous")
-        setSessionError(apiError.kind === "unauthorized" ? null : apiError)
+        setSessionError(apiError.kind === "unauthorized" || apiError.kind === "validation" ? null : apiError)
       })
     return () => {
       cancelled = true

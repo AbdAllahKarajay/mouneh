@@ -44,7 +44,7 @@ export function NavUser({
   const direction = useDirection()
   const { user, role } = session
   const roleLabel = role === "super_admin" ? authLabels.userMenu.superAdmin : authLabels.userMenu.admin
-  const subtitle = user.email ?? roleLabel
+  const subtitle = roleLabel
 
   const identity = (
     <>

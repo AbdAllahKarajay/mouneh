@@ -14,38 +14,41 @@
 - `IMPLEMENTATION_PLAN.md` — الخطة، القواعد، المهام وحالتها، القرارات المحسومة (§15).
 - `docs/concept.md` — التصور الكامل. اقرأ الأقسام المرتبطة بالمهمة فقط (§9 توصيل/شحن، §10 حالات الطلب، §11 لوحة الإدارة، §12 Super Admin، §16 الحقول المحورية).
 - `docs/PROGRESS.md` — سجل تفصيلي لكل مهمة.
+- **`docs/api/swagger.yaml` مرجع الـ API:** لا تخمّن Endpoint أو حقلاً غير موجود فيه، ولا تعدّله. لا تقرأه كاملاً: ابدأ بـ `docs/api/ENDPOINTS.md` (مولَّد: `python -I docs/api/gen-endpoints-index.py`) ثم اقرأ السطر المطلوب فقط.
+- **التعارض** بين concept/التقسيم/Swagger/الخطة لا يُحل ذاتياً: يُكتب في §12 من الخطة ويُرفع لـ Farah.
 - بعد كل مهمة: PROGRESS.md ← حالة المهمة في الخطة ← CLAUDE.md (فقط إن تغيّر سياق دائم). عدّل الأجزاء المطلوبة فقط.
 
 ## مسؤوليات Part B
-Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared components)، Auth، Dashboard Home، Orders + Filtered Views، Delivery & Shipping، Super Admin.
-**Part A (لا تعدّل ولا تنسخ):** Products، Grandmothers، Categories/Seasons، Boxes/Packaging، QR/Audio، Subscriptions، Customers، Reports.
+Foundation (Layout, Sidebar, routing, permissions, shared components, api-client)، Auth، الرئيسية، الطلبات (جدول موحد + عروض كفلاتر + تفاصيل + إجراءات + ملخص الجدة + الشحنة)، Super Admin (المدراء + الصلاحيات + السجل)، العملاء، التصنيفات والمواسم، الصناديق + التغليف + الرسائل الصوتية/QR (تقسيم 2026-11-28).
+**Part A (لا تعدّل ولا تنسخ):** Products، Grandmas، Subscriptions، Reports، Reviews، Static pages. محذوف من النطاق: إعدادات النظام/الدفع/العمولة/التوصيل والشحن.
 
 ## التقنيات المعتمدة (المثبتة فعلياً)
 - React 19، TypeScript 6، Vite 8 (port 5174)، Tailwind v4، shadcn/ui 4 (style `radix-vega`)، radix-ui، lucide-react، `cn` (عبر `@/lib/utils`). الخط: Cairo Variable مستضاف ذاتياً (`@fontsource-variable/cairo`).
 - React Router 7 (`react-router-dom`)، TanStack Table 9، Zod 4، axios (أساس Shared API Client).
 - **غير معتمدة بعد:** TanStack Query، React Hook Form، date-fns، react-day-picker. لا تضف أي مكتبة دون موافقة Farah.
 - لا تعدّل إعدادات TS/ESLint/Vite/Build دون موافقة.
-- Scripts: `npm run dev` / `build` / `lint`. Type check: `npx tsc -p tsconfig.app.json --noEmit`. لا يوجد سكربت اختبارات.
+- `openapi-typescript` (dev، 2026-11-29، مع `overrides` لـ TS 6): Types الـ API مولّدة في `src/shared/types/api/schema.d.ts` (لا تعدّله؛ استورد من `@/shared/types/api`).
+- Scripts: `npm run dev` / `build` / `lint` / `gen:api-types`. Type check: `npx tsc -p tsconfig.app.json --noEmit`. لا يوجد سكربت اختبارات.
 
 ## البنية
 - `src/components/ui/` — مكونات shadcn (تبقى مكانها). إضافة مكون: `npx shadcn@latest add <name>` فقط. لا تعديل يدوي إلا Theme Tokens.
 - `src/components/` — ملفات Dashboard Block وLogin Block (تُكيَّف ولا يعاد بناؤها، ولا تُحذف Sidebar).
-- **تسجيل المسارات:** أقسام B في `src/app/router/routes/part-b-routes.tsx`، وأقسام A في `part-a-routes.tsx` (**ملك A** — Contract 8، لا تعدّل مدخلاتها). استخدم `sectionRoute(getSidebarItem(ROUTES.x), children)` و`pendingRoute` من `route-helpers.tsx`؛ الصفحة الجديدة تستبدل الـ placeholder. روابط: `orderDetailsPath(id)`، `customerOrdersPath(id)`.
+- **تسجيل المسارات:** أقسام B في `src/app/router/routes/part-b-routes.tsx`، وأقسام A في `part-a-routes.tsx` (**ملك A** — C3، لا تعدّل مدخلاتها؛ استثناء 2026-11-29: أُزيلت customers/categories/boxes بعد نقلها لـ B). استخدم `sectionRoute(getSidebarItem(ROUTES.x), children)` و`pendingRoute` من `route-helpers.tsx`؛ الصفحة الجديدة تستبدل الـ placeholder. روابط: `orderDetailsPath(id)`، `customerOrdersPath(id)`.
 - Router: Data Router (`createBrowserRouter`) في `src/app/router/router.tsx`. المسارات في `ROUTES` (`paths.ts`). عنوان الصفحة عبر `handle: { title }` ويقرؤه `SiteHeader`. كل صفحات الداشبورد أبناء `DashboardLayout` (`src/app/layouts/`).
-- التنقل: `src/app/config/sidebar-config.ts` (16 عنصراً، مجموعتان، `owner` A/B، `visibility`، `requiredPermission`). نصوص الـ Shell في `src/app/labels.ts`.
-- الصلاحيات: كتالوج **مؤقت** مفصّل `section.action` — المعرّفات والمجموعات في `src/app/config/permissions-config.ts` (غيّر القيم هناك فقط عند وصول المفاتيح الرسمية)، التسميات في `permissions-labels.ts`، والكتالوج الجاهز للواجهة `permission-catalog.ts`. استخدم ثوابت `PERMISSIONS` دائماً (لا نصوص مفاتيح في المكونات). المنطق في `src/shared/lib/permissions/access.ts` (`requiredPermission` مفتاح أو «أيٌّ من» قائمة)، والـ Hook `usePermission` (`can`, `canAccess`, `isSuperAdmin`). Super Admin وصول كامل. `HomeGate` يحوّل من لا يملك `dashboard.view`.
-- **المدراء (2026-11-28):** صلاحيات مخصصة لكل مدير (لا أدوار إلزامية) عبر `PermissionPicker` (`src/shared/components/permission-picker/`). إدارة المدراء قابلة للتفويض بـ `admins.*`؛ لا يعدّل المدير صلاحياته/حسابه ولا يمنح ما لا يملكه (`useGrantablePermissions`). **صفحة «الأدوار والصلاحيات» حُذفت (قرار Farah 2026-11-28)** — الصلاحيات تُدار من «إدارة المدراء» فقط.
+- التنقل: `src/app/config/sidebar-config.ts` (9 عناصر حسب concept §13: 7 أقسام + المدراء والسجل `visibility: super_admin`). نصوص الـ Shell في `src/app/labels.ts`.
+- الصلاحيات: الـ 26 مفتاحاً الرسمية (enum الـ Swagger) في 7 أقسام — `src/app/config/permissions-config.ts` (+ `IMPLIED_VIEW_PERMISSION`)، التسميات `permissions-labels.ts`، الكتالوج `permission-catalog.ts`. استخدم ثوابت `PERMISSIONS` دائماً. المنطق في `src/shared/lib/permissions/access.ts`، والـ Hook `usePermission` (`can`, `canAccess`, `isSuperAdmin`). Super Admin وصول كامل. `HomeGate` يحوّل من لا يملك أي مفتاح `dashboard.*`.
+- **المدراء والسجل:** `src/features/admins/` (+ `activity-log/`)، لـ `super_admin` فقط (لا تفويض، لا حذف). `PermissionPicker` يمنح صلاحية العرض تلقائياً مع التعديل. الحقول والـ Endpoints ما زالت قديمة حتى ADM-60/62.
 - Guards في `src/app/router/guards/` موصولة: `RequireAuth` يحيط بالـ Layout، وكل قسم من `sidebar-config` له `RequirePermission` (403 في مكانها). الـ Sidebar يُصفّى بالصلاحيات دائماً.
-- **Auth:** `AuthProvider` في `src/app/providers/` (يركّبه `AppRoot`)، `useAuth()` في `src/shared/hooks/` (Contract 3)، الـ Service في `src/features/auth/api/`. Contract **PROPOSED** في `docs/api-contracts/auth.md` (Cookie httpOnly، بلا Token في الواجهة).
-- **الطلبات (Stage 2):** الإجراءات من `src/features/orders/lib/status-flow.ts` (`getOrderActions`؛ `available_actions` من الـ Backend أولاً) عبر `OrderActionsBar` + `useOrderActions` (إعادة تحميل بعد كل نجاح). العروض المفلترة = إعداد في `views/order-views.ts` فوق `OrdersPage` والأعمدة من `components/orders-columns.tsx` — أضف عرضاً بالإعداد لا بصفحة جديدة. ملخص الجدة `lib/grandma-summary.ts` (بلا بيانات العميل/الأسعار).
+- **Auth:** `AuthProvider` في `src/app/providers/`، `useAuth()` في `src/shared/hooks/`، الـ Service في `src/features/auth/api/` (`POST /auth/login` بالهاتف، استعادة بالـ refresh token). صلاحيات الـ `admin` فارغة حتى يعيدها الباك (س17).
+- **الطلبات:** Types خام من الـ Swagger في `types/order-api.types.ts` → `api/order-mappers.ts` → نماذج `types/order.types.ts`. الإجراءات من `lib/status-flow.ts` عبر `OrderActionsBar` + `useOrderActions` + `OrderFormDialogs`. العروض الأربعة فلاتر في `lib/quick-views.ts` على `/admin/orders`. ملخص الجدة `lib/grandma-summary.ts`.
 - **عرض الطلبات المشترك:** أنواع/حالات الطلب وتسمياتها وشاراتها في `src/shared/order-display/` (استخدمها أي Feature تعرض طلبات). منطق الطلبات في `features/orders` فقط.
-- **نماذج وإعدادات:** `shared/components/form-dialog/FormDialog.tsx` (إضافة/تعديل، يُركّب فقط عند الفتح)، `settings-card/SettingsCard.tsx` + `SettingsLoader.tsx` (صفحات الإعدادات). Super Admin في `src/features/super-admin/<feature>/` (كل ملف `<feature>.ts` يجمع types + API + labels للإعدادات الصغيرة).
-- **قراءة البيانات:** Feature hook يستخدم `useApiQuery(key, fetcher, { keepPreviousData? })` من `src/shared/hooks/` (لا TanStack Query). التواريخ عبر `src/shared/lib/format/date.ts`. مثال كامل: `src/features/orders/` (ADM-10/11): حالة الجدول في الـ URL (`useOrdersQueryParams`)، الحالات → `OrderStatusBadges`، الأبعاد → `OrderTypeIndicators`.
-- **قوائم الإعدادات البسيطة:** `src/features/delivery-shipping/components/ManagedListSection.tsx` + Adapter (`api/managed-entities.ts`) لكل كيان (اسم/رسوم/تفعيل). صلاحيات الإجراءات عبر `usePermission().can(PERMISSIONS.x)` داخل الصفحة.
-- **API:** كل الطلبات عبر `apiRequest<T>()` في `src/shared/lib/api/api-client.ts`، والأخطاء `ApiError` (`api-error.ts`). Base URL من `VITE_API_BASE_URL` (`.env.example`)؛ بدونه: `not_configured` — **اللوحة مغلقة خلف الدخول حتى يتوفر Backend**.
+- **نماذج:** `shared/components/form-dialog/FormDialog.tsx` (إضافة/تعديل، يُركّب فقط عند الفتح، يعرض خطأ الـ API ويبقى مفتوحاً).
+- **قراءة البيانات:** Feature hook يستخدم `useApiQuery(key, fetcher, { keepPreviousData? })` من `src/shared/hooks/` (لا TanStack Query). التواريخ عبر `src/shared/lib/format/date.ts` والمبالغ `format/number.ts`. مثال كامل: `src/features/orders/` (transport خام ← mapper ← نموذج؛ حالة الجدول في الـ URL `useOrdersQueryParams`).
+- **الـ Service:** transport خام (HTTP أو preview بنفس شكل الـ Swagger) + تحويل إلى نماذج الـ Feature؛ المكونات لا ترى الـ response الخام.
+- **API:** كل الطلبات عبر `apiRequest<T>()` في `src/shared/lib/api/api-client.ts` (Bearer + refresh + `startSession`/`endSession`؛ التوكنات في `token-store.ts`)، والأخطاء `ApiError` (`api-error.ts`: `code`، `fieldErrors`). القوائم `PaginatedResponse<T> = {data, meta}`. Base URL من `VITE_API_BASE_URL`؛ بدونه: `not_configured`.
 - المسار بلا صفحة داخل `/admin` يعرض `UnderConstructionPage`.
 - **المكونات المشتركة (`src/shared/components/`) — استخدمها ولا تكررها:** `data-table/` (`DataTable` + `createDataTableColumnHelper<T>()` + `DataTableColumnHeader` + `DataTableRowActions`؛ الترتيب والترقيم server-side: `page` من 1 و`pageSize` و`total`)، `status-badge/` (`label` + `tone`؛ ربط الحالات بالـ tone داخل الـ Feature)، `confirm-dialog/` (سبب اختياري/إلزامي، يُغلق بعد نجاح `onConfirm` فقط)، `form-fields/` (Text/Number/Textarea/Date/Select/Switch)، `loading-state/`، `error-state/`، `empty-state/`. نصوصها الافتراضية في `src/shared/labels.ts`.
-- **Types & Contracts:** عقود PROPOSED في `docs/api-contracts/` (README للـ Conventions/Pagination/Errors + auth/orders/delivery-shipping/super-admin). Types: `src/shared/types/` (common، pagination، api-response، auth، access) و`src/features/<feature>/types/`. حقول `PROVISIONAL`/`PENDING` معلّمة. **لا تضف حقولاً مالية للطلب قبل الاتفاق (Contract 4)، وأبلغ A بأي تغيير في Order.**
+- **Types:** مولّدة من الـ Swagger (`@/shared/types/api`) + نماذج كل Feature في `src/features/<feature>/types/`. `docs/api-contracts/` أرشيف مُستبدَل.
 - `src/app/` (layouts, router, providers, config) · `src/shared/` (components, hooks, lib/api, types) · `src/features/<feature>/` (pages, components, api, hooks, types, labels.ts).
 - المصدر المرجعي لـ shadcn: https://github.com/shadcn-ui/ui
 
@@ -73,7 +76,7 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - المسارات بالبادئة `/admin/...`. Responsive: Desktop أساسي + Tablet + Mobile.
 
 ## Git Safety
-- الفرع الحالي: `feature/dashboard-foundation` (ADM-01 → ADM-06).
+- الفرع الحالي: `admin/dashboard-foundation`.
 - ممنوع دون موافقة صريحة: commit، push، PR، merge، حذف/تبديل/إنشاء branch، تعديل remote أو التاريخ.
 - **Farah تنفّذ الـ commit بنفسها:** في آخر كل مهمة أعطِ أوامر PowerShell جاهزة (`git add` لملفات المهمة + `git commit -m`) مع رسالة الـ commit، ولا تنفّذ commit.
 
@@ -83,8 +86,8 @@ Dashboard Foundation (Layout, Sidebar config, routing, permissions, shared compo
 - عند نقص معلومة: لا تخترعها، اسأل Farah.
 
 ## الحالة
-- **آخر مهمة مكتملة:** Stage 3 كاملة (ADM-30 → ADM-36) — 2026-11-28. كل مهام IMPLEMENTATION_PLAN.md منفّذة؛ Checkpoints 0–3 مكتملة تقنياً (بنود خارجية معلّقة).
-- **المهمة التالية:** لا مهام جديدة في الخطة. المتبقي: حسم الأسئلة المفتوحة (§15) وربط الـ Backend الحقيقي (`VITE_API_BASE_URL`) وإبلاغ Part A بالعقود المشتركة.
-- **ينتظر خارج الكود:** تأكيد العقود مع الـ Backend (س5–س13)، وإبلاغ Part A بعقد Order (Contract 4) بما فيه `customer_name`/`grandma_name`، وEndpoint قائمة الجدّات لفلتر الجدة.
+- **آخر مهمة مكتملة:** Stage S (ADM-40، 41، 43–47) — 2026-11-29. ADM-42 (MSW) محجوبة على س20.
+- **المهمة التالية:** Stage 2 — ADM-50 (قائمة العملاء)، بعد حسم ما يلزم من §12 (س8).
+- **ينتظر خارج الكود:** أسئلة §12 في الخطة (أهمها س1، س2، س17، س20، س26)، وإبلاغ A بتعديل `part-a-routes.tsx` وعقود C4–C8.
 - **معلّق:** خطأ Lint واحد في `chart-area-interactive.tsx` (غير معروض، ADM-30)؛ هوية Dark mode؛ Pagination Contract (س9). قاعدة `only-export-components` موقوفة لـ `components/ui` فقط.
 - **تشغيل للمعاينة:** `D:\mouneh\.claude\launch.json` (اسم `admin-dev`).

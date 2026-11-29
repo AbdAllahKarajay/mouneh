@@ -2,29 +2,24 @@
  * @labels dashboardHomeLabels
  * @feature dashboard-home
  * @purpose Arabic UI strings for the dashboard home page.
- * @spec concept.md §11.1
+ * @spec concept.md §14
  */
 export const dashboardHomeLabels = {
   title: "الرئيسية",
+  noAccess: "لا تملك صلاحية عرض أي جزء من الصفحة الرئيسية.",
   stats: {
-    totalOrders: "إجمالي الطلبات",
-    newOrders: "الطلبات الجديدة",
-    preparingOrders: "قيد التحضير",
-    newShippingOrders: "طلبات شحن جديدة",
-    newEventOrders: "طلبات مناسبات جديدة",
-    awaitingPayment: "بانتظار الدفع",
+    pendingOrders: "الطلبات الجديدة",
+    preparingOrders: "قيد التجهيز",
+    upcomingDeliveries: "تسليمات قادمة أو مستحقة اليوم",
     activeSubscriptions: "الاشتراكات النشطة",
-    outOfStock: "منتجات غير متوفرة",
-    partANotProvided: "بانتظار توفير البيانات (Part A).",
+    unavailableProducts: "منتجات غير متوفرة",
   },
   attention: {
-    title: "طلبات تحتاج متابعة",
-    pendingReview: "تنتظر المراجعة والتأكيد",
-    paymentDeadlineSoon: "بانتظار الدفع وتقترب مهلتها",
-    dueToday: "تسليمها اليوم",
-    prepareStartSoon: "مجدولة يقترب بدء تحضيرها",
-    outOfStock: "منتجات نفدت",
-    view: "عرض",
+    title: "طلبات تحتاج إجراء",
+    pendingReview: "بانتظار المراجعة",
+    deliveringToday: "مستحقة اليوم",
+    preparationStartingSoon: "حان أو اقترب بدء تحضيرها",
+    empty: "لا شيء هنا الآن",
   },
   recent: {
     title: "أحدث الطلبات",
@@ -35,17 +30,14 @@ export const dashboardHomeLabels = {
     type: "النوع",
     flags: "مجدول / هدية",
     date: "التاريخ",
-    status: "الحالة",
+    status: "حالة الطلب",
+    payment: "حالة الدفع",
     empty: "لا توجد طلبات بعد",
   },
   upcoming: {
     title: "التسليمات القادمة",
     empty: "لا توجد تسليمات قادمة",
-    subscription: "تسليم اشتراك",
-    dateKind: {
-      delivery: "موعد التسليم",
-      shipping: "تاريخ الإرسال",
-      event: "تاريخ المناسبة",
-    },
+    subscription: (id: string) => `تسليم اشتراك #${id}`,
+    order: (id: string) => `طلب #${id}`,
   },
 } as const

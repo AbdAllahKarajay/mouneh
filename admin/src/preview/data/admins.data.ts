@@ -8,7 +8,7 @@
  * @used-by admins.preview.ts
  */
 import { PERMISSIONS as P } from "@/app/config/permissions-config"
-import type { Admin } from "@/features/super-admin/admins/types/admin.types"
+import type { Admin } from "@/features/admins/types/admin.types"
 
 export const PREVIEW_ADMINS: Admin[] = [
   {
@@ -26,13 +26,11 @@ export const PREVIEW_ADMINS: Admin[] = [
     email: "heba@mouneh.example",
     role_type: "admin",
     permissions: [
-      P.dashboardView,
+      P.dashboardViewStats,
+      P.dashboardViewAttentionOrders,
       P.ordersView,
-      P.ordersViewDetails,
-      P.ordersApprove,
-      P.ordersReject,
+      P.ordersAcceptReject,
       P.ordersUpdateStatus,
-      P.eventsView,
     ],
     status: "active",
     created_at: "2026-10-12T11:20:00+03:00",
@@ -42,7 +40,7 @@ export const PREVIEW_ADMINS: Admin[] = [
     name: "عمر نصّار",
     email: "omar@mouneh.example",
     role_type: "admin",
-    permissions: [P.ordersView, P.ordersViewDetails, P.ordersUpdateStatus, P.deliveryView, P.deliveryManage, P.shippingView, P.shippingManage],
+    permissions: [P.ordersView, P.ordersUpdateStatus, P.ordersManagePaymentShipping, P.customersView, P.customersViewAddresses],
     status: "active",
     created_at: "2026-10-20T14:05:00+03:00",
   },

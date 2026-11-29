@@ -29,7 +29,11 @@ export function previewDelay<T>(value: T, signal?: AbortSignal, ms = 250): Promi
 
 export function paginate<T>(items: readonly T[], page: number, limit: number): PaginatedResponse<T> {
   const start = (Math.max(1, page) - 1) * limit
-  return { items: items.slice(start, start + limit), meta: { page, limit, total: items.length } }
+  const total = items.length
+  return {
+    data: items.slice(start, start + limit),
+    meta: { page, limit, total, total_pages: Math.max(1, Math.ceil(total / limit)) },
+  }
 }
 
 export function matchesText(values: readonly (string | null | undefined)[], search: string | undefined) {

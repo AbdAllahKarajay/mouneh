@@ -3,41 +3,27 @@
  * @feature app
  * @purpose Central route paths for the admin dashboard.
  * @rules All dashboard routes live under the /admin prefix. Do not hardcode paths in components.
- *        Part A paths (grandmas, products, categories, subscriptions, boxes, customers, reports)
- *        are PROVISIONAL proposals owned by Part A until both teams agree on them.
- * @used-by router.tsx, sidebar-config.ts, guards
+ *        Part A paths (grandmas, products, subscriptions, reports) are PROVISIONAL proposals owned
+ *        by Part A. Categories/seasons and boxes have no route yet (IMPLEMENTATION_PLAN §12 Q12).
+ * @used-by router.tsx, sidebar-config.ts, guards, features (links)
  */
 export const ROUTES = {
   root: "/admin",
   login: "/admin/login",
 
-  // Part B — orders domain (filtered views share the Orders feature, plan §9)
+  // Part B
   orders: "/admin/orders",
   orderDetails: "/admin/orders/:orderId",
-  ordersScheduled: "/admin/orders/scheduled",
-  ordersShipping: "/admin/orders/shipping",
-  ordersGifts: "/admin/orders/gifts",
-  events: "/admin/events",
-
-  // Part B — delivery & shipping (plan §10, ADM-12 tabs)
-  deliveryShipping: "/admin/delivery-shipping",
-  deliveryLocal: "/admin/delivery-shipping/local",
-  deliveryInternational: "/admin/delivery-shipping/international",
+  customers: "/admin/customers",
 
   // Part A (provisional)
   grandmas: "/admin/grandmas",
   products: "/admin/products",
-  categories: "/admin/categories",
   subscriptions: "/admin/subscriptions",
-  boxes: "/admin/boxes",
-  customers: "/admin/customers",
   reports: "/admin/reports",
 
-  // Super Admin (Part B)
+  // Super Admin (Part B, role only)
   admins: "/admin/admins",
-  systemSettings: "/admin/settings/system",
-  paymentSettings: "/admin/settings/payment",
-  commission: "/admin/commission",
   activityLog: "/admin/activity-log",
 } as const
 
@@ -46,7 +32,7 @@ export function orderDetailsPath(orderId: string) {
   return ROUTES.orderDetails.replace(":orderId", encodeURIComponent(orderId))
 }
 
-/** Contract 5 (Part A → B): orders table filtered by customer. */
+/** Contract C5: orders table filtered by customer. */
 export function customerOrdersPath(customerId: string) {
   return `${ROUTES.orders}?customer=${encodeURIComponent(customerId)}`
 }

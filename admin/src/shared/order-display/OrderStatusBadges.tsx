@@ -4,7 +4,7 @@
  * @purpose Map order / payment statuses to the shared StatusBadge (label + tone).
  * @props status
  * @rules Display only — the two statuses are independent and never merged.
- *        Never decides transitions (that is the Backend / status flow in ADM-20).
+ *        Never decides transitions (Backend + features/orders/lib/status-flow).
  * @uses StatusBadge, orders labels
  * @used-by OrdersPage columns, OrderDetailsPage
  */
@@ -14,22 +14,17 @@ import { StatusBadge, type StatusTone } from "@/shared/components/status-badge/S
 
 const orderStatusTones: Record<OrderStatus, StatusTone> = {
   pending: "warning",
-  awaiting_payment: "warning",
   confirmed: "info",
   preparing: "info",
   ready: "info",
   out_for_delivery: "info",
-  shipped: "info",
-  in_transit: "info",
   delivered: "success",
-  rejected: "danger",
-  cancelled: "neutral",
+  cancelled: "danger",
 }
 
 const paymentStatusTones: Record<PaymentStatus, StatusTone> = {
   unpaid: "neutral",
   paid: "success",
-  failed: "danger",
   refunded: "info",
 }
 

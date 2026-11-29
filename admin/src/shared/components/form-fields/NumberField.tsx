@@ -5,7 +5,7 @@
  * @props FormFieldBaseProps + native number input props (min, max, step, value, onChange).
  * @rules Value parsing and business validation stay with the caller; Backend owns final values.
  * @uses FormField, Input
- * @used-by feature forms (delivery fees, commission rate, ...)
+ * @used-by feature forms (amounts, quantities)
  */
 import { useId, type ComponentProps } from "react"
 

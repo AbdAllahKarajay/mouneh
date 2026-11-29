@@ -714,3 +714,34 @@
 - **Validation:** Type Check ✅، Build ✅، Lint: الخطأ الوحيد القديم. لا مراجع متبقية (بحث نصي).
 - **Manual Testing:** الـ Sidebar 16 عنصراً؛ «إدارة النظام»: المدراء، إعدادات النظام، الدفع، العمولة، السجل. `/admin/roles` يعرض «هذا القسم قيد الإنشاء» كأي مسار غير معروف.
 - **Note:** concept.md §12 يذكر «الأدوار والصلاحيات» كقسم؛ القرار الحالي يغطيه داخل «إدارة المدراء».
+
+---
+
+### Task: ADM-40 — توليد Types الـ API من الـ Swagger
+
+- **Date:** 2026-11-29
+- **Status:** Completed
+- **Added:** `openapi-typescript@7.13.0` (devDependency، إصدار ثابت — موافقة Farah). سكربت `npm run gen:api-types` يولّد `src/shared/types/api/schema.d.ts` من `docs/api/swagger.yaml`. ملف `src/shared/types/api/index.ts` (هيدر + أسماء مختصرة: `ApiSchema<"AdminOrder">`، `ApiPaths`، `ApiOperation<id>`، `ApiQuery<id>`).
+- **Peer conflict:** المكتبة تطلب `typescript ^5.x` والمشروع على 6.0.3 (لا إصدار أحدث). الحل بقرار Farah: `"overrides": { "openapi-typescript": { "typescript": "$typescript" } }` في `package.json` فتستخدم TS 6 الخاص بالمشروع، و`npm install/ci` يعملان عادياً.
+- **Rules:** `schema.d.ts` مولَّد ولا يُعدَّل يدوياً (يُعاد توليده عند تغيّر الـ Swagger). الـ Features تستورد من `@/shared/types/api` فقط، والمكونات لا ترى الشكل الخام.
+- **Not changed:** `pagination.ts`، `api-response.ts`، Types الطلبات (ADM-41/ADM-45).
+- **Validation:** التوليد ✅ (6103 سطراً)، Type Check ✅، Build ✅، Lint: الخطأ الوحيد القديم (`chart-area-interactive.tsx`).
+
+---
+
+### Task: Stage S — المواءمة مع الـ Swagger (ADM-41، 43، 44، 45، 46، 47)
+
+- **Date:** 2026-11-29
+- **Status:** Completed (ADM-42 محجوبة على س20 — لم تُنفَّذ)
+- **ADM-41 api-client:** `token-store.ts` جديد (access بالذاكرة، refresh في `localStorage` بقرار س19، كل وصول داخل try/catch). `api-client.ts`: Bearer، تحديث واحد مشترك عند 401 ثم إعادة الطلب مرة، `startSession`/`endSession`/`refreshSession`/`hasStoredSession`، أزيل `withCredentials`. `api-error.ts` يقرأ `ErrorResponse` (`code`، `fieldErrors`، `requestId`). `pagination.ts` = `{data, meta: PageMeta}`. حُذف `api-response.ts`. سكربت التوليد صار مع `--empty-objects-unknown` (الـ Swagger فيه `allOf` بكائن فارغ كان يتولّد `Record<string, never>`).
+- **ADM-43 Auth:** الدخول بالهاتف (`POST /auth/login`)، استعادة الجلسة بالـ refresh token، الخروج يلغي الـ refresh token. حساب `customer` يُرفض برسالة. `AuthUser = {id, name, phone}`. **صلاحيات الـ `admin` فارغة حتى س17.**
+- **ADM-44 الصلاحيات والـ Sidebar:** 26 مفتاحاً مربوطة بـ enum الـ Swagger (`satisfies`)، 7 أقسام، `IMPLIED_VIEW_PERMISSION`. `PermissionPicker`: منح العرض تلقائياً وإزالة التابع عند إلغاء العرض، أزيل القفل/التفويض. Sidebar 9 عناصر؛ المدراء والسجل `super_admin` فقط. `paths.ts` بلا المسارات الملغاة. `DataTableFilterSelect.allLabel` صار اختيارياً.
+- **ADM-45 الطلبات:** `order-api.types.ts` (خام) ← `order-mappers.ts` ← `order.types.ts` (نماذج). `orders.api.ts` بـ transport خام (HTTP/preview) + mapping: list، details، approve، reject، status، cancel (سبب إلزامي)، shipment (PUT)، PATCH (نقدي مدفوع / ملاحظة توصيل)، refunds، grandmas. `status-flow.ts` جديد (مسار واحد؛ قبول الشحن/المناسبة معطّل قبل `paid`؛ إلغاء من pending/confirmed؛ استرداد للملغي المدفوع). `OrderFormDialogs.tsx` (شحنة، ملاحظة، استرداد). العروض الأربعة أزرار فلترة (`quick-views.ts`)، فلتر الجدة، ترتيب `sort`، عمود الإجمالي، بلا بحث نصي. التفاصيل: أسعار، دفع، دفعات، استردادات، سجل الحالات، `grandma_contact`. حُذف: `PaymentCountdown`، `ShipOrderDialog`، `orders-lookups.api.ts`، `views/`، المسارات الفرعية. `shared/order-display` بقيم الـ Swagger + `paymentMethodTypeLabels`.
+- **ADM-46 الرئيسية:** `GET /admin/dashboard` مع mapping، الكتل حسب الصلاحيات الثلاث، الروابط فقط لمن يملك عرض القسم. «أحدث الطلبات» تحت `dashboard.view_attention_orders` (س26).
+- **ADM-47 الحذف والنقل:** حُذف `features/delivery-shipping`، `super-admin/{system-settings,payment-settings,commission}`، `shared/components/settings-card`، ومصادر المعاينة المرتبطة. نُقل `super-admin/admins` → `features/admins`، و`activity-log` → `features/admins/activity-log` (أزيل الحذف والتفويض فقط؛ الحقول والـ Endpoints القديمة باقية حتى ADM-60/62). **تعديل في ملف A:** `part-a-routes.tsx` أُزيلت منه customers/categories/boxes (انتقلت لـ B) — يجب إبلاغ A.
+- **Preview:** `orders.data.ts` بشكل `AdminOrder` الخام (7 طلبات + 3 جدّات)، `dashboard.preview.ts` يبني `Dashboard` خاماً، `activity-log.*` منفصل، README محدّث.
+- **Docs:** `docs/api-contracts/README.md` معلّم كمُستبدَل. الخطة: حالات المهام + س26. CLAUDE.md: السياق الدائم.
+- **Validation:** Type Check ✅، Build ✅، Lint: الخطأ الوحيد القديم (`chart-area-interactive.tsx`).
+- **Manual Testing (المتصفح، معاينة Super Admin + بيانات):** الرئيسية (5 بطاقات بأرقام مطابقة للجدول، 3 قوائم متابعة، 4 تسليمات قادمة، أحدث الطلبات)؛ Sidebar 9 عناصر؛ الجدول 7 طلبات، «المجدولة» → `?scheduled=true&sort=prepare_start_date` (1038 فقط)، «الشحن» → 1035/1029/1020؛ تفاصيل 1035 (قبول/رفض/إلغاء، أقسام الشحن والدفع 40+15=55 كما أرسلها الخادم)؛ 1041 نقدي معلّق: قبول، رفض، تسجيل النقد، ملاحظة التوصيل، إلغاء؛ الرفض بسبب → «غير متاحة في وضع المعاينة» دون تغيير؛ نافذة إضافة مدير: «2 من 26» عند اختيار «قبول ورفض» (العرض تلقائياً)، وإلغاء العرض يزيل التابع؛ Mobile 375px بلا تمرير أفقي.
+- **لم يُختبر:** صفحة الدخول ومسار التوكن/التحديث مع Backend حقيقي (لا Backend؛ وضع المعاينة يتجاوز الدخول)، الطباعة، مدير `admin` بصلاحيات (س17 يجعلها فارغة خارج المعاينة).
+- **Remaining:** ADM-42 (س20)، إبلاغ A بتعديل `part-a-routes.tsx` وبعقود C4–C8، س17/س18/س26.

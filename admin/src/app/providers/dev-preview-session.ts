@@ -34,6 +34,7 @@ export function getDevPreviewSession(): AuthSession | null {
     user: {
       id: "dev-preview",
       name: role === "super_admin" ? "معاينة — مدير النظام" : "معاينة — مدير",
+      phone: "",
     },
     role,
     permissions,

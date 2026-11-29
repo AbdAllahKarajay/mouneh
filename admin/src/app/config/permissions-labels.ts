@@ -1,9 +1,9 @@
 /**
  * @labels permissionLabels, permissionGroupLabels
  * @feature app
- * @purpose Arabic display labels for permission identifiers and their groups.
+ * @purpose Arabic display labels for the 26 permission keys and their 7 sections (concept.md §12).
  * @rules Labels only — identifiers stay in permissions-config.ts. A missing label falls back
- *        to the identifier, so new Backend keys still render.
+ *        to the identifier, so a new Backend key still renders.
  * @used-by permission-catalog.ts
  */
 import { PERMISSIONS as P, type PermissionGroupId, type PermissionKey } from "@/app/config/permissions-config"
@@ -11,40 +11,44 @@ import { PERMISSIONS as P, type PermissionGroupId, type PermissionKey } from "@/
 export const permissionGroupLabels: Record<PermissionGroupId, string> = {
   dashboard: "الرئيسية",
   orders: "الطلبات",
-  events: "المناسبات",
-  delivery_shipping: "التوصيل والشحن",
-  admins: "إدارة المدراء",
-  part_a: "أقسام الكتالوج والعملاء (Part A)",
+  products: "المنتجات",
+  grandmas: "الجدّات",
+  subscriptions: "الاشتراكات",
+  customers: "العملاء",
+  reports: "التقارير",
 }
 
 export const permissionLabels: Record<PermissionKey, string> = {
-  [P.dashboardView]: "عرض لوحة الإحصائيات",
+  [P.dashboardViewStats]: "عرض الصفحة الرئيسية والإحصائيات",
+  [P.dashboardViewAttentionOrders]: "عرض الطلبات التي تحتاج متابعة",
+  [P.dashboardViewUpcomingDeliveries]: "عرض التسليمات القادمة",
 
-  [P.ordersView]: "عرض الطلبات",
-  [P.ordersViewDetails]: "عرض تفاصيل الطلب",
-  [P.ordersApprove]: "قبول الطلبات",
-  [P.ordersReject]: "رفض الطلبات",
-  [P.ordersUpdateStatus]: "تحديث حالة الطلب والشحن",
+  [P.ordersView]: "عرض الطلبات وتفاصيلها",
+  [P.ordersAcceptReject]: "قبول ورفض الطلبات",
+  [P.ordersUpdateStatus]: "تحديث حالة الطلب",
   [P.ordersCancel]: "إلغاء الطلبات",
+  [P.ordersManagePaymentShipping]: "متابعة الدفع والشحن وإضافة رقم التتبع",
 
-  [P.eventsView]: "عرض طلبات المناسبات",
-
-  [P.deliveryView]: "عرض إعدادات التوصيل",
-  [P.deliveryManage]: "إدارة إعدادات التوصيل",
-  [P.shippingView]: "عرض معلومات الشحن",
-  [P.shippingManage]: "إدارة إعدادات الشحن",
-
-  [P.adminsView]: "عرض المدراء",
-  [P.adminsCreate]: "إضافة مدراء",
-  [P.adminsEdit]: "تعديل المدراء وتفعيلهم",
-  [P.adminsDelete]: "حذف المدراء",
-  [P.adminsManagePermissions]: "إدارة صلاحيات المدراء",
-
-  [P.grandmasView]: "عرض الجدّات",
   [P.productsView]: "عرض المنتجات",
-  [P.categoriesView]: "عرض التصنيفات والمواسم",
-  [P.subscriptionsView]: "عرض الاشتراكات",
-  [P.boxesView]: "عرض الصناديق والهدايا",
-  [P.customersView]: "عرض العملاء",
-  [P.reportsView]: "عرض التقارير",
+  [P.productsCreateEdit]: "إضافة وتعديل المنتجات",
+  [P.productsManagePriceStock]: "إدارة الأسعار والمخزون",
+  [P.productsManageAvailabilityPublish]: "تغيير حالة توفر المنتج ونشره",
+
+  [P.grandmasView]: "عرض الجدّات وتفاصيلهن",
+  [P.grandmasCreateEdit]: "إضافة وتعديل بيانات الجدة",
+  [P.grandmasChangeStatus]: "تغيير حالة الجدة",
+  [P.grandmasSetOfMonth]: "تحديد جدة الشهر",
+
+  [P.subscriptionsView]: "عرض خطط الاشتراك والاشتراكات الحالية",
+  [P.subscriptionsManagePlans]: "إضافة وتعديل خطط الاشتراك",
+  [P.subscriptionsViewDeliveries]: "متابعة التسليمات",
+  [P.subscriptionsUpdateDeliveryStatus]: "تحديث حالة التسليمات",
+
+  [P.customersView]: "عرض قائمة العملاء وتفاصيلهم",
+  [P.customersViewAddresses]: "عرض عناوين العملاء",
+  [P.customersViewOrdersSubscriptions]: "عرض طلبات واشتراكات كل عميل",
+
+  [P.reportsOrdersSales]: "عرض تقارير الطلبات والمبيعات",
+  [P.reportsSubscriptions]: "عرض تقارير الاشتراكات",
+  [P.reportsGrandmaDues]: "عرض مستحقات الجدّات",
 }

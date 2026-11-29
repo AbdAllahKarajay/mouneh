@@ -62,20 +62,20 @@ export function LoginForm({
         <CardContent>
           <form onSubmit={handleSubmit} noValidate>
             <FieldGroup>
-              <Field data-invalid={fieldErrors.email ? true : undefined}>
-                <FieldLabel htmlFor="email">{authLabels.email}</FieldLabel>
+              <Field data-invalid={fieldErrors.phone ? true : undefined}>
+                <FieldLabel htmlFor="phone">{authLabels.phone}</FieldLabel>
                 <Input
-                  id="email"
-                  type="email"
+                  id="phone"
+                  type="tel"
                   dir="ltr"
-                  autoComplete="username"
-                  placeholder={authLabels.emailPlaceholder}
-                  value={values.email}
+                  autoComplete="tel"
+                  placeholder={authLabels.phonePlaceholder}
+                  value={values.phone}
                   disabled={isSubmitting}
-                  aria-invalid={fieldErrors.email ? true : undefined}
-                  onChange={(event) => onChange("email", event.target.value)}
+                  aria-invalid={fieldErrors.phone ? true : undefined}
+                  onChange={(event) => onChange("phone", event.target.value)}
                 />
-                {fieldErrors.email && <FieldError>{fieldErrors.email}</FieldError>}
+                {fieldErrors.phone && <FieldError>{fieldErrors.phone}</FieldError>}
               </Field>
               <Field data-invalid={fieldErrors.password ? true : undefined}>
                 <FieldLabel htmlFor="password">{authLabels.password}</FieldLabel>

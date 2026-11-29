@@ -1,67 +1,46 @@
 /**
  * @types dashboard
  * @feature dashboard-home
- * @purpose Dashboard Summary API contract (plan §11.5, Contract 7): one response with every
- *          number the home page shows, so the UI never computes conflicting totals.
- * @rules PROPOSED (docs/api-contracts/dashboard.md). Subscriptions and products are owned by
- *        Part A: their numbers are `null` until the Backend / Part A provide them.
- * @spec concept.md §11.1 · IMPLEMENTATION_PLAN §11
- * @used-by dashboard.api.ts, DashboardHomePage
+ * @purpose Home page models, mapped from the Swagger `Dashboard` (GET /admin/dashboard) by
+ *          dashboard.api.ts so the page never sees the raw response.
+ * @rules - Every number comes from the Backend; the UI never aggregates.
+ *        - Blocks are shown per permission (concept §14): stats ← dashboard.view_stats,
+ *          follow-up lists ← dashboard.view_attention_orders, upcoming ← dashboard.view_upcoming_deliveries.
+ * @spec concept.md §14 · swagger Dashboard, DashboardStats, UpcomingDelivery
+ * @used-by dashboard.api.ts, DashboardHomePage, dashboard preview source
  */
+import type { ApiSchema } from "@/shared/types/api"
 import type { ID, ISODate, ISODateTime } from "@/shared/types/common"
-import type { OrderStatus, OrderType } from "@/shared/order-display/order-enums"
+import type { OrderStatus, OrderType, PaymentStatus } from "@/shared/order-display/order-enums"
 
-export type DashboardStats = {
-  total_orders: number
-  /** Orders waiting for admin review (pending). */
-  new_orders: number
-  preparing_orders: number
-  new_shipping_orders: number
-  new_event_orders: number
-  awaiting_payment_orders: number
-  /** Part A (subscriptions). */
-  active_subscriptions: number | null
-  /** Part A (products). */
-  out_of_stock_products: number | null
-}
+export type RawDashboard = ApiSchema<"Dashboard">
 
-export type DashboardAttention = {
-  pending_review: number
-  payment_deadline_soon: number
-  due_today: number
-  prepare_start_soon: number
-  /** Part A (products). */
-  out_of_stock_products: number | null
-}
+export type DashboardStats = ApiSchema<"DashboardStats">
 
-export type DashboardRecentOrder = {
+export type DashboardOrder = {
   id: ID
-  order_number: string
-  customer_name: string
+  customer_name: string | null
   grandma_name: string
   order_type: OrderType
   is_scheduled: boolean
   is_gift: boolean
   status: OrderStatus
+  payment_status: PaymentStatus
+  delivery_date: ISODate | null
   created_at: ISODateTime
 }
 
-export type UpcomingDelivery = {
-  /** Orders are Part B; subscription deliveries come from Part A via this contract. */
-  kind: "order" | "subscription_delivery"
-  id: ID
-  /** Order number or subscription reference. */
-  reference: string
-  /** Which date this is: delivery, preferred shipping date, or event date. */
-  date_kind: "delivery" | "shipping" | "event"
-  date: ISODate
-  order_type?: OrderType
-  customer_name?: string
-}
+export type DashboardUpcoming =
+  | { kind: "order"; date: ISODate; order: DashboardOrder }
+  | { kind: "subscription_delivery"; date: ISODate; deliveryId: ID; subscriptionId: ID }
 
 export type DashboardSummary = {
   stats: DashboardStats
-  attention: DashboardAttention
-  recent_orders: DashboardRecentOrder[]
-  upcoming_deliveries: UpcomingDelivery[]
+  attention: {
+    pending_review: DashboardOrder[]
+    delivering_today: DashboardOrder[]
+    preparation_starting_soon: DashboardOrder[]
+  }
+  latest_orders: DashboardOrder[]
+  upcoming: DashboardUpcoming[]
 }

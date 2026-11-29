@@ -1,74 +1,132 @@
 /**
  * @component OrderActionsBar
  * @feature orders
- * @purpose Shows only the actions allowed for the order and runs them with confirmation:
- *          approve, reject (reason required), advance to the next status, ship (ADM-23),
- *          cancel (when can_cancel; reason optional per contract).
+ * @purpose Shows only the actions valid for the order and runs them with confirmation:
+ *          approve, reject (reason required), advance to the next status, cancel (reason
+ *          required), shipment, mark cash paid, delivery note, refund.
  * @props order (from the Backend), onChanged (reload the order after a success).
- * @data Actions from status-flow.getOrderActions (Backend `available_actions` first);
- *       mutations through useOrderActions → ordersApi.
+ * @data Options from status-flow.getOrderActions; mutations through useOrderActions → ordersApi.
  * @rules - No free status dropdown; one explicit next step only.
- *        - Each action requires its own permission (orders.approve / reject / update_status /
- *          cancel); hidden actions are also enforced by the Backend.
- *        - awaiting_payment is informational: payment confirmation is Backend-only.
- * @uses ConfirmDialog, ShipOrderDialog, Button, usePermission
+ *        - Permissions (Swagger x-required-permission): approve/reject → orders.accept_reject;
+ *          advance → orders.update_status; cancel → orders.cancel; shipment, cash paid,
+ *          delivery note, refund → orders.manage_payment_shipping. The Backend enforces them too.
+ * @uses ConfirmDialog, ShipmentDialog, DeliveryNoteDialog, RefundDialog, Button, usePermission
  * @used-by OrderDetailsPage
- * @spec IMPLEMENTATION_PLAN §8.6–§8.10
+ * @spec concept.md §15 (إجراءات الإدارة), §16
  */
 import {
   ArrowLeftIcon,
   BanIcon,
+  BanknoteIcon,
   CheckIcon,
-  InfoIcon,
+  NotebookPenIcon,
   PlaneTakeoffIcon,
+  Undo2Icon,
   XIcon,
   ZapIcon,
 } from "lucide-react"
 import { useState } from "react"
 
-import { PERMISSIONS } from "@/app/config/permissions-config"
+import { PERMISSIONS, type PermissionKey } from "@/app/config/permissions-config"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ShipOrderDialog } from "@/features/orders/components/ShipOrderDialog"
+import { DeliveryNoteDialog, RefundDialog, ShipmentDialog } from "@/features/orders/components/OrderFormDialogs"
 import { useOrderActions } from "@/features/orders/hooks/useOrderActions"
 import { orderStatusLabels, ordersLabels } from "@/features/orders/labels"
 import { getOrderActions, type OrderActionOption } from "@/features/orders/lib/status-flow"
-import type { Order, OrderStatus } from "@/features/orders/types/order.types"
+import type { AdvanceStatus } from "@/features/orders/types/order-api.types"
+import type { OrderDetails } from "@/features/orders/types/order.types"
 import { ConfirmDialog } from "@/shared/components/confirm-dialog/ConfirmDialog"
 import { usePermission } from "@/shared/hooks/usePermission"
 
 const a = ordersLabels.actions
 
-type Pending =
-  | { kind: "approve"; to: OrderStatus }
-  | { kind: "reject" }
-  | { kind: "advance"; to: OrderStatus }
-  | { kind: "cancel" }
+const REQUIRED_PERMISSION: Record<OrderActionOption["kind"], PermissionKey> = {
+  approve: PERMISSIONS.ordersAcceptReject,
+  reject: PERMISSIONS.ordersAcceptReject,
+  advance: PERMISSIONS.ordersUpdateStatus,
+  cancel: PERMISSIONS.ordersCancel,
+  shipment: PERMISSIONS.ordersManagePaymentShipping,
+  markPaid: PERMISSIONS.ordersManagePaymentShipping,
+  deliveryNote: PERMISSIONS.ordersManagePaymentShipping,
+  refund: PERMISSIONS.ordersManagePaymentShipping,
+}
+
+type Open =
+  | { kind: "approve" | "reject" | "cancel" | "markPaid" | "shipment" | "deliveryNote" | "refund" }
+  | { kind: "advance"; to: AdvanceStatus }
   | null
 
-export function OrderActionsBar({ order, onChanged }: { order: Order; onChanged: () => void }) {
+export function OrderActionsBar({ order, onChanged }: { order: OrderDetails; onChanged: () => void }) {
   const { can } = usePermission()
   const actions = useOrderActions(order.id, onChanged)
-  const [pending, setPending] = useState<Pending>(null)
-  const [shipOpen, setShipOpen] = useState(false)
+  const [open, setOpen] = useState<Open>(null)
+  const close = () => setOpen(null)
 
-  // Each action needs its own permission (app/config/permissions-config.ts).
-  const allowedByPermission = (option: OrderActionOption) => {
+  const options = getOrderActions(order).filter((option) => can(REQUIRED_PERMISSION[option.kind]))
+  if (options.length === 0) return null
+  const approveBlocked = options.some((option) => option.kind === "approve" && option.blockedByPayment)
+
+  function renderButton(option: OrderActionOption) {
     switch (option.kind) {
       case "approve":
-        return can(PERMISSIONS.ordersApprove)
+        return (
+          <Button key="approve" disabled={option.blockedByPayment} onClick={() => setOpen({ kind: "approve" })}>
+            <CheckIcon />
+            {a.approve}
+          </Button>
+        )
       case "reject":
-        return can(PERMISSIONS.ordersReject)
+        return (
+          <Button key="reject" variant="destructive" onClick={() => setOpen({ kind: "reject" })}>
+            <XIcon />
+            {a.reject}
+          </Button>
+        )
       case "advance":
-      case "ship":
-        return can(PERMISSIONS.ordersUpdateStatus)
+        return (
+          <Button key="advance" onClick={() => setOpen({ kind: "advance", to: option.to })}>
+            <ArrowLeftIcon className="ltr:rotate-180" />
+            {a.advance(orderStatusLabels[option.to])}
+          </Button>
+        )
+      case "shipment":
+        return (
+          <Button key="shipment" variant="outline" onClick={() => setOpen({ kind: "shipment" })}>
+            <PlaneTakeoffIcon />
+            {order.shipping?.tracking_number ? a.editShipment : a.shipment}
+          </Button>
+        )
+      case "markPaid":
+        return (
+          <Button key="markPaid" variant="outline" onClick={() => setOpen({ kind: "markPaid" })}>
+            <BanknoteIcon />
+            {a.markPaid}
+          </Button>
+        )
+      case "deliveryNote":
+        return (
+          <Button key="deliveryNote" variant="outline" onClick={() => setOpen({ kind: "deliveryNote" })}>
+            <NotebookPenIcon />
+            {a.deliveryNote}
+          </Button>
+        )
+      case "refund":
+        return (
+          <Button key="refund" variant="outline" onClick={() => setOpen({ kind: "refund" })}>
+            <Undo2Icon />
+            {a.refund}
+          </Button>
+        )
       case "cancel":
-        return can(PERMISSIONS.ordersCancel)
+        return (
+          <Button key="cancel" variant="outline" onClick={() => setOpen({ kind: "cancel" })}>
+            <BanIcon />
+            {a.cancel}
+          </Button>
+        )
     }
   }
-  const options = getOrderActions(order).filter(allowedByPermission)
-  if (options.length === 0 && order.status !== "awaiting_payment") return null
-  const cancelOption = options.find((o): o is Extract<OrderActionOption, { kind: "cancel" }> => o.kind === "cancel")
 
   return (
     <Card>
@@ -79,77 +137,21 @@ export function OrderActionsBar({ order, onChanged }: { order: Order; onChanged:
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {order.status === "awaiting_payment" && (
-          <p className="flex items-start gap-2 rounded-md bg-warning/15 px-3 py-2 text-sm">
-            <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {a.awaitingPaymentNote}
-          </p>
-        )}
-
-        <div className="flex flex-wrap gap-2">
-          {options.map((option) => {
-            switch (option.kind) {
-              case "approve":
-                return (
-                  <Button key="approve" onClick={() => setPending({ kind: "approve", to: option.to })}>
-                    <CheckIcon />
-                    {a.approve}
-                  </Button>
-                )
-              case "reject":
-                return (
-                  <Button key="reject" variant="destructive" onClick={() => setPending({ kind: "reject" })}>
-                    <XIcon />
-                    {a.reject}
-                  </Button>
-                )
-              case "advance":
-                return (
-                  <Button key="advance" onClick={() => setPending({ kind: "advance", to: option.to })}>
-                    <ArrowLeftIcon className="ltr:rotate-180" />
-                    {a.advance(orderStatusLabels[option.to])}
-                  </Button>
-                )
-              case "ship":
-                return (
-                  <Button key="ship" onClick={() => setShipOpen(true)}>
-                    <PlaneTakeoffIcon />
-                    {a.ship}
-                  </Button>
-                )
-              case "cancel":
-                return (
-                  <Button
-                    key="cancel"
-                    variant="outline"
-                    disabled={!option.allowed}
-                    onClick={() => setPending({ kind: "cancel" })}
-                  >
-                    <BanIcon />
-                    {a.cancel}
-                  </Button>
-                )
-            }
-          })}
-        </div>
-
-        {cancelOption && !cancelOption.allowed && (
-          <p className="text-sm text-muted-foreground">{a.cancelNotAllowed}</p>
-        )}
-        {options.length === 0 && <p className="text-sm text-muted-foreground">{a.noActions}</p>}
+        <div className="flex flex-wrap gap-2">{options.map(renderButton)}</div>
+        {approveBlocked && <p className="text-sm text-muted-foreground">{a.approveNeedsPayment}</p>}
       </CardContent>
 
       <ConfirmDialog
-        open={pending?.kind === "approve"}
-        onOpenChange={(open) => !open && setPending(null)}
+        open={open?.kind === "approve"}
+        onOpenChange={(value) => !value && close()}
         title={a.approveTitle}
-        description={pending?.kind === "approve" ? a.approveDescription(orderStatusLabels[pending.to]) : undefined}
+        description={a.approveDescription}
         confirmLabel={a.approve}
         onConfirm={() => actions.approve()}
       />
       <ConfirmDialog
-        open={pending?.kind === "reject"}
-        onOpenChange={(open) => !open && setPending(null)}
+        open={open?.kind === "reject"}
+        onOpenChange={(value) => !value && close()}
         title={a.rejectTitle}
         description={a.rejectDescription}
         confirmLabel={a.reject}
@@ -158,24 +160,36 @@ export function OrderActionsBar({ order, onChanged }: { order: Order; onChanged:
         onConfirm={(reason) => actions.reject(reason ?? "")}
       />
       <ConfirmDialog
-        open={pending?.kind === "advance"}
-        onOpenChange={(open) => !open && setPending(null)}
-        title={pending?.kind === "advance" ? a.advanceTitle(orderStatusLabels[pending.to]) : ""}
+        open={open?.kind === "advance"}
+        onOpenChange={(value) => !value && close()}
+        title={open?.kind === "advance" ? a.advanceTitle(orderStatusLabels[open.to]) : ""}
         description={a.advanceDescription}
-        confirmLabel={pending?.kind === "advance" ? a.advance(orderStatusLabels[pending.to]) : undefined}
-        onConfirm={() => (pending?.kind === "advance" ? actions.advance(pending.to) : undefined)}
+        confirmLabel={open?.kind === "advance" ? a.advance(orderStatusLabels[open.to]) : undefined}
+        onConfirm={() => (open?.kind === "advance" ? actions.advance(open.to) : undefined)}
       />
       <ConfirmDialog
-        open={pending?.kind === "cancel"}
-        onOpenChange={(open) => !open && setPending(null)}
+        open={open?.kind === "cancel"}
+        onOpenChange={(value) => !value && close()}
         title={a.cancelTitle}
         description={a.cancelDescription}
         confirmLabel={a.cancel}
         destructive
-        reason={{ label: a.cancelReason }}
-        onConfirm={(reason) => actions.cancel(reason)}
+        reason={{ label: a.cancelReason, required: true }}
+        onConfirm={(reason) => actions.cancel(reason ?? "")}
       />
-      <ShipOrderDialog open={shipOpen} onOpenChange={setShipOpen} onSubmit={(body) => actions.ship(body)} />
+      <ConfirmDialog
+        open={open?.kind === "markPaid"}
+        onOpenChange={(value) => !value && close()}
+        title={a.markPaidTitle}
+        description={a.markPaidDescription}
+        confirmLabel={a.markPaid}
+        onConfirm={() => actions.markPaid()}
+      />
+      {open?.kind === "shipment" && <ShipmentDialog order={order} onClose={close} onSubmit={actions.shipment} />}
+      {open?.kind === "deliveryNote" && (
+        <DeliveryNoteDialog order={order} onClose={close} onSubmit={actions.deliveryNote} />
+      )}
+      {open?.kind === "refund" && <RefundDialog order={order} onClose={close} onSubmit={actions.refund} />}
     </Card>
   )
 }

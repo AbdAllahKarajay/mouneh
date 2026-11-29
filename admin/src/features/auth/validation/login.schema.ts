@@ -3,7 +3,8 @@
  * @feature auth
  * @purpose Client-side validation of the admin login form (Zod, approved library).
  * @rules Mirrors only basic input rules; the Backend performs the real authentication.
- *        Identifier is email per the PROPOSED auth contract (switch here if it becomes username).
+ *        Identifier is the phone number (Swagger LoginRequest: phone 6–20 chars, format not
+ *        specified by the Backend, so no pattern is enforced here).
  * @used-by LoginPage
  */
 import { z } from "zod"
@@ -13,11 +14,12 @@ import { authLabels } from "@/features/auth/labels"
 const v = authLabels.validation
 
 export const loginSchema = z.object({
-  email: z
+  phone: z
     .string()
     .trim()
-    .min(1, { error: v.emailRequired })
-    .pipe(z.email({ error: v.emailInvalid })),
+    .min(1, { error: v.phoneRequired })
+    .min(6, { error: v.phoneInvalid })
+    .max(20, { error: v.phoneInvalid }),
   password: z.string().min(1, { error: v.passwordRequired }),
 })
 

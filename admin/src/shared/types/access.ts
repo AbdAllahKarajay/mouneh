@@ -25,5 +25,6 @@ export type AccessRequirement = {
 export type PermissionGroup = {
   id: string
   label: string
-  permissions: readonly { key: string; label: string }[]
+  /** `implies`: the view key this permission requires (granted with it, concept §12). */
+  permissions: readonly { key: string; label: string; implies?: string }[]
 }

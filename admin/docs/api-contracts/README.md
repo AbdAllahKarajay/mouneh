@@ -1,5 +1,7 @@
 # API Contracts — Dashboard Part B
 
+> ⚠️ **مُستبدَلة (2026-11-29):** المرجع الآن `docs/api/swagger.yaml` (فهرس: `docs/api/ENDPOINTS.md`). هذه الملفات أرشيف للاقتراحات القديمة ولا تُستخدم في الكود.
+
 > مرجع العقود بين لوحة الإدارة (Part B) والـ Backend، ونقاط التقاطع مع Part A.
 > **كل العقود هنا PROPOSED** حتى يؤكدها الـ Backend. لا Mock Data ولا Fake Responses:
 > الواجهة تستدعي الـ Backend الحقيقي فقط عند ضبط `VITE_API_BASE_URL`.

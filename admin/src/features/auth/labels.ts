@@ -6,8 +6,8 @@
 export const authLabels = {
   title: "تسجيل الدخول",
   subtitle: "أدخل بياناتك للدخول إلى لوحة الإدارة",
-  email: "البريد الإلكتروني",
-  emailPlaceholder: "name@example.com",
+  phone: "رقم الهاتف",
+  phonePlaceholder: "+963900000000",
   password: "كلمة المرور",
   showPassword: "إظهار كلمة المرور",
   hidePassword: "إخفاء كلمة المرور",
@@ -15,11 +15,13 @@ export const authLabels = {
   submitting: "جارٍ الدخول…",
   checkingSession: "جارٍ التحقق من الجلسة…",
   validation: {
-    emailRequired: "أدخل البريد الإلكتروني.",
-    emailInvalid: "صيغة البريد الإلكتروني غير صحيحة.",
+    phoneRequired: "أدخل رقم الهاتف.",
+    phoneInvalid: "رقم الهاتف يجب أن يكون بين 6 و20 خانة.",
     passwordRequired: "أدخل كلمة المرور.",
   },
-  invalidCredentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+  invalidCredentials: "رقم الهاتف أو كلمة المرور غير صحيحة.",
+  accountDisabled: "هذا الحساب معطّل. تواصل مع مدير النظام.",
+  notAdminAccount: "هذا الحساب ليس حساب إدارة.",
   userMenu: {
     superAdmin: "مدير النظام",
     admin: "مدير",

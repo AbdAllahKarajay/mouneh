@@ -2,7 +2,7 @@
  * @page LoginPage
  * @feature auth
  * @purpose Admin sign-in page (route /admin/login).
- * @data Calls useAuth().login → AuthProvider → authApi (PROPOSED contract).
+ * @data Calls useAuth().login → AuthProvider → authApi (Swagger POST /auth/login).
  * @rules - Validates input locally (Zod) before calling the API.
  *        - Shows the Backend/API error as returned; never simulates success.
  *        - Already signed in → redirected to the requested page or /admin.
@@ -40,7 +40,7 @@ export function LoginPage() {
   const { status, login, sessionError } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
-  const [values, setValues] = useState<LoginFormValues>({ email: "", password: "" })
+  const [values, setValues] = useState<LoginFormValues>({ phone: "", password: "" })
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -66,7 +66,13 @@ export function LoginPage() {
       navigate(redirectTarget(location.state), { replace: true })
     } catch (error) {
       const apiError = toApiError(error)
-      setFormError(apiError.kind === "unauthorized" ? authLabels.invalidCredentials : apiError.message)
+      setFormError(
+        apiError.kind === "unauthorized"
+          ? authLabels.invalidCredentials
+          : apiError.kind === "forbidden"
+            ? authLabels.accountDisabled
+            : apiError.message
+      )
       setIsSubmitting(false)
     }
   }

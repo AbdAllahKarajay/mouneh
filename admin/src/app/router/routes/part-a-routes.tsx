@@ -11,7 +11,9 @@
  *            ])
  *          The guard and title come from the sidebar item, so protection stays consistent.
  *        - Paths are PROVISIONAL (ROUTES in paths.ts) until Part A confirms them.
- *        - Contract 5: link to a customer's orders with `customerOrdersPath(customerId)`.
+ *        - 2026-11-29 (work split): customers, categories/seasons and boxes moved to Part B, so
+ *          Part B removed those three entries here (only change to this file; Part A informed).
+ *        - Contract C5: link to a customer's orders with `customerOrdersPath(customerId)`.
  * @uses sectionRoute, getSidebarItem, ROUTES
  * @used-by router.tsx
  */
@@ -22,11 +24,8 @@ import { ROUTES } from "@/app/router/paths"
 import { sectionRoute } from "@/app/router/route-helpers"
 
 export const partARoutes: RouteObject[] = [
-  sectionRoute(getSidebarItem(ROUTES.grandmas)),
   sectionRoute(getSidebarItem(ROUTES.products)),
-  sectionRoute(getSidebarItem(ROUTES.categories)),
+  sectionRoute(getSidebarItem(ROUTES.grandmas)),
   sectionRoute(getSidebarItem(ROUTES.subscriptions)),
-  sectionRoute(getSidebarItem(ROUTES.boxes)),
-  sectionRoute(getSidebarItem(ROUTES.customers)),
   sectionRoute(getSidebarItem(ROUTES.reports)),
 ]

@@ -2,10 +2,15 @@
  * @labels orderDisplayLabels
  * @feature shared (order display)
  * @purpose Arabic labels for order types, statuses and flags, used wherever orders are shown.
- * @spec concept.md §10.1–§10.3
+ * @spec concept.md §16 (status / payment_status display names)
  * @used-by OrderStatusBadges, OrderTypeIndicators, features/orders, dashboard-home
  */
-import type { OrderStatus, OrderType, PaymentStatus } from "@/shared/order-display/order-enums"
+import type {
+  OrderStatus,
+  OrderType,
+  PaymentMethodType,
+  PaymentStatus,
+} from "@/shared/order-display/order-enums"
 
 export const orderTypeLabels: Record<OrderType, string> = {
   regular: "عادي",
@@ -14,24 +19,24 @@ export const orderTypeLabels: Record<OrderType, string> = {
 }
 
 export const orderStatusLabels: Record<OrderStatus, string> = {
-  pending: "بانتظار المراجعة",
-  awaiting_payment: "بانتظار الدفع",
+  pending: "بانتظار تأكيد الإدارة",
   confirmed: "مؤكد",
-  preparing: "قيد التحضير",
+  preparing: "قيد التجهيز",
   ready: "جاهز",
   out_for_delivery: "خرج للتوصيل",
-  shipped: "تم الشحن",
-  in_transit: "في الطريق",
   delivered: "تم التسليم",
-  rejected: "مرفوض",
-  cancelled: "ملغى",
+  cancelled: "ملغي",
 }
 
 export const paymentStatusLabels: Record<PaymentStatus, string> = {
   unpaid: "غير مدفوع",
   paid: "مدفوع",
-  failed: "فشل الدفع",
-  refunded: "مُسترد",
+  refunded: "تم الاسترداد",
+}
+
+export const paymentMethodTypeLabels: Record<PaymentMethodType, string> = {
+  cash_on_delivery: "نقدي عند التسليم",
+  electronic: "دفع إلكتروني",
 }
 
 export const orderFlagLabels = {

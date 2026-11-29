@@ -10,8 +10,9 @@ import { createContext } from "react"
 import type { ApiError } from "@/shared/lib/api/api-error"
 import type { AuthSession, AuthStatus, AuthUser } from "@/shared/types/auth"
 
+/** Swagger LoginRequest. */
 export type LoginCredentials = {
-  email: string
+  phone: string
   password: string
 }
 

@@ -7,7 +7,6 @@ export function CategoriesSection() {
     return (
         <section aria-labelledby="categories-title">
         <Container>
-            {/* text-left = يسار الشاشة فعلياً (حتى مع RTL) */}
             <SectionTitle id="categories-title" className="text-right">
             شو عبالك من إيدين التيتة
             </SectionTitle>

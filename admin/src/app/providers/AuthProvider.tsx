@@ -1,0 +1,149 @@
+/**
+ * @component AuthProvider
+ * @feature app
+ * @purpose Owns the admin session: restores it on load (stored refresh token → POST /auth/refresh),
+ *          exposes login/logout, reacts to an expired session, and feeds AccessContext to the
+ *          permission system.
+ * @data Uses authApi (features/auth). Session = Backend response, except the DEV-ONLY preview
+ *       session (approved exception, `npm run dev` + VITE_DEV_PREVIEW_ROLE only, never in builds).
+ * @rules - Token refresh lives in the api-client; when it fails the client calls the 401 handler,
+ *          which clears the session → RequireAuth sends to login.
+ *        - Permissions come from GET /me: read on dashboard entry (restore / login) and re-read
+ *          after any 403 (ADR-026), one reload at a time.
+ *        - Lives in app/ (composition root) so shared code never imports a feature.
+ * @uses authApi, getDevPreviewSession, AuthReactContext, AccessReactContext, setUnauthorizedHandler
+ * @used-by AppRoot
+ */
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useLocation, useNavigate } from "react-router-dom"
+
+import { getDevPreviewSession } from "@/app/providers/dev-preview-session"
+import { ROUTES } from "@/app/router/paths"
+import { authApi } from "@/features/auth/api/auth.api"
+import { setForbiddenHandler, setUnauthorizedHandler } from "@/shared/lib/api/api-client"
+import { toApiError, type ApiError } from "@/shared/lib/api/api-error"
+import { AccessReactContext } from "@/shared/lib/auth/access-context"
+import {
+  AuthReactContext,
+  type AuthContextValue,
+  type LoginCredentials,
+} from "@/shared/lib/auth/auth-context"
+import type { AccessContext } from "@/shared/types/access"
+import type { AuthSession, AuthStatus } from "@/shared/types/auth"
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  // DEV-ONLY preview session (approved exception, see dev-preview-session.ts). Always null in builds.
+  const [devPreview] = useState(getDevPreviewSession)
+  const isDevPreview = devPreview !== null
+  const [session, setSession] = useState<AuthSession | null>(devPreview)
+  const [status, setStatus] = useState<AuthStatus>(isDevPreview ? "authenticated" : "loading")
+  const [sessionError, setSessionError] = useState<ApiError | null>(null)
+
+  // Restore the session once on load (skipped in dev preview).
+  useEffect(() => {
+    if (isDevPreview) return
+    let cancelled = false
+    authApi
+      .restore()
+      .then((restored) => {
+        if (cancelled) return
+        setSession(restored)
+        setStatus(restored ? "authenticated" : "anonymous")
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        const apiError = toApiError(error)
+        setSession(null)
+        setStatus("anonymous")
+        setSessionError(apiError.kind === "unauthorized" || apiError.kind === "validation" ? null : apiError)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isDevPreview])
+
+  // Any authenticated request returning 401 ends the session.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setSession(null)
+      setStatus("anonymous")
+    })
+    return () => setUnauthorizedHandler(null)
+  }, [])
+
+  // A 403 may mean the admin's permissions changed: re-read the profile (one reload at a time).
+  useEffect(() => {
+    if (isDevPreview) return
+    let reloading = false
+    setForbiddenHandler(() => {
+      if (reloading) return
+      reloading = true
+      authApi
+        .reload()
+        .then(setSession)
+        .catch(() => undefined)
+        .finally(() => {
+          reloading = false
+        })
+    })
+    return () => setForbiddenHandler(null)
+  }, [isDevPreview])
+
+  const login = useCallback(
+    async (credentials: LoginCredentials) => {
+      // Dev preview: re-enter the preview session without calling the API.
+      const next = devPreview ?? (await authApi.login(credentials))
+      setSession(next)
+      setStatus("authenticated")
+      setSessionError(null)
+    },
+    [devPreview]
+  )
+
+  const logout = useCallback(async () => {
+    try {
+      if (!isDevPreview) await authApi.logout()
+    } finally {
+      setSession(null)
+      setStatus("anonymous")
+      navigate(ROUTES.login, { replace: true })
+    }
+  }, [isDevPreview, navigate])
+
+  const requireLogin = useCallback(() => {
+    if (status === "authenticated") return true
+    navigate(ROUTES.login, { replace: true, state: { from: location } })
+    return false
+  }, [location, navigate, status])
+
+  const authValue = useMemo<AuthContextValue>(
+    () => ({
+      status,
+      session,
+      user: session?.user ?? null,
+      isLoggedIn: status === "authenticated",
+      isDevPreview,
+      sessionError,
+      login,
+      logout,
+      requireLogin,
+    }),
+    [isDevPreview, login, logout, requireLogin, session, sessionError, status]
+  )
+
+  const access = useMemo<AccessContext | null>(
+    () =>
+      session
+        ? { isSuperAdmin: session.role === "super_admin", permissions: session.permissions }
+        : null,
+    [session]
+  )
+
+  return (
+    <AuthReactContext.Provider value={authValue}>
+      <AccessReactContext.Provider value={access}>{children}</AccessReactContext.Provider>
+    </AuthReactContext.Provider>
+  )
+}

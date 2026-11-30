@@ -1,0 +1,78 @@
+/**
+ * @labels adminsLabels
+ * @feature admins
+ * @purpose Arabic UI strings for admin management (Super Admin).
+ * @spec concept.md §25
+ */
+export const adminsLabels = {
+  add: "إضافة مدير",
+  empty: "لا يوجد مدراء بعد",
+  emptyFiltered: "لا يوجد مدراء بهذه الحالة",
+  columns: {
+    name: "الاسم",
+    phone: "رقم الهاتف (بيانات الدخول)",
+    type: "النوع",
+    permissions: "الصلاحيات",
+    status: "الحالة",
+    createdAt: "تاريخ الإنشاء",
+    actions: "الإجراءات",
+  },
+  roleType: { super_admin: "مدير النظام", admin: "مدير" },
+  fullAccess: "كل الصلاحيات",
+  permissionsCount: (n: number) => (n === 0 ? "بلا صلاحيات" : `${n} صلاحية`),
+  status: { active: "نشط", disabled: "معطّل" },
+  filterStatus: "الحالة",
+  all: "الكل",
+  you: "(أنت)",
+  actions: {
+    details: "التفاصيل",
+    edit: "تعديل البيانات",
+    permissions: "تعديل الصلاحيات",
+    activate: "تفعيل",
+    deactivate: "تعطيل",
+  },
+  form: {
+    createTitle: "إضافة مدير",
+    editTitle: "تعديل بيانات المدير",
+    createDescription: "أدخل بيانات المدير وكلمة المرور الأولية واختر صلاحياته. يُنشأ الحساب نشطاً ويستطيع الدخول مباشرة.",
+    firstName: "الاسم الأول",
+    lastName: "اسم العائلة",
+    phone: "رقم الهاتف",
+    phoneHint: "يُستخدم لتسجيل الدخول.",
+    password: "كلمة المرور الأولية",
+    newPassword: "كلمة مرور جديدة",
+    newPasswordHint: "اتركها فارغة للإبقاء على كلمة المرور الحالية.",
+    confirmPassword: "تأكيد كلمة المرور",
+    passwordHint: "8 أحرف على الأقل.",
+    permissions: "الصلاحيات",
+    firstNameRequired: "أدخل الاسم الأول.",
+    lastNameRequired: "أدخل اسم العائلة.",
+    tooLong: "100 حرف كحد أقصى.",
+    phoneRequired: "أدخل رقم الهاتف.",
+    phoneInvalid: "رقم الهاتف يجب أن يكون بين 6 و20 خانة.",
+    passwordRequired: "أدخل كلمة المرور.",
+    passwordWeak: "كلمة المرور بين 8 و128 حرفاً.",
+    confirmRequired: "أعد إدخال كلمة المرور.",
+    confirmMismatch: "كلمتا المرور غير متطابقتين.",
+    permissionsRequired: "اختر صلاحية واحدة على الأقل.",
+    catalogueError: "تعذّر تحميل قائمة الصلاحيات من الخادم.",
+    catalogueMismatch: "بعض الصلاحيات غير موجودة في قائمة الخادم. حدّث الصفحة أو تواصل مع الفريق التقني.",
+  },
+  permissionsDialog: {
+    title: (name: string) => `صلاحيات «${name}»`,
+    description: "اختر الصلاحيات المسموحة لهذا المدير. صلاحية العرض تُضاف تلقائياً مع صلاحية التعديل.",
+  },
+  toggle: {
+    deactivateTitle: (name: string) => `تعطيل حساب «${name}»؟`,
+    activateTitle: (name: string) => `تفعيل حساب «${name}»؟`,
+    deactivateDescription: "لن يتمكن هذا المدير من الدخول حتى يُعاد تفعيله. لا يُحذف سجل عملياته.",
+    activateDescription: "سيتمكن هذا المدير من الدخول بصلاحياته.",
+  },
+  details: {
+    title: "تفاصيل المدير",
+    permissions: "الصلاحيات الممنوحة",
+    superAdminAccess: "مدير النظام لديه وصول كامل لكل الأقسام والعمليات.",
+    close: "إغلاق",
+  },
+  selfNotice: "لا يمكنك تعديل صلاحياتك أو تعطيل حسابك بنفسك.",
+} as const

@@ -1,17 +1,44 @@
+/**
+ * @component SiteHeader
+ * @feature app
+ * @purpose Dashboard header: sidebar toggle and current page title.
+ * @data Title is read from the deepest matched route `handle.title`, falling back to the
+ *       matching sidebar item label (e.g. routes still under construction).
+ * @rules No hardcoded page titles here; routes and sidebar config declare them.
+ * @uses SidebarTrigger, Separator, useMatches, sidebarItems
+ * @used-by DashboardLayout
+ */
+import { matchPath, useLocation, useMatches } from "react-router-dom"
 
+import { sidebarItems } from "@/app/config/sidebar-config"
+import type { RouteHandle } from "@/app/router/route-handle"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 
+function usePageTitle() {
+  const matches = useMatches()
+  const { pathname } = useLocation()
+  for (let i = matches.length - 1; i >= 0; i--) {
+    const title = (matches[i].handle as RouteHandle | undefined)?.title
+    if (title) return title
+  }
+  return sidebarItems.find((item) =>
+    matchPath({ path: item.route, end: item.end ?? false }, pathname)
+  )?.label
+}
+
 export function SiteHeader() {
+  const title = usePageTitle()
+
   return (
     <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
       <div className="flex w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
-        <SidebarTrigger className="-ml-1" />
+        <SidebarTrigger className="-ms-1" />
         <Separator
           orientation="vertical"
           className="mx-2 data-[orientation=vertical]:h-4"
         />
-        <h1 className="text-base font-medium">Documents</h1>
+        {title && <h1 className="text-base font-medium">{title}</h1>}
       </div>
     </header>
   )

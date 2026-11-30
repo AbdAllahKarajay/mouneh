@@ -1,55 +1,75 @@
-import { Button } from "@/components/ui/button"
+/**
+ * @component NavMain
+ * @feature app
+ * @purpose Renders one sidebar navigation group with active route state.
+ * @props label: group title (optional); items: sidebar items already filtered by access.
+ * @rules Active state is derived from the current route, never hardcoded.
+ *        Does not evaluate permissions (AppSidebar filters items and sub-items first).
+ *        Sub-pages (`children`) are listed under their section, always expanded.
+ * @uses SidebarGroup, SidebarMenuButton, SidebarMenuSub, NavLink
+ * @used-by AppSidebar
+ */
+import { matchPath, NavLink, useLocation } from "react-router-dom"
+
+import type { SidebarItem } from "@/app/config/sidebar-config"
 import {
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+  useSidebar,
 } from "@/components/ui/sidebar"
-import { CirclePlusIcon, MailIcon } from "lucide-react"
 
-export function NavMain({
-  items,
-}: {
-  items: {
-    title: string
-    url: string
-    icon?: React.ReactNode
-  }[]
-}) {
+export function NavMain({ label, items }: { label?: string; items: SidebarItem[] }) {
+  const { pathname } = useLocation()
+  const { isMobile, setOpenMobile } = useSidebar()
+
   return (
     <SidebarGroup>
+      {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
       <SidebarGroupContent className="flex flex-col gap-2">
         <SidebarMenu>
-          <SidebarMenuItem className="flex items-center gap-2">
-            <SidebarMenuButton
-              tooltip="Quick Create"
-              className="min-w-8 bg-primary text-primary-foreground duration-200 ease-linear hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
-            >
-              <CirclePlusIcon
-              />
-              <span>Quick Create</span>
-            </SidebarMenuButton>
-            <Button
-              size="icon"
-              className="size-8 group-data-[collapsible=icon]:opacity-0"
-              variant="outline"
-            >
-              <MailIcon
-              />
-              <span className="sr-only">Inbox</span>
-            </Button>
-          </SidebarMenuItem>
-        </SidebarMenu>
-        <SidebarMenu>
-          {items.map((item) => (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton tooltip={item.title}>
-                {item.icon}
-                <span>{item.title}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
+          {items.map((item) => {
+            const onChild = item.children?.some((child) => matchPath({ path: child.route, end: false }, pathname))
+            const isActive = !onChild && Boolean(matchPath({ path: item.route, end: item.end ?? false }, pathname))
+            return (
+              <SidebarMenuItem key={item.route}>
+                <SidebarMenuButton
+                  asChild
+                  tooltip={item.label}
+                  isActive={isActive}
+                >
+                  <NavLink
+                    to={item.route}
+                    end={item.end}
+                    onClick={() => isMobile && setOpenMobile(false)}
+                  >
+                    <item.icon />
+                    <span>{item.label}</span>
+                  </NavLink>
+                </SidebarMenuButton>
+                {item.children && item.children.length > 0 && (
+                  <SidebarMenuSub>
+                    {item.children.map((child) => (
+                      <SidebarMenuSubItem key={child.route}>
+                        <SidebarMenuSubButton asChild isActive={Boolean(matchPath({ path: child.route, end: false }, pathname))}>
+                          <NavLink to={child.route} onClick={() => isMobile && setOpenMobile(false)}>
+                            <child.icon />
+                            <span>{child.label}</span>
+                          </NavLink>
+                        </SidebarMenuSubButton>
+                      </SidebarMenuSubItem>
+                    ))}
+                  </SidebarMenuSub>
+                )}
+              </SidebarMenuItem>
+            )
+          })}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>

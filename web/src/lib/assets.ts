@@ -1,6 +1,9 @@
 export const ASSETS = {
   logo: "/images/logo.png",
   logoLight: "/images/logo-mouneh-light.png",
+  subscriptionHero: "/images/boxes-mouneh.jpg",
+  subscriptionDecoration: "/images/hero-subscribe.png",
+  subscriptionBox: "/images/boxes-subscribe.jpg",
   heroPantry: "/images/hero-pantry.webp",
   grandmaIcon: "/images/grandma-icon.png",
 

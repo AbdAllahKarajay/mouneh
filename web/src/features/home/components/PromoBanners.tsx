@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom"
+import { useEffect } from "react"
+import { Link, useLocation } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Container } from "@/components/shared/Container"
 import { ASSETS } from "@/lib/assets"
@@ -16,7 +17,7 @@ function ShippingBanner() {
         </span>
         <h3
           id="shipping-banner-title"
-          className="mt-3 text-2xl font-bold"
+          className="mt-3 scroll-mt-28 text-2xl font-bold"
         >
           {SHIPPING_BANNER.title}
         </h3>
@@ -67,7 +68,7 @@ function EventsBanner() {
             </span>
             <h3
             id="events-banner-title"
-            className="mt-3 text-2xl font-bold text-brand-burgundy"
+            className="mt-3 scroll-mt-28 text-2xl font-bold text-brand-burgundy"
             >
             {EVENTS_BANNER.title}
             </h3>
@@ -91,6 +92,14 @@ function EventsBanner() {
 }
 
 export function PromoBanners() {
+    const { hash, key } = useLocation()
+
+    useEffect(() => {
+        if (hash === "#shipping-banner-title" || hash === "#events-banner-title") {
+            document.getElementById(hash.slice(1))?.scrollIntoView()
+        }
+    }, [hash, key])
+
     return (
         <section aria-label="الشحن الخارجي والمناسبات">
         {/* في RTL: الشحن على اليمين والمناسبات على اليسار */}

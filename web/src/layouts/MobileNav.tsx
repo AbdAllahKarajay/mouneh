@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet"
 import { ASSETS } from "@/lib/assets"
 import { cn } from "@/lib/utils"
-import { NAV_LINKS } from "./NavLinks"
+import { BOXES_LINK, NAV_LINKS, PROMO_NAV_LINKS } from "./NavLinks"
 
 export function MobileNav() {
     const [open, setOpen] = useState(false)
@@ -24,7 +24,7 @@ export function MobileNav() {
             <Button
             variant="ghost"
             size="icon"
-            className="size-10 rounded-lg md:hidden"
+            className="size-10 rounded-lg xl:hidden"
             aria-label="فتح القائمة"
             >
             <MenuIcon className="size-5" />
@@ -49,7 +49,7 @@ export function MobileNav() {
             </SheetClose>
             </SheetHeader>
 
-            <nav aria-label="قائمة الموبايل" className="px-4">
+            <nav aria-label="قائمة الموبايل" className="overflow-y-auto px-4">
             <ul className="flex flex-col gap-1">
                 {NAV_LINKS.map((link) => (
                 <li key={link.to}>
@@ -68,6 +68,18 @@ export function MobileNav() {
                     >
                     {link.label}
                     </NavLink>
+                </li>
+                ))}
+                {[...PROMO_NAV_LINKS, BOXES_LINK].map((link) => (
+                <li key={link.to}>
+                    <Link
+                        to={link.to}
+                        reloadDocument={link.to === BOXES_LINK.to}
+                        onClick={() => setOpen(false)}
+                        className="block rounded-lg px-3 py-3 text-base font-medium text-brand-ink transition-colors hover:bg-brand-sand/60"
+                    >
+                        {link.label}
+                    </Link>
                 </li>
                 ))}
             </ul>

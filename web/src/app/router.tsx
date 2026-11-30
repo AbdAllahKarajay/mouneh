@@ -6,6 +6,7 @@ import { BoxDetailPage } from "@/features/box-detail/BoxDetailPage"
 import { GrandmasPage } from "@/features/grandmas/GrandmasPage"
 import { GrandmaDetailPage } from "@/features/grandma-detail/GrandmaDetailPage"
 import { MainLayout } from "@/layouts/MainLayout"
+import { SubscriptionsPage } from "@/features/subscriptions/SubscriptionsPage"
 
 export const router = createBrowserRouter([
   {
@@ -18,6 +19,7 @@ export const router = createBrowserRouter([
       { path: "products/:productId", element: <ProductDetailPage /> },
       { path: "grandmas", element: <GrandmasPage /> },
       { path: "grandmas/:grandmaId", element: <GrandmaDetailPage /> },
+      { path: "subscriptions", element: <SubscriptionsPage /> },
       { path: "*", element: <Navigate to="/" replace /> },
     ],
   },

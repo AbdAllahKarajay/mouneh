@@ -1,21 +1,21 @@
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { Container } from "@/components/shared/Container"
+import { Button } from "@/components/ui/button"
 import { GrandmaProfileCard } from "./components/GrandmaProfileCard"
 import { GrandmaSearch } from "./components/GrandmaSearch"
 import { GrandmasBanner } from "./components/GrandmasBanner"
-import { GRANDMAS_LIST } from "./data"
+import { useGrandmas } from "./api"
+
+const messageClass =
+  "rounded-2xl border border-brand-sand bg-white/60 p-10 text-center text-brand-ink/70"
 
 export function GrandmasPage() {
   const [query, setQuery] = useState("")
-
-  const grandmas = useMemo(() => {
-    const q = query.trim()
-    return q ? GRANDMAS_LIST.filter((g) => g.name.includes(q)) : GRANDMAS_LIST
-  }, [query])
+  const { data: grandmas = [], isPending, isError, refetch } = useGrandmas(query)
 
   return (
     <div className="flex flex-col gap-8 py-8 md:py-10">
-      <Container className="max-w-[1391px]">
+      <Container className="max-w-347.75">
         <GrandmasBanner />
       </Container>
 
@@ -34,22 +34,30 @@ export function GrandmasPage() {
             <GrandmaSearch value={query} onChange={setQuery} />
           </div>
 
-          <p role="status" className="sr-only">
-            {grandmas.length} جدة
-          </p>
-
-          {grandmas.length === 0 ? (
-            <p className="rounded-2xl border border-brand-sand bg-white/60 p-10 text-center text-brand-ink/70">
+          {isPending ? (
+            <p role="status" className={messageClass}>جاري تحميل الجدّات...</p>
+          ) : isError ? (
+            <div role="alert" className={messageClass}>
+              <p>صار خطأ أثناء تحميل الجدّات.</p>
+              <Button type="button" onClick={() => refetch()} className="mt-4">
+                جرّب مرة ثانية
+              </Button>
+            </div>
+          ) : grandmas.length === 0 ? (
+            <p role="status" className={messageClass}>
               ما لقينا جدة بهذا الاسم. جرّب تغيّر البحث.
             </p>
           ) : (
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {grandmas.map((grandma) => (
-                <li key={grandma.id}>
-                  <GrandmaProfileCard grandma={grandma} />
-                </li>
-              ))}
-            </ul>
+            <>
+              <p role="status" className="sr-only">{grandmas.length} جدة</p>
+              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {grandmas.map((grandma) => (
+                  <li key={grandma.id}>
+                    <GrandmaProfileCard grandma={grandma} />
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </section>
       </Container>

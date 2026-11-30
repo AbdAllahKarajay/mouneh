@@ -1,24 +1,26 @@
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { Search } from "lucide-react"
 import { ProductCard } from "@/components/shared/ProductCard"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { PRODUCTS } from "@/features/products/data"
 import type { ProductCategory } from "@/features/products/types"
 import { cn } from "@/lib/utils"
+import { useGrandmaProducts } from "../api"
 import { PRODUCT_TABS } from "../data"
 
-export function GrandmaProducts() {
+type GrandmaProductsProps = {
+  grandmaId: string
+}
+
+export function GrandmaProducts({ grandmaId }: GrandmaProductsProps) {
   const [category, setCategory] = useState<ProductCategory>("cooked")
   const [query, setQuery] = useState("")
-
-  const products = useMemo(() => {
-    const q = query.trim()
-    return PRODUCTS.filter(
-      (product) =>
-        product.category === category && (!q || product.name.includes(q))
-    )
-  }, [category, query])
+  const {
+    data: products = [],
+    isPending,
+    isError,
+    refetch,
+  } = useGrandmaProducts(grandmaId, category, query)
 
   return (
     <section aria-label="منتجات الجدة" className="flex flex-col gap-6">
@@ -69,21 +71,28 @@ export function GrandmaProducts() {
         </form>
       </div>
 
-      <p role="status" className="sr-only">
-        {products.length} منتج
-      </p>
-
-      {products.length === 0 ? (
-        <p className="rounded-2xl border border-brand-sand bg-white/60 p-10 text-center text-brand-ink/70">
-          ما لقينا منتجات مطابقة. جرّب تغيّر التصنيف أو البحث.
-        </p>
-      ) : (
+    {isPending ? (
+            <p role="status" className="rounded-2xl border border-brand-sand bg-white/60 p-10 text-center text-brand-ink/70">
+            جاري تحميل المنتجات...
+            </p>
+        ) : isError ? (
+            <div role="alert" className="rounded-2xl border border-brand-sand bg-white/60 p-10 text-center text-brand-ink/70">
+            <p>صار خطأ أثناء تحميل المنتجات.</p>
+            <Button type="button" onClick={() => refetch()} className="mt-4">
+                جرّب مرة ثانية
+            </Button>
+            </div>
+        ) : products.length === 0 ? (
+            <p role="status" className="rounded-2xl border border-brand-sand bg-white/60 p-10 text-center text-brand-ink/70">
+            ما لقينا منتجات مطابقة. جرّب تغيّر التصنيف أو البحث.
+            </p>
+        ) : (
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {products.map((product) => (
-            <li key={product.id}>
-              <ProductCard product={product} />
-            </li>
-          ))}
+            {products.map((product) => (
+                <li key={product.id}>
+                <ProductCard product={product} />
+                </li>
+            ))}
         </ul>
       )}
     </section>

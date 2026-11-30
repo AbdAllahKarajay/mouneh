@@ -3,7 +3,7 @@ import { Pause, Play } from "lucide-react"
 import type { GrandmaDetail } from "../data"
 
 type AudioStoryProps = {
-  audio: GrandmaDetail["audio"]
+  audio: NonNullable<GrandmaDetail["audio"]>
 }
 
 export function AudioStory({ audio }: AudioStoryProps) {
@@ -49,9 +49,11 @@ export function AudioStory({ audio }: AudioStoryProps) {
           {audio.title}
         </span>
         {/* 16px / 300 / #766357 */}
-        <span className="text-base leading-none font-light text-[#766357]">
-          {audio.quote} · {audio.duration}
-        </span>
+        {(audio.quote || audio.duration) && (
+          <span className="text-base leading-none font-light text-[#766357]">
+            {[audio.quote, audio.duration].filter(Boolean).join(" · ")}
+          </span>
+        )}
       </div>
     </div>
   )

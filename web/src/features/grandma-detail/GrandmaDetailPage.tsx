@@ -1,19 +1,36 @@
 import { Navigate, useParams } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
+import { Button } from "@/components/ui/button"
+import { isNotFound, useGrandma } from "./api"
 import { GrandmaProducts } from "./components/GrandmaProducts"
 import { GrandmaProfileHero } from "./components/GrandmaProfileHero"
-import { findGrandmaDetail } from "./data"
+
+const messageClass =
+    "rounded-2xl border border-brand-sand bg-white/60 p-10 text-center text-brand-ink/70"
 
 export function GrandmaDetailPage() {
-  const { grandmaId = "" } = useParams()
-  const grandma = findGrandmaDetail(grandmaId)
+    const { grandmaId = "" } = useParams()
+    const { data: grandma, isPending, isError, error, refetch } = useGrandma(grandmaId)
 
-  if (!grandma) return <Navigate to="/grandmas" replace />
+    if (isError && isNotFound(error)) return <Navigate to="/grandmas" replace />
 
-  return (
-    <Container className="flex flex-col gap-8 py-8 md:py-10">
-      <GrandmaProfileHero grandma={grandma} />
-      <GrandmaProducts />
-    </Container>
-  )
+    return (
+        <Container className="flex flex-col gap-8 py-8 md:py-10">
+        {isPending ? (
+            <p role="status" className={messageClass}>جاري تحميل الصفحة...</p>
+        ) : isError ? (
+            <div role="alert" className={messageClass}>
+            <p>صار خطأ أثناء تحميل بيانات الجدة.</p>
+            <Button type="button" onClick={() => refetch()} className="mt-4">
+                جرّب مرة ثانية
+            </Button>
+            </div>
+        ) : (
+            <>
+            <GrandmaProfileHero grandma={grandma} />
+            <GrandmaProducts grandmaId={grandma.id} />
+            </>
+        )}
+        </Container>
+    )
 }

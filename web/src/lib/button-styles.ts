@@ -1,2 +1,2 @@
 export const PRIMARY_BUTTON_HOVER =
-  "transition-colors hover:bg-brand-burgundy/20! hover:text-white!"
+  "transition-all hover:bg-[#5f1620] hover:shadow-md"

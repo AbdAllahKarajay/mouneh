@@ -1,12 +1,14 @@
 import { Link } from "react-router-dom"
 import { Rating } from "@/components/shared/Rating"
 import { Button } from "@/components/ui/button"
-import { PRIMARY_BUTTON_HOVER } from "@/lib/button-styles"
-import { cn } from "@/lib/utils"
-import { GRANDMA_OF_THE_MONTH } from "../data"
+import { ASSETS } from "@/lib/assets"
+import { ROUTES } from "@/lib/routes"
+import { useGrandmaOfTheMonth } from "../api"
 
 export function GrandmaOfTheMonth() {
-    const grandma = GRANDMA_OF_THE_MONTH
+    const { data: grandma } = useGrandmaOfTheMonth()
+
+    if (!grandma) return null
 
     return (
         <article
@@ -18,8 +20,8 @@ export function GrandmaOfTheMonth() {
             جدة الشهر
             </span>
             <img
-            src={grandma.image}
-            alt="الجدة تقطّع الخضار في مطبخها"
+            src={grandma.image ?? ASSETS.grandmaKitchen}
+            alt={grandma.image ? grandma.name : "الجدة تقطّع الخضار في مطبخها"}
             loading="lazy"
             className="size-40 rounded-full object-cover object-[50%_20%] md:size-44"
             />
@@ -33,25 +35,26 @@ export function GrandmaOfTheMonth() {
             >
                 {grandma.name}
             </h3>
-            <Rating
+            {grandma.rating !== null && (
+                <Rating
                 value={grandma.rating}
                 starPosition="left"
                 className="font-bold text-brand-ink"
-            />
+                />
+            )}
             </div>
 
+            {grandma.story && (
             <p className="mt-3 text-[15px] leading-8 text-brand-ink/85">
-            {grandma.story}
+                {grandma.story}
             </p>
+            )}
 
             <Button
             asChild
-            className={cn(
-                "mt-6 h-10 cursor-pointer rounded-lg px-6 text-sm font-bold",
-                PRIMARY_BUTTON_HOVER
-            )}
+            className="mt-6 h-10 cursor-pointer rounded-lg px-6 text-sm font-bold"
             >
-            <Link to={grandma.href}>تعرف عليها</Link>
+            <Link to={ROUTES.grandma(grandma.id)}>تعرف عليها</Link>
             </Button>
         </div>
         </article>

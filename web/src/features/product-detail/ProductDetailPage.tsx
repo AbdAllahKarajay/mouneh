@@ -6,7 +6,7 @@ import { ProductGallery } from "@/components/shared/product-detail/ProductGaller
 import { PurchasePanel } from "@/components/shared/product-detail/PurchasePanel"
 import { RelatedProducts } from "@/components/shared/product-detail/RelatedProducts"
 import { getRelatedProducts } from "@/components/shared/product-detail/related"
-import { BOX_DETAILS } from "@/features/box-detail/data"
+import { findBox } from "@/features/box-detail/data"
 import { ROUTES } from "@/lib/routes"
 import { PRODUCT_DETAILS } from "./data"
 
@@ -15,7 +15,7 @@ export function ProductDetailPage() {
   const product = PRODUCT_DETAILS[productId]
 
   if (!product) {
-    const target = BOX_DETAILS[productId] ? ROUTES.box(productId) : "/products"
+    const target = findBox(productId) ? ROUTES.box(productId) : "/products"
     return <Navigate to={target} replace />
   }
 

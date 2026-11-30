@@ -1,7 +1,7 @@
 # IMPLEMENTATION_PLAN.md
 # مونة الجدّات — Part B · Dashboard
 
-> المرجع التنفيذي لعمل Part B داخل `admin/`. آخر مواءمة: **2026-11-29** مع `docs/concept.md` (النسخة الجديدة) وتقسيم العمل (2026-11-28) و`docs/api/swagger.yaml` (OpenAPI 3.0.3، v3.0.0).
+> المرجع التنفيذي لعمل Part B داخل `admin/`. آخر مواءمة: **2026-11-30** مع `docs/concept.md` (النسخة الجديدة) وتقسيم العمل (2026-11-28) و`docs/api/swagger.yaml` (OpenAPI 3.0.3، **v3.3.0**) وردّي الباك (`docs/api/BACKEND_ANSWERS.md`، `BACKEND_ANSWERS_R2.md`).
 >
 > **أولوية المصادر عند التعارض:** `concept.md` (§35 القرارات النهائية) > تقسيم العمل (الملكية والنطاق) > Swagger (شكل الـ API وأسماء الحقول والـ Endpoints) > هذه الخطة.
 > **أي تعارض لا يُحل ذاتياً:** يُكتب في §12 (الأسئلة المفتوحة) ويُرفع لـ Farah.
@@ -72,7 +72,7 @@ Endpoints موجودة في الـ Swagger وخارج نطاقي: `GET /super-ad
 
 ## 3.1 بيانات المعاينة
 
-القائم حالياً: `src/preview/` (dev فقط، `VITE_PREVIEW_DATA=true`) و`dev-preview-session.ts`. البرومبت يطلب MSW handlers مطابقة للـ Swagger مع مفتاح env — **معلّق على س20** (يتعارض مع قاعدة No Mock في CLAUDE.md، وMSW غير موافق عليها كمكتبة).
+**قرار Farah (2026-11-30): لا MSW.** بيانات تجريبية للعرض فقط في `src/preview/` (dev فقط، `VITE_PREVIEW_DATA=true`) بشكل الـ Swagger الخام، تمر بنفس الـ mapping. كل Feature فيها سطر تبديل واحد (`transport = PREVIEW ? preview : http`) — القائمة الكاملة وخطوات الإزالة في `src/preview/README.md`. + `dev-preview-session.ts` لجلسة المعاينة.
 
 ---
 
@@ -100,13 +100,14 @@ src/
     auth/         دخول الأدمن، الجلسة
     orders/       الجدول الموحد + الفلاتر + التفاصيل + الإجراءات + ملخص الجدة + الشحنة
     customers/    القائمة + ملف العميل
-    admins/       المدراء + الصلاحيات + سجل النشاطات (Super Admin)
+    dashboard-home/  الرئيسية (endpoint خاص بها `GET /admin/dashboard`، تعرض الطلبات عبر shared/order-display)
+    admins/       المدراء + الصلاحيات + activity-log/ (كلها Super Admin وتشترك بأسماء المدراء)
     taxonomy/     التصنيفات والمواسم
-    boxes/        الصناديق + خيارات التغليف + الرسائل الصوتية/QR
+    boxes/        الصناديق + الرسائل الصوتية/QR (+ خيارات التغليف عند وجود endpoint)
 ```
 
-- `cart` من قائمة التقسيم = في الموقع (`web/`)، لا مجلد له هنا (س24).
-- الموجود حالياً ويُعاد ترتيبه (المرحلة 2 من البرومبت): `features/dashboard-home/` (يبقى أو يُدمج — س25)، `features/super-admin/*` → `features/admins/`، `features/delivery-shipping/` → يُحذف.
+- **لا `cart` في الداشبورد** (قرار 2026-11-30): السلة للعميل في الموقع وتُحفظ في LocalStorage (concept §5)، والداشبورد لا ينشئ طلبات.
+- **الرئيسية** Feature مستقلة (`dashboard-home`) لأنها تقرأ endpoint خاصاً وتجمع كتلاً من عدة أقسام، و**السجل** داخل `admins/` لأنه Super Admin ويعرض أسماء المدراء (قرار 2026-11-30).
 
 ---
 
@@ -128,7 +129,7 @@ src/
 
 **AdminOrderSummary (صف الجدول):** `id`، `order_type`، `is_scheduled`، `is_gift`، `status`، `payment_status`، `total_amount`، `grandma {id,name}`، `customer` (User)، `delivery_date` (معناه حسب النوع — س9)، `created_at`، `updated_at`.
 
-**AdminOrder (التفاصيل) يضيف:** `items[] {id, product_id, product_name, quantity, unit_price}`، `payment_method`، `address` (AdminAddress)، `delivery_period {name,start_time,end_time}`، `prepare_start_date`، `subtotal`، `fee_amount`، `customer_notes`، `delivery_responsible_note`، `reject_reason`، `cancel_reason`، `can_cancel`، `cancel_deadline`، `shipping` (`shipping_country`، `recipient_*`، `preferred_send_date`، `shipping_notes`، `tracking_number`، `shipping_company_name`)، `event` (`event_type`، `event_date`، `event_time`، `guests_count`، `delivery_zone`، `event_address`، `contact_phone`، `special_notes`)، `gift` (`recipient_*`، `wrapping_type` نص حر، `card_message`، `sender_name`، `hide_sender`)، `timeline[]` (OrderStatusHistory)، `payment_transactions[]`، `refunds[]`، `grandma_contact {admin_phone, order_hours_from, order_hours_to}`، `review`.
+**AdminOrder (التفاصيل) يضيف:** `items[] {id, product_id, product_name, quantity, unit_price}`، `payment_method`، `address` (AdminAddress)، `delivery_period {name,start_time,end_time}`، `prepare_start_date`، `subtotal`، `fee_amount`، `customer_notes`، `delivery_responsible_note`، `cancel_reason` (للرفض والإلغاء — لا `reject_reason` منذ v3.3.0، ADR-028)، `can_cancel`، `cancel_deadline`، `shipping` (`shipping_country`، `recipient_*`، `preferred_send_date`، `shipping_notes`، `tracking_number`، `shipping_company_name`)، `event` (`event_type`، `event_date`، `event_time`، `guests_count`، `delivery_zone`، `event_address`، `contact_phone`، `special_notes`)، `gift` (`recipient_*`، `wrapping_type` نص حر، `card_message`، `sender_name`، `hide_sender`)، `timeline[]` (OrderStatusHistory)، `payment_transactions[]`، `refunds[]`، `grandma_contact {admin_phone}` (ساعات الجدة ملغاة — B14)، `review`.
 
 ## 6.2 Endpoints الطلبات وإجراءاتها
 
@@ -136,8 +137,8 @@ src/
 |---|---|---|---|
 | الجدول | `GET /admin/orders` | `orders.view` | فلاتر: `status`, `payment_status`, `order_type`, `grandma_id`, `customer_id`, `is_scheduled`, `is_gift`, `date_from/date_to` (على `created_at`), `sort` (`created_at_desc/asc`, `delivery_date`, `prepare_start_date`), `page`, `limit`. **لا بحث نصي** (س5) |
 | التفاصيل | `GET /admin/orders/{id}` | `orders.view` | — |
-| قبول | `POST …/approve` | `orders.accept_reject` | من `pending` (س1) |
-| رفض | `POST …/reject` `{reason}` إلزامي | `orders.accept_reject` | من `pending` → `cancelled` + `reject_reason` (س2) |
+| قبول | `POST …/approve` | `orders.accept_reject` | `pending` نقدي فقط؛ الإلكتروني يتأكد تلقائياً عند الدفع (B7) |
+| رفض | `POST …/reject` `{reason}` إلزامي | `orders.accept_reject` | من `pending` → `cancelled` + `cancel_reason` (ADR-028) |
 | تقدّم الحالة | `POST …/status` `{status, note?}` | `orders.update_status` | `confirmed→preparing→ready→out_for_delivery→delivered` |
 | إلغاء | `POST …/cancel` `{reason}` إلزامي | `orders.cancel` | `pending` أو `confirmed` فقط (س3) |
 | الشحنة | `PUT …/shipment` `{tracking_number, shipping_company_name?}` | `orders.manage_payment_shipping` | طلبات الشحن فقط |
@@ -167,10 +168,10 @@ src/
 
 ## 6.6 الصناديق والرسائل الصوتية والتغليف
 
-- الصندوق = منتج بحقل `box`: `POST /admin/products` و`PUT /admin/products/{id}` (`products.create_edit`)، القائمة `GET /admin/products?is_box=true` (`products.view`). صور: `POST/DELETE /admin/products/{id}/images` (**URL فقط** — س15).
+- الصندوق = منتج بحقل `box`: `POST /admin/products` و`PUT /admin/products/{id}` (`products.create_edit`)، القائمة `GET /admin/products?is_box=true` (`products.view`). صور: `POST/DELETE /admin/products/{id}/images`؛ الملف يُرفع أولاً بـ `POST /admin/uploads/images` (S3، JPEG/PNG/WebP ≤ 5 MiB) ويُعيد رابطاً ثابتاً (v3.1.0).
 - `ProductInput` المشترك مع A: `grandma_id`, `category_id`, `season_id?`, `name`, `description?`, `price`, `sale_unit`, `storage_method?`, `status` (draft/active/hidden), `fulfillment_type` (ready/made_to_order), `lead_time_days?`, `stock?`, `allow_scheduling`, `channels {regular, shipping, event}` (`shipping` = أهلية الشحن)، `box {voice_message_id?, items[] {product_id? | item_name?, quantity}}`.
 - قواعد الـ Backend: `made_to_order` ⇒ `lead_time_days>0` و`allow_scheduling=true` و`stock=null`؛ `ready` ⇒ `stock` إلزامي؛ شحن الصندوق مرفوض إن كان أي محتوى غير قابل للشحن؛ `voice_message_id` من نفس الجدة.
-- الرسائل الصوتية: `GET/POST /admin/grandmas/{grandmaId}/voice-messages`، `PUT /admin/voice-messages/{id}` — `VoiceMessage {id, uuid (رمز QR، ثابت)، grandma_id, audio_url (URL فقط), title?, status: active|inactive}`. الصلاحيات `grandmas.view` / `grandmas.create_edit` (س13). الصفحة العامة: `GET /voice-messages/{uuid}` (الموقع).
+- الرسائل الصوتية (تسجيل أو أكثر لكل جدة): `GET/POST /admin/grandmas/{grandmaId}/voice-messages`، `PUT /admin/voice-messages/{id}` — `{id, grandma_id, audio_url (يُرفع بـ `POST /admin/uploads/audio`، MP3/M4A ≤ 20 MiB), title?, status: active|inactive}`. الصلاحيات `grandmas.view` / `grandmas.create_edit`. **لا QR في الداشبورد** (قرار Farah 2026-12-01): لا ربط رسالة بصندوق ولا تنزيل رمز؛ `voice_message_id` في الصندوق يُرسل كما وصل.
 - **خيارات التغليف (PackagingOption): لا Endpoint ولا Schema** — `wrapping_type` نص حر (M-10) (س16).
 
 ## 6.7 Super Admin (`x-required-role: super_admin`، بلا مفتاح صلاحية)
@@ -185,7 +186,7 @@ src/
 
 `POST /auth/login {phone, password}` → `AuthResponse {access_token (JWT 15 د), refresh_token (30 يوم، يتدوّر), token_type: Bearer, user: User}`.
 `POST /auth/refresh {refresh_token}` → AuthResponse جديد. `POST /auth/logout {refresh_token}` → 204. `GET /me` → User.
-الحساب `disabled` يُرفض (403). كل المعالجة داخل `api-client` فقط (إرفاق Bearer، تحديث عند 401 مرة واحدة، تسجيل خروج عند فشل التحديث). **لا مصدر لصلاحيات المدير الحالي** (س17).
+الحساب `disabled` يُرفض (403). كل المعالجة داخل `api-client` فقط (إرفاق Bearer، تحديث عند 401 مرة واحدة، تسجيل خروج عند فشل التحديث). الصلاحيات من `GET /me` (`MyProfile.permissions`)، وتُقرأ عند الدخول وبعد كل 403 (v3.1.0، ADR-026).
 
 ---
 
@@ -224,7 +225,8 @@ src/
 | 8 | إدارة المدراء | B | `super_admin` فقط |
 | 9 | سجل النشاطات | B | `super_admin` فقط |
 
-لا أقسام للشحن، المناسبات، الهدايا، الصناديق، التصنيفات/المواسم، الإعدادات، الدفع، العمولة. مكان شاشات التصنيفات/المواسم والصناديق: س12.
+لا أقسام للشحن، المناسبات، الهدايا، الإعدادات، الدفع، العمولة.
+**عناصر فرعية تحت «المنتجات» (قرار 2026-11-30، س12):** «الصناديق والرسائل الصوتية» `/admin/products/boxes` و«التصنيفات والمواسم» `/admin/products/categories-seasons` — ملك B، كل منها بحارس `products.view | products.create_edit`. «المنتجات» نفسها ملك A. القسم يظهر إذا سُمح به أو بأحد عناصره الفرعية.
 
 ---
 
@@ -262,7 +264,7 @@ ADM-00 → ADM-06 (Foundation، Auth، Types، Router)، ADM-10/11 (الجدول
 - **DoD:** الـ Services لا تعرف التوكن؛ Type Check/Lint/Build ✅.
 
 ### ADM-42 — طبقة المعاينة/الـ Mock
-- [ ] **محجوبة على س20** (لم تُنفَّذ). المطلوب في البرومبت: MSW handlers بشكل الـ Swagger + مفتاح env (mock / backend حقيقي).
+- [x] **محسومة — 2026-11-30 (قرار Farah: لا MSW).** يبقى `src/preview/` ببيانات بشكل الـ Swagger وسطر تبديل واحد لكل Feature (§3.1). الأصل: MSW handlers بشكل الـ Swagger + مفتاح env (mock / backend حقيقي).
 
 ### ADM-43 — Auth
 - [x] **Completed — 2026-11-29.** دخول بـ `phone` + `password` عبر `POST /auth/login` (حسب الـ Swagger؛ س18 للتأكيد)، استعادة الجلسة بالـ refresh token، خروج بـ `POST /auth/logout`. حساب `customer` يُرفض. **الصلاحيات فارغة للـ `admin` حتى حل س17** (Super Admin وصول كامل).
@@ -288,7 +290,7 @@ ADM-00 → ADM-06 (Foundation، Auth، Types، Router)، ADM-10/11 (الجدول
 - [x] **Completed — 2026-11-30.** `/admin/customers/:id`: البيانات، العناوين (`customers.view_addresses`)، الطلبات والاشتراكات بترقيم 5 (`customers.view_orders_subscriptions`) مع روابط «كل طلبات/اشتراكات العميل» (C5). الأقسام بلا صلاحية لا تظهر؛ الباك يطلب أيضاً `orders.view`/`subscriptions.view` (س8).
 
 ### ADM-52 — التصنيفات والمواسم
-- [x] **Completed — 2026-11-30.** `/admin/taxonomy` (بلا عنصر Sidebar، س12): تصنيفات (اسم، ظاهر/مخفي) ومواسم (اسم، بداية، نهاية ≥ البداية، الحالة من الباك). إضافة/تعديل بـ `products.create_edit`، القراءة بـ `products.view | products.create_edit`. لا حذف، والترقيم يُقطع من القائمة الكاملة (س10).
+- [x] **Completed — 2026-11-30.** `/admin/products/categories-seasons` (عنصر فرعي تحت «المنتجات»): تصنيفات (اسم، ظاهر/مخفي) ومواسم (اسم، بداية، نهاية ≥ البداية، الحالة من الباك). إضافة/تعديل بـ `products.create_edit`، القراءة بـ `products.view | products.create_edit`. لا حذف، والترقيم يُقطع من القائمة الكاملة (س10).
 
 ### Checkpoint 2
 - [x] **Completed — 2026-11-30.** ملف العميل يعرض طلباته واشتراكاته، و«كل طلبات العميل» يفتح `/admin/orders?customer=ID` مفلتراً. رابط الاشتراكات `/admin/subscriptions?customer=ID` جاهز وينتظر دعم A للمعامل `customer` (C5).
@@ -305,16 +307,35 @@ ADM-00 → ADM-06 (Foundation، Auth، Types، Router)، ADM-10/11 (الجدول
 - [x] **Completed — 2026-11-30.** `/super-admin/activity-logs`: الوقت، المدير (الاسم من قائمة المدراء)، العملية (كما يرسلها الباك)، العنصر (نوع + رقم)، فلاتر المدير والفترة، ترقيم. لا فلتر لنوع العنصر (قيمه غير محددة — س21).
 
 ### ADM-63 — الصناديق
-- [x] **Completed — 2026-11-30.** `/admin/boxes` (بلا عنصر Sidebar): قائمة (`?is_box=true`، بحث، فلتر حالة النشر، ترقيم) + `BoxFormDialog` (حقول المنتج مؤقتاً حتى C8، المحتويات من منتجات نفس الجدة أو بنود نصية، الرسالة الصوتية من رسائل نفس الجدة، قواعد التنفيذ والمخزون، الشحن معطّل إن وُجد محتوى غير قابل للشحن) + `BoxImagesDialog` (روابط فقط). الصلاحيات حسب الـ Swagger (`products.*`).
+- [x] **Completed — 2026-11-30.** `/admin/products/boxes` (عنصر فرعي تحت «المنتجات»): قائمة (`?is_box=true`، بحث، فلتر حالة النشر، ترقيم) + `BoxFormDialog` (حقول المنتج مؤقتاً حتى C8، المحتويات من منتجات نفس الجدة أو بنود نصية، الرسالة الصوتية من رسائل نفس الجدة، قواعد التنفيذ والمخزون، الشحن معطّل إن وُجد محتوى غير قابل للشحن) + `BoxImagesDialog` (روابط فقط). الصلاحيات حسب الـ Swagger (`products.*`).
 
 ### ADM-64 — الرسائل الصوتية وQR
-- [x] **Completed جزئياً — 2026-11-30.** تبويب «الرسائل الصوتية»: اختيار الجدة، القائمة (العنوان، مشغّل، الحالة، رمز QR مع نسخ)، إضافة/تعديل (رابط التسجيل، العنوان، مفعّلة/معطّلة) بصلاحيات `grandmas.*` (س13). **صورة QR غير منفّذة** (س14: مكتبة + الرابط العام).
+- [x] **Completed — 2026-12-01.** تبويب «الرسائل الصوتية»: اختيار الجدة، القائمة (العنوان، مشغّل، الحالة)، إضافة/تعديل (رفع أو رابط، مفعّلة/معطّلة) بصلاحيات `grandmas.*`. **لا QR** بقرار Farah.
 
 ### ADM-65 — خيارات التغليف
-- [ ] **محجوبة على س16** (لا Endpoint) — لم تُنفَّذ.
+- [ ] **مؤجلة (رد الباك B20):** تطوير منتج منفصل يحتاج قراراً وعقداً؛ لا شاشة الآن. `wrapping_type` يبقى نصاً حراً.
 
 ### Checkpoint 3
-- [x] **Completed جزئياً — 2026-11-30.** مدير النظام يضيف مديراً بصلاحياته ويعدّلها ويعطّله ويرى السجل ✅؛ الصندوق يُفتح مع رسالته الصوتية ويُحفظ عبر الـ API ✅ (لم يُختبر حفظ حقيقي بلا باك). إخفاء الأقسام لمدير بلا صلاحية مفعّل في الكود لكن لم يُختبر بجلسة `admin` (س17).
+- [x] **Completed جزئياً — 2026-11-30.** مدير النظام يضيف مديراً بصلاحياته ويعدّلها ويعطّله ويرى السجل ✅؛ الصندوق يُفتح مع رسالته الصوتية ويُحفظ عبر الـ API ✅ (لم يُختبر حفظ حقيقي بلا باك). إخفاء الأقسام لمدير بلا صلاحية مفعّل في الكود (الصلاحيات من `/me` منذ v3.1.0) ولم يُختبر مع باك حقيقي.
+
+## Stage W — بعد تحديث الـ Swagger (رد الباك 2026-11-30)
+
+> لا تبدأ أي مهمة هنا قبل نشر العقد المحدث في `docs/api/swagger.yaml` وإعادة توليد الـ Types وتحديث `ENDPOINTS.md`.
+
+### ADM-70 — صلاحيات المدير من `/me` (B1)
+- [x] **Completed — 2026-11-30 (v3.1.0).** الدخول والاستعادة يقرآن `GET /me` (`MyProfile.permissions`)، ويُعاد قراءته بعد أي `403` (مرة واحدة في كل مرة). `super_admin` كامل بالدور.
+
+### ADM-71 — رفع الصور والصوت (B18)
+- [x] **Completed — 2026-11-30 (v3.1.0).** `FileUploadButton`: صور الصندوق (`POST /admin/uploads/images` ثم ربط الرابط بالمنتج) والتسجيل الصوتي (`POST /admin/uploads/audio` يملأ `audio_url`)، مع فحص النوع والحجم في الواجهة (5/20 ميغابايت) وأخطاء 413/415 بالعربية. الإدخال اليدوي للرابط باقٍ.
+
+### ADM-72 — عرض وتنزيل QR (B19)
+- [x] **ملغاة — 2026-12-01 (قرار Farah: لا QR في الداشبورد).** حُذفت `VoiceQrDialog` وصورة المعاينة وعمود/إجراء QR وربط الرسالة في نموذج الصندوق.
+
+### ADM-74 — أهلية الشحن على مستوى التصنيف (v3.1.0)
+- [x] **Completed — 2026-11-30.** `Category.allows_shipping` (إلزامي في `CategoryInput`): عمود ومفتاح في التصنيفات، ونموذج الصندوق يعطّل الشحن إن كان التصنيف لا يسمح (إضافة لقاعدة المحتويات). R1: الباك أكد أنه الحقل المعتمد بدل اسم «الطبخات»، وأنه يجب أن يرفض الشحن لتصنيف لا يسمح (رمز الخطأ غير موثق بعد).
+
+### ADM-73 — تحسينات العقد
+- [ ] **لم تُنشر في v3.1.0.** حسب ما يُنشر لاحقاً: بحث الطلبات (B11)، أعداد العملاء (B15)، فرض صلاحيات العناوين والتاريخ (B3)، اسم المدير وترجمة قيم السجل (B22)، بحث المدراء (B23)، ترقيم المواسم والرسائل (B16).
 
 ---
 
@@ -331,14 +352,40 @@ ADM-00 → ADM-06 (Foundation، Auth، Types، Router)، ADM-10/11 (الجدول
 
 # 12. الأسئلة المفتوحة (لا تُحل ذاتياً)
 
+> **2026-11-30:** أسئلة الباك مجمّعة ومرتّبة بالأولوية في `docs/api/BACKEND_QUESTIONS.md` (B1–B23). القرار الداخلي الوحيد الباقي: س23 (عقد C6 مع A).
+
+## 12.0 رد الباك (2026-11-30) — `docs/api/BACKEND_ANSWERS.md`
+
+> القاعدة: لا يُستخدم أي حقل أو endpoint جديد قبل نشره في `swagger.yaml`.
+
+**تعارضات مع concept — حسمتها Farah (2026-11-30):**
+- **B7 / س1 — التأكيد التلقائي: نتبع الباك.** نجاح الدفع الإلكتروني يحوّل الطلب تلقائياً إلى `confirmed/paid`. «قبول» يظهر فقط لطلب `pending` نقدي؛ طلب `pending` إلكتروني غير مدفوع يعرض «بانتظار دفع العميل» مع «رفض» و«إلغاء». (يخالف concept §35 بقرار Farah.)
+- **B14 / س7 — ساعات استقبال الجدة: تُلغى** (concept §36). أُزيلت من نموذج الطلب وصفحة التفاصيل؛ طُلب من الباك حذفها من العقد (R2).
+
+**محسوم ومطبّق:**
+- B2: الدخول بالهاتف لكل الأدوار، بلا فرض صيغة (مطبّق: 6–20 فقط).
+- B5: الـ 26 مفتاحاً فقط (مطبّق).
+- B6: الباك يحذف الكتل غير المسموحة؛ «أحدث الطلبات» لم تعد مربوطة بـ `dashboard.view_attention_orders` في الواجهة (2026-11-30). مفتاحها مفتوح عند الباك.
+- B9: الرفض = `cancelled` مع `cancel_reason`؛ الاسترداد يدوي، والجزئي يجعل الحالة `refunded`. الواجهة تعرض `reject_reason` و`cancel_reason` إن وُجدا، وزر الاسترداد للملغي المدفوع (شرط الإلغاء غير موثق عندهم).
+- B10: إلغاء الإدارة من `pending`/`confirmed`، و`can_cancel` للعميل فقط (مطبّق؛ الواجهة لا تستخدم `can_cancel` للإدارة).
+- B12: إجمالي السطر = الكمية × سعر الوحدة للعرض (مطبّق 2026-11-30).
+- B13: `delivery_date` = موعد التسليم المجدول أو أقرب موعد؛ لا يُسمّى «تاريخ إرسال/مناسبة» (العمود «موعد التسليم» مطابق).
+- B17: الرسائل الصوتية بـ `grandmas.view` / `grandmas.create_edit` (مطبّق).
+- B19: التسجيل ثابت لنوع الصندوق (لا علاقة بالطلب) — مطابق.
+- B20: لا خيارات تغليف ولا شاشة إدارة الآن (ADM-65 مؤجلة بقرار الباك).
+
+**نُشر وطُبّق:** v3.1.0 — B1 (`/me.permissions`)، B18 (الرفع)، `Category.allows_shipping`؛ v3.3.0 — `PermissionKey` enum، حذف `reject_reason` (الرفض = `cancel_reason`). B19 (QR) نُشر لكن **لا يُستخدم** بقرار Farah. الباقي المفتوح: `docs/api/BACKEND_OPEN_ITEMS.md`.
+
+**ما زال ينتظر الباك:** B3 فرض صلاحيات العناوين وتاريخ العميل والحقول المنفصلة، B4 سلوك حفظ مجموعة ناقصة، B11 بحث الطلبات، B15 أعداد العملاء، B16 توحيد ترقيم المواسم والرسائل، B21 الشحن مع بند نصي، B22 اسم المدير وقيم السجل، B23 بحث المدراء.
+
 **الطلبات والدفع**
-- **س1 — التأكيد التلقائي:** concept §35: نجاح الدفع لا يؤكد الطلب؛ يبقى `pending` حتى تراجعه الإدارة. الـ Swagger (`approve`، webhook، `PATCH payment_status=paid`): الطلب المدفوع ينتقل إلى `confirmed` تلقائياً. أيهما؟
+- ~~**س1 — التأكيد التلقائي**~~ **محسوم (Farah، 2026-11-30): نتبع الباك** (§12.0 B7).
 - **س2 — الرفض والاسترداد:** concept: رفض المدفوع ⇒ `refunded` تلقائياً، و`cancel_reason` للرفض والإلغاء. الـ Swagger: `reject_reason` حقل منفصل، والاسترداد يُسجَّل يدوياً عبر `/refunds` ويسمح بالجزئي (C-04 مفتوح عند الباك: متى يصبح `refunded` بعد استرداد جزئي؟).
 - **س3 — إلغاء الإدارة:** الـ Swagger يحصره في `pending`/`confirmed`؛ concept «وفق السياسة وقرار Backend».
 - **س4 — ترتيب الدفع في الشحن/المناسبات:** concept: الدفع قبل إرسال الطلب (يصل `pending`+`paid`). الـ Swagger: `POST /orders` ثم `POST /payments` (`gateway_action` شكله TBD، M-05) ⇒ قد يظهر طلب شحن `pending`+`unpaid` في الجدول. كيف يتصرف زر القبول؟
 - **س5 — البحث:** فلتر «العميل أو رقم الطلب» (concept §15) بلا معامل `q` في `GET /admin/orders`، ولا `order_number` غير `id`.
 - **س6 — حقول تفاصيل ناقصة:** صورة المنتج، وحدة البيع، إجمالي السطر، محتويات الصندوق داخل الطلب، ملاحظات التحضير لكل منتج — غير موجودة في `OrderItem`.
-- **س7 — `grandma_contact.order_hours_from/to`:** concept §36 «لا ساعات استقبال». نعرضها؟
+- ~~**س7 — ساعات استقبال الجدة**~~ **محسوم (Farah، 2026-11-30): تُلغى** (§12.0 B14).
 - **س9 — `delivery_date`:** معناه حسب النوع مفتوح عند الباك (A-05): تاريخ تسليم أم إرسال للشحن أم تاريخ المناسبة؟
 
 **العملاء**
@@ -347,25 +394,25 @@ ADM-00 → ADM-06 (Foundation، Auth، Types، Router)، ADM-10/11 (الجدول
 **الكتالوج والصناديق**
 - **س10 — التصنيفات/المواسم/الرسائل الصوتية:** لا `DELETE` للتصنيفات والمواسم، وقوائم التصنيفات والمواسم والرسائل الصوتية مصفوفات بلا ترقيم (قاعدة «كل القوائم بترقيم»). كيف يُميَّز تصنيف «صناديق»/«طبخات» (M-23)؟
 - **س11 — صلاحيات بأسماء قديمة في أوصاف الـ Swagger:** `events`، `gifts`، `categories`، `boxes_gifts` ليست من الـ 26. نعتمد `x-required-permission` الفعلي؟
-- **س12 — مكان الشاشات (حالياً `/admin/taxonomy` بلا أي رابط يصل إليها):** التصنيفات/المواسم «شاشة فرعية صغيرة» والصناديق بلا قسم في الـ Sidebar. تحت قسم المنتجات (ملك A، مسارات `part-a-routes`)؟ أم مسار مستقل غير ظاهر في الـ Sidebar؟
+- ~~**س12 — مكان الشاشات**~~ **محسوم (2026-11-30):** عناصر فرعية تحت «المنتجات» في الـ Sidebar (§8).
 - **س13 — صلاحيات الرسائل الصوتية:** التقسيم: «تتبع صلاحيات المنتجات». الـ Swagger: `grandmas.view` / `grandmas.create_edit` ومسارها تحت `/admin/grandmas/{id}` (Feature A).
-- **س14 — QR:** نولّد صورة QR في الواجهة (يحتاج مكتبة)؟ وما الرابط المشفَّر (عنوان صفحة الموقع العامة + `uuid`)؟
-- **س15 — الرفع:** الصور والصوت URL فقط (لا Endpoint رفع). من أين يأتي الـ URL للمدير؟
+- ~~**س14 — QR**~~ **محسوم (2026-11-30):** لا مكتبة في الداشبورد؛ صورة الرمز يعيدها الباك مع الصندوق (سؤال الحقل: B19).
+- ~~**س15 — الرفع**~~ **محسوم (v3.1.0):** `POST /admin/uploads/images|audio` (S3) تعيد رابطاً ثابتاً.
 - **س16 — خيارات التغليف:** لا Endpoint ولا Schema؛ `wrapping_type` نص حر (M-10). قائمة ثابتة في الواجهة أم ننتظر الباك؟
 
 **Auth والصلاحيات**
-- **س17 — صلاحيات المدير الحالي:** `login`/`refresh`/`/me` تعيد `User` بلا `permissions`، و`/super-admin/admins/{id}` لـ Super Admin فقط. لا مصدر للـ Sidebar والـ Guards. نطلب من الباك إضافة `permissions` لـ `/me` أو `AuthResponse`؟
+- ~~**س17 — صلاحيات المدير الحالي**~~ **محسوم (v3.1.0):** `GET /me` يعيد `permissions` للأدمن.
 - **س18 — معرّف دخول الأدمن:** الـ Swagger `phone` (M-01 «غير محدد للأدمن»)، والكود الحالي بريد.
-- **س19 — حفظ الـ refresh token:** ذاكرة فقط (يخرج عند التحديث) أم `localStorage`/`sessionStorage`؟ (قرار أمني.)
+- ~~**س19 — حفظ الـ refresh token**~~ **محسوم (Farah، 2026-11-29):** `localStorage`، والـ access token في الذاكرة.
 - **س22 — منح العرض تلقائياً:** في الواجهة (PermissionPicker) أم يفرضه الباك؟ ومفاتيح بلا Endpoint (`products.manage_price_stock`, `products.manage_availability_publish`, `grandmas.change_status`): تظهر في المصفوفة كما هي؟
 
 **بيئة العمل**
-- **س20 — MSW:** البرومبت يطلب MSW handlers + مفتاح env، وCLAUDE.md يمنع MSW، وMSW ليست مكتبة موافقاً عليها، والقائم `src/preview/`. نستبدل `src/preview` بـ MSW؟
+- ~~**س20 — MSW**~~ **محسوم (2026-11-30):** لا MSW؛ `src/preview/` بشكل الـ Swagger وسطر تبديل لكل Feature.
 - **س21 — سجل النشاطات:** `ActivityLog` يعيد `user_id` فقط (لا اسم)، والعمليات وأنواع العناصر مفتوحة (M-15) فتُعرض كما يرسلها الباك (مثل `order.rejected`). حالياً الأسماء من `/super-admin/admins` (أول 100). نطلب الاسم في الـ response + قائمة ثابتة بقيم `action`/`entity_type` لترجمتها وفلترتها؟
 - **س23 — عقد C6:** إن كانت الـ Types مولّدة من الـ Swagger، هل يبقى على A كتابة Types/handlers لـ Category/Season/Box/VoiceMessage، أم handlers فقط (حسب س20)؟
-- **س24 — `cart`:** في قائمة Features التقسيم لكنه في الموقع. لا مجلد له في `admin/`؟
+- ~~**س24 — `cart`**~~ **محسوم (2026-11-30):** لا سلة في الداشبورد (السلة في الموقع).
 - **س26 — «أحدث الطلبات» في الرئيسية:** concept §14 لا يربطها بصلاحية، والـ Swagger يعيدها مع الكتل. وضعتها مؤقتاً تحت `dashboard.view_attention_orders`. هل هذا صحيح؟
-- **س25 — البنية:** التقسيم يذكر `auth, cart, orders, customers, admins, taxonomy, boxes`. الرئيسية (`dashboard-home`) وسجل النشاطات: Feature مستقلة أم داخل `orders`/`admins`؟
+- ~~**س25 — البنية**~~ **محسوم (2026-11-30):** الرئيسية `dashboard-home` مستقلة، والسجل داخل `admins/` (§5).
 
 ---
 

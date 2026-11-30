@@ -2,7 +2,8 @@
  * @data PREVIEW_PRODUCTS, PREVIEW_VOICE_MESSAGES
  * @feature preview (TEMPORARY)
  * @purpose A few products and two boxes in the raw Swagger `AdminProduct` shape (boxes link to
- *          the products they contain), plus grandma voice messages with their QR uuid.
+ *          the products they contain), plus grandma voice recordings (raw shape keeps uuid /
+ *          public_url; the dashboard does not use them — no QR).
  * @rules TODO: Replace with real API integration (delete with src/preview/).
  *        Product names match the preview orders.
  * @used-by boxes.preview.ts
@@ -26,6 +27,7 @@ export const PREVIEW_VOICE_MESSAGES: ApiSchema<"VoiceMessage">[] = [
     title: "حكاية المكدوس",
     audio_url: "https://cdn.example.com/voice/umm-mohammad-1.mp3",
     status: "active",
+    public_url: "https://mouneh.example/voice/6f1c2a7e-3b84-4d0e-9a51-2c7d8e9f0a11",
   },
   {
     id: "2",
@@ -34,6 +36,7 @@ export const PREVIEW_VOICE_MESSAGES: ApiSchema<"VoiceMessage">[] = [
     title: "دعاء الضيافة",
     audio_url: "https://cdn.example.com/voice/umm-mohammad-2.mp3",
     status: "inactive",
+    public_url: "https://mouneh.example/voice/a3d9e1f4-7c62-4b8a-8e0d-5f1b2c3d4e22",
   },
   {
     id: "3",
@@ -42,13 +45,14 @@ export const PREVIEW_VOICE_MESSAGES: ApiSchema<"VoiceMessage">[] = [
     title: "سرّ المعمول",
     audio_url: "https://cdn.example.com/voice/fatima-1.mp3",
     status: "active",
+    public_url: "https://mouneh.example/voice/c8b7a6f5-1e2d-4c3b-9a8f-7e6d5c4b3a33",
   },
 ]
 
 function product(
   id: string,
   grandma: { id: string; name: string },
-  category: { id: string; name: string; status: "active" | "hidden" },
+  category: (typeof PREVIEW_CATEGORIES)[number],
   name: string,
   price: number,
   sale_unit: string,

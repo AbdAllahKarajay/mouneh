@@ -3,15 +3,18 @@
  * @feature boxes
  * @purpose Add / edit a box (concept §18): grandma, category, season, name, description, price,
  *          sale unit, storage, publish status, fulfillment (lead time / stock), scheduling,
- *          sales channels incl. shipping eligibility, contents with quantities, voice message.
+ *          sales channels incl. shipping eligibility, contents with quantities.
  * @props boxId (null = add), onClose, onSaved.
  * @data Loads the box (edit) and lookups through boxes hooks; saves with boxesApi.save
  *       (POST / PUT /admin/products with `box`).
  * @rules - Guides the Swagger rules; the Backend enforces them (422 / 409):
  *          made_to_order ⇒ lead time ≥ 1, scheduling on, no stock; ready ⇒ stock required;
- *          shipping only when every product in the box is shippable; the voice message belongs to
- *          the same grandma (options are that grandma's messages).
- *        - Changing the grandma clears product contents and the voice message.
+ *          shipping only when the category allows it (`allows_shipping`, v3.1.0) and every product
+ *          in the box is shippable.
+ *        - No QR / voice-message linking in the dashboard (Farah, 2026-12-01): an existing
+ *          `voice_message_id` is sent back unchanged; new boxes send none.
+ *        - Changing the grandma clears product contents (and an existing voice link, which must
+ *          belong to the same grandma).
  *        - Product fields are built here until Part A's shared fields component exists (C8).
  * @uses FormDialog, form fields, useBoxLookups, useGrandmaContent, useVoiceMessages, boxesApi
  * @used-by BoxesPage
@@ -21,8 +24,8 @@ import { useCallback, useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { boxesApi } from "@/features/boxes/api/boxes.api"
-import { useBoxLookups, useGrandmaContent, useVoiceMessages } from "@/features/boxes/hooks/useBoxes"
-import { boxesLabels, fulfillmentLabels, productStatusLabels, voiceStatusLabels } from "@/features/boxes/labels"
+import { useBoxLookups, useGrandmaContent } from "@/features/boxes/hooks/useBoxes"
+import { boxesLabels, fulfillmentLabels, productStatusLabels } from "@/features/boxes/labels"
 import type { Box, BoxContentItem, FulfillmentType, ProductInput, ProductStatus } from "@/features/boxes/types/box.types"
 import { ErrorState } from "@/shared/components/error-state/ErrorState"
 import { FormDialog } from "@/shared/components/form-dialog/FormDialog"
@@ -150,13 +153,15 @@ function BoxForm({ boxId, initial, onClose, onSaved }: { boxId: string | null; i
   const [errors, setErrors] = useState<Record<string, string>>({})
   const lookups = useBoxLookups()
   const products = useGrandmaContent(v.grandma_id || null)
-  const voices = useVoiceMessages(v.grandma_id || null)
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setV((current) => ({ ...current, [key]: value }))
   const madeToOrder = v.fulfillment_type === "made_to_order"
   const productOptions = products.data ?? []
   const shippableById = new Map(productOptions.map((p) => [p.id, p.shippable]))
-  const shippingBlocked = v.items.some((item) => item.product_id && shippableById.get(item.product_id) === false)
+  const contentBlocksShipping = v.items.some((item) => item.product_id && shippableById.get(item.product_id) === false)
+  const category = lookups.categories.data?.find((c) => c.id === v.category_id)
+  const categoryBlocksShipping = category ? !category.allows_shipping : false
+  const shippingBlocked = contentBlocksShipping || categoryBlocksShipping
   const hasTextItems = v.items.some((item) => !item.product_id)
 
   const options = (list: { id: string; name: string }[] | undefined) => (list ?? []).map((o) => ({ value: o.id, label: o.name }))
@@ -271,7 +276,11 @@ function BoxForm({ boxId, initial, onClose, onSaved }: { boxId: string | null; i
             />
           ))}
         </div>
-        {shippingBlocked && <p className="rounded-md bg-warning/15 px-3 py-2 text-sm">{F.shippingBlocked}</p>}
+        {shippingBlocked && (
+          <p className="rounded-md bg-warning/15 px-3 py-2 text-sm">
+            {categoryBlocksShipping ? F.shippingCategoryBlocked : F.shippingBlocked}
+          </p>
+        )}
         {!shippingBlocked && v.channels.shipping && hasTextItems && <p className="text-sm text-muted-foreground">{F.shippingFreeText}</p>}
       </Section>
 
@@ -335,25 +344,6 @@ function BoxForm({ boxId, initial, onClose, onSaved }: { boxId: string | null; i
         )}
       </Section>
 
-      <Section title={F.sections.voice}>
-        {!v.grandma_id ? (
-          <p className="text-sm text-muted-foreground">{F.pickGrandmaFirst}</p>
-        ) : (
-          <SelectField
-            label={F.voiceMessage}
-            options={[
-              { value: NONE, label: F.noVoice },
-              ...(voices.data ?? []).map((m) => ({
-                value: m.id,
-                label: `${m.title ?? m.uuid.slice(0, 8)} — ${voiceStatusLabels[m.status]}`,
-              })),
-            ]}
-            value={v.voice_message_id ?? NONE}
-            error={voices.error?.message}
-            onValueChange={(value) => set("voice_message_id", value === NONE ? null : value)}
-          />
-        )}
-      </Section>
     </FormDialog>
   )
 }

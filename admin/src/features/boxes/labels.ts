@@ -1,8 +1,8 @@
 /**
  * @labels boxesLabels
  * @feature boxes
- * @purpose Arabic UI strings for boxes, their form and images, and grandma voice messages / QR.
- * @spec concept.md §18 (الصناديق), §10.4 (QR الصوتي)
+ * @purpose Arabic UI strings for boxes, their form and images, and grandma voice recordings.
+ * @spec concept.md §18 (الصناديق)
  */
 import type { AvailabilityLabel, FulfillmentType, ProductStatus, VoiceMessageStatus } from "@/features/boxes/types/box.types"
 
@@ -28,7 +28,6 @@ export const boxesLabels = {
     stock: "المخزون",
     channels: "القنوات",
     contents: "المحتويات",
-    voice: "رسالة صوتية",
     edit: "تعديل",
     images: "الصور",
     empty: "لا توجد صناديق",
@@ -43,7 +42,7 @@ export const boxesLabels = {
     editTitle: "تعديل الصندوق",
     description: "الصندوق منتج يتبع جدة واحدة وله مخزون مستقل عن محتوياته.",
     sharedNote: "حقول المنتج هنا مؤقتة حتى يتوفر مكوّن الحقول المشتركة من Part A (C8).",
-    sections: { basics: "البيانات الأساسية", sale: "البيع والتنفيذ", channels: "قنوات البيع", contents: "المحتويات", voice: "الرسالة الصوتية (QR)" },
+    sections: { basics: "البيانات الأساسية", sale: "البيع والتنفيذ", channels: "قنوات البيع", contents: "المحتويات" },
     grandma: "الجدة",
     category: "التصنيف",
     season: "الموسم",
@@ -60,6 +59,7 @@ export const boxesLabels = {
     allowScheduling: "يسمح بالجدولة",
     madeToOrderScheduling: "المنتج الذي يُحضَّر عند الطلب يسمح بالجدولة دائماً.",
     shippingBlocked: "لا تُفعَّل أهلية الشحن: بعض محتويات الصندوق غير صالحة للشحن.",
+    shippingCategoryBlocked: "لا تُفعَّل أهلية الشحن: التصنيف المختار لا يسمح بالشحن.",
     shippingFreeText: "البنود النصية لا يمكن التحقق من صلاحيتها للشحن هنا؛ الخادم يتحقق عند الحفظ.",
     addProductItem: "إضافة منتج",
     addTextItem: "إضافة بند نصي",
@@ -68,8 +68,6 @@ export const boxesLabels = {
     quantity: "الكمية",
     removeItem: "حذف البند",
     pickGrandmaFirst: "اختر الجدة أولاً.",
-    voiceMessage: "الرسالة الصوتية",
-    noVoice: "بدون رسالة",
     errors: {
       grandma: "اختر الجدة.",
       category: "اختر التصنيف.",
@@ -82,10 +80,18 @@ export const boxesLabels = {
       item: "كل بند يحتاج منتجاً أو اسماً وكمية أكبر من صفر.",
     },
   },
+  upload: {
+    choose: "رفع ملف",
+    uploading: "جارٍ الرفع…",
+    imageHint: "JPEG أو PNG أو WebP حتى 5 ميغابايت.",
+    audioHint: "MP3 أو M4A حتى 20 ميغابايت.",
+    wrongType: "نوع الملف غير مدعوم.",
+    tooLarge: (mb: number) => `حجم الملف أكبر من ${mb} ميغابايت.`,
+  },
   images: {
     title: (name: string) => `صور «${name}»`,
-    description: "أضف الصور بروابط مباشرة (لا يوجد رفع ملفات في الـ API حالياً).",
-    url: "رابط الصورة",
+    description: "ارفع صورة من جهازك أو أضف رابطاً مباشراً.",
+    url: "أو رابط الصورة",
     add: "إضافة",
     remove: "حذف الصورة",
     empty: "لا توجد صور",
@@ -99,17 +105,13 @@ export const boxesLabels = {
     title: "العنوان",
     audio: "التسجيل",
     status: "الحالة",
-    qr: "رمز QR",
-    copy: "نسخ الرمز",
-    copied: "تم النسخ",
     edit: "تعديل",
     empty: "لا توجد رسائل صوتية لهذه الجدة",
     noAccess: "عرض الرسائل الصوتية يحتاج صلاحية عرض الجدّات.",
     addTitle: "إضافة رسالة صوتية",
     editTitle: "تعديل الرسالة الصوتية",
-    formDescription: "أدخل رابط التسجيل. رمز QR يُنشئه الخادم ولا يتغير؛ تعطيل الرسالة يوقف تشغيلها من الرمز.",
+    formDescription: "ارفع التسجيل أو أدخل رابطه. يمكن للجدة أكثر من تسجيل؛ التسجيل المعطّل لا يُعرض.",
     audioUrl: "رابط التسجيل",
     audioUrlInvalid: "أدخل رابطاً صحيحاً يبدأ بـ https://",
-    qrNote: "الرمز المطبوع على الصندوق يفتح صفحة عامة فيها الرسالة فقط. صورة رمز QR ستتوفر بعد تحديد رابط الصفحة العامة.",
   },
 } as const

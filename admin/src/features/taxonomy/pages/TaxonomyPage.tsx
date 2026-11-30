@@ -4,12 +4,12 @@
  * @purpose Small sub-screen for categories (Active / Hidden) and seasons (name, start, end,
  *          computed status), with add / edit (concept §18; work split 2026-11-28).
  * @data useCategories / useSeasons → taxonomyApi.
- * @rules - Not a sidebar section (concept §13); reached at /admin/taxonomy (placement: §12 Q12).
+ * @rules - Sub-page under «المنتجات» in the sidebar (concept §13: not a section of its own).
  *        - Route needs products.view or products.create_edit; add / edit buttons need
  *          products.create_edit. No delete (not in the Swagger, §12 Q10).
  *        - Linking a product / box / plan to a season or category happens in their own forms.
  * @uses DataTable, DataTableRowActions, StatusBadge, CategoryFormDialog, SeasonFormDialog, usePermission
- * @used-by part-b-routes.tsx (/admin/taxonomy)
+ * @used-by part-b-routes.tsx (/admin/products/categories-seasons)
  * @spec concept.md §18 · swagger /admin/categories, /admin/seasons
  */
 import { CalendarRangeIcon, PencilIcon, PlusIcon, TagsIcon } from "lucide-react"
@@ -69,6 +69,11 @@ export function TaxonomyPage() {
           cell: ({ getValue }) => (
             <StatusBadge label={categoryStatusLabels[getValue()]} tone={getValue() === "active" ? "success" : "neutral"} />
           ),
+        }),
+        categoryCol.accessor("allows_shipping", {
+          header: C.shipping,
+          enableSorting: false,
+          cell: ({ getValue }) => (getValue() ? taxonomyLabels.yes : taxonomyLabels.no),
         }),
         ...(canEdit
           ? [

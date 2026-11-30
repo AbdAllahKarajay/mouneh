@@ -7,6 +7,9 @@
  *        - `owner: "A"` items link to Part A pages. Part A owns those routes, pages and logic.
  *        - `visibility: "super_admin"` items are shown only to Super Admin.
  *        - Items without `requiredPermission` are available to any signed-in admin.
+ *        - `children` are sub-pages shown under their section (concept §13: boxes and categories /
+ *          seasons are not sections of their own; they live under «المنتجات»). Each child has its
+ *          own route, owner and requirement; the parent shows when it or any child is allowed.
  * @used-by AppSidebar, SiteHeader (title fallback)
  * @spec concept.md §13
  */
@@ -14,11 +17,13 @@ import type { LucideIcon } from "lucide-react"
 import {
   ChartColumnIcon,
   ContactRoundIcon,
+  GiftIcon,
   HistoryIcon,
   LayoutDashboardIcon,
   PackageIcon,
   RepeatIcon,
   ShoppingBagIcon,
+  TagsIcon,
   UserCogIcon,
   UsersRoundIcon,
 } from "lucide-react"
@@ -42,11 +47,13 @@ export type SidebarItem = {
   requiredPermission?: PermissionKey | readonly PermissionKey[]
   /** Match the route exactly (used for index routes such as the home page). */
   end?: boolean
+  /** Sub-pages listed under this item. */
+  children?: SidebarItem[]
 }
 
 /** Finds the sidebar item registered for a route (throws if missing, to catch config drift). */
 export function getSidebarItem(route: string): SidebarItem {
-  const item = sidebarItems.find((candidate) => candidate.route === route)
+  const item = sidebarItems.flatMap((candidate) => [candidate, ...(candidate.children ?? [])]).find((candidate) => candidate.route === route)
   if (!item) throw new Error(`No sidebar item for route ${route}`)
   return item
 }
@@ -62,7 +69,19 @@ export const sidebarItems: SidebarItem[] = [
   // Admin navigation (concept.md §13): a section shows when the admin holds any key in it.
   { label: nav.home, route: ROUTES.root, icon: LayoutDashboardIcon, group: "main", owner: "B", visibility: "all", requiredPermission: [P.dashboardViewStats, P.dashboardViewAttentionOrders, P.dashboardViewUpcomingDeliveries], end: true },
   { label: nav.orders, route: ROUTES.orders, icon: ShoppingBagIcon, group: "main", owner: "B", visibility: "all", requiredPermission: P.ordersView },
-  { label: nav.products, route: ROUTES.products, icon: PackageIcon, group: "main", owner: "A", visibility: "all", requiredPermission: P.productsView },
+  {
+    label: nav.products,
+    route: ROUTES.products,
+    icon: PackageIcon,
+    group: "main",
+    owner: "A",
+    visibility: "all",
+    requiredPermission: P.productsView,
+    children: [
+      { label: nav.boxes, route: ROUTES.boxes, icon: GiftIcon, group: "main", owner: "B", visibility: "all", requiredPermission: [P.productsView, P.productsCreateEdit] },
+      { label: nav.taxonomy, route: ROUTES.taxonomy, icon: TagsIcon, group: "main", owner: "B", visibility: "all", requiredPermission: [P.productsView, P.productsCreateEdit] },
+    ],
+  },
   { label: nav.grandmas, route: ROUTES.grandmas, icon: UsersRoundIcon, group: "main", owner: "A", visibility: "all", requiredPermission: P.grandmasView },
   { label: nav.subscriptions, route: ROUTES.subscriptions, icon: RepeatIcon, group: "main", owner: "A", visibility: "all", requiredPermission: [P.subscriptionsView, P.subscriptionsViewDeliveries] },
   { label: nav.customers, route: ROUTES.customers, icon: ContactRoundIcon, group: "main", owner: "B", visibility: "all", requiredPermission: P.customersView },

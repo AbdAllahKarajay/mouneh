@@ -31,9 +31,9 @@ const activityLogHttpTransport = {
 export type ActivityLogTransport = typeof activityLogHttpTransport
 
 // TODO: Replace with real API integration — the preview branch is dev-only (src/preview/).
-export const activityLogApi: ActivityLogTransport = PREVIEW_DATA_ENABLED
-  ? activityLogPreviewTransport
-  : activityLogHttpTransport
+const transport: ActivityLogTransport = PREVIEW_DATA_ENABLED ? activityLogPreviewTransport : activityLogHttpTransport
+
+export const activityLogApi = { list: transport.list }
 
 /** Display names for the entity types named in concept §25; other values are shown as sent. */
 const entityTypeLabels: Record<string, string> = {

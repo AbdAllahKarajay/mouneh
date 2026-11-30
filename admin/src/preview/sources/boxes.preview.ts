@@ -4,8 +4,8 @@
  * @purpose Serves the preview boxes, products, lookups and voice messages through the raw boxes
  *          transport (Swagger shapes), with the list filters and paging applied like the Backend.
  * @rules - TODO: Replace with real API integration (delete with src/preview/).
- *        - Reads only: create / update / images / voice-message saves fail with "not available in
- *          preview" (no fake success).
+ *        - Reads only: create / update / images / uploads / voice-message saves fail with "not
+ *          available in preview" (no fake success).
  * @used-by features/boxes/api/boxes.api.ts (only when PREVIEW_DATA_ENABLED)
  */
 import type { BoxesTransport } from "@/features/boxes/api/boxes.api"
@@ -50,4 +50,6 @@ export const boxesPreviewTransport: BoxesTransport = {
   voiceMessages: (grandmaId, signal) => previewDelay(PREVIEW_VOICE_MESSAGES.filter((m) => m.grandma_id === grandmaId), signal),
   createVoiceMessage: () => previewUnavailable(),
   updateVoiceMessage: () => previewUnavailable(),
+  uploadImage: () => previewUnavailable(),
+  uploadAudio: () => previewUnavailable(),
 }

@@ -8,15 +8,31 @@
 
 - Enabled only with `npm run dev` **and** `VITE_PREVIEW_DATA=true` in `admin/.env.local`
   (`src/preview/preview-mode.ts`). In production builds the switch is the constant `false`.
-- Each feature API service keeps its real HTTP implementation and ends with one switch:
+- The data has the **exact raw Swagger shapes** (typed with the generated `@/shared/types/api`), so
+  it goes through the same mapping as the Backend responses. Pages and hooks cannot tell the
+  difference.
+- Each feature API service has one raw `transport` and exactly one switch line:
 
   ```ts
   // TODO: Replace with real API integration — the preview branch is dev-only (src/preview/).
-  export const ordersApi: OrdersApi = PREVIEW_DATA_ENABLED ? ordersPreviewApi : ordersHttpApi
+  const transport: OrdersTransport = PREVIEW_DATA_ENABLED ? ordersPreviewTransport : ordersHttpTransport
   ```
 
-  Pages and hooks are unchanged; they cannot tell where the data comes from.
-- No network interception, no MSW, no mocking library, nothing sent anywhere.
+- No network interception, no MSW, no mocking library, nothing sent anywhere (Farah, 2026-11-30).
+
+## Switch points (7)
+
+| Feature | File |
+|---|---|
+| orders | `features/orders/api/orders.api.ts` |
+| home | `features/dashboard-home/api/dashboard.api.ts` |
+| customers | `features/customers/api/customers.api.ts` |
+| categories / seasons | `features/taxonomy/api/taxonomy.api.ts` |
+| boxes / voice messages | `features/boxes/api/boxes.api.ts` |
+| admins | `features/admins/api/admins.api.ts` |
+| activity log | `features/admins/activity-log/activity-log.ts` |
+
+To see a page with the real Backend instead: set `VITE_PREVIEW_DATA=` (empty) and `VITE_API_BASE_URL`.
 
 ## Contents
 
@@ -41,7 +57,6 @@
 ## Removing it
 
 1. Delete `src/preview/`.
-2. In each `features/**/api/*.ts` (and `features/admins/activity-log/activity-log.ts`), replace the
-   `PREVIEW_DATA_ENABLED ? … : …` line with the HTTP implementation and drop the two preview
-   imports (search for `TODO: Replace with real API integration`).
+2. In each switch point above, replace the line with `const transport = xHttpTransport` and drop the
+   two preview imports (search for `TODO: Replace with real API integration`).
 3. Remove `PREVIEW_DATA_ENABLED` from `DevPreviewBanner` and `VITE_PREVIEW_DATA` from env files.

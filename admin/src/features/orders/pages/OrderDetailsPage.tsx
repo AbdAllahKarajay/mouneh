@@ -6,7 +6,8 @@
  *          (method, amounts, transactions, refunds), reasons, timeline, and the grandma summary.
  * @data useOrderDetails(orderId) → ordersApi.details (GET /admin/orders/{id}).
  * @rules - Shows only the sections that apply to the order's type and flags.
- *        - Displays Backend values only: prices, fees and totals are never computed here.
+ *        - Displays Backend values: subtotal, fees and totals are never computed here. The item
+ *          line total is shown as quantity × unit price (display only; confirmed by the Backend, B12).
  *        - Grandma contact is admin-only (never shown to customers).
  *        - After an action the order is reloaded from the Backend (no local status change).
  * @uses OrderActionsBar, GrandmaSummaryCard, OrderSection, DescriptionList, DataTable,
@@ -113,6 +114,11 @@ function OrderDetailsContent({ order, onChanged }: { order: OrderDetails; onChan
           enableSorting: false,
           cell: ({ getValue }) => money(getValue()),
         }),
+        itemCol.display({
+          id: "line_total",
+          header: fl.lineTotal,
+          cell: ({ row }) => money(Math.round(row.original.quantity * row.original.unit_price * 100) / 100),
+        }),
       ]),
     []
   )
@@ -196,11 +202,6 @@ function OrderDetailsContent({ order, onChanged }: { order: OrderDetails; onChan
           items={[
             { label: fl.name, value: order.grandma_name },
             { label: fl.adminPhone, value: ltr(order.grandma_contact?.admin_phone) },
-            {
-              label: fl.orderHours,
-              value: `${displayValue(order.grandma_contact?.order_hours_from)} – ${displayValue(order.grandma_contact?.order_hours_to)}`,
-              hidden: !order.grandma_contact?.order_hours_from && !order.grandma_contact?.order_hours_to,
-            },
           ]}
         />
       </OrderSection>
@@ -319,11 +320,10 @@ function OrderDetailsContent({ order, onChanged }: { order: OrderDetails; onChan
         )}
       </OrderSection>
 
-      {(order.reject_reason || order.cancel_reason || order.cancel_deadline) && (
+      {(order.cancel_reason || order.cancel_deadline) && (
         <OrderSection title={d.sections.reasons} icon={CircleAlertIcon}>
           <DescriptionList
             items={[
-              { label: fl.rejectReason, value: order.reject_reason, hidden: !order.reject_reason },
               { label: fl.cancelReason, value: order.cancel_reason, hidden: !order.cancel_reason },
               { label: fl.cancelDeadline, value: formatDateTime(order.cancel_deadline), hidden: !order.cancel_deadline },
             ]}

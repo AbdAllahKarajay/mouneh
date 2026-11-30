@@ -68,7 +68,6 @@ export function toOrderDetails(raw: RawOrder): OrderDetails {
     fee_amount: raw.fee_amount,
     customer_notes: raw.customer_notes ?? null,
     delivery_responsible_note: raw.delivery_responsible_note ?? null,
-    reject_reason: raw.reject_reason ?? null,
     cancel_reason: raw.cancel_reason ?? null,
     can_cancel: raw.can_cancel,
     cancel_deadline: raw.cancel_deadline ?? null,
@@ -131,11 +130,7 @@ export function toOrderDetails(raw: RawOrder): OrderDetails {
       recorded_at: refund.recorded_at,
     })),
     grandma_contact: raw.grandma_contact
-      ? {
-          admin_phone: raw.grandma_contact.admin_phone ?? null,
-          order_hours_from: raw.grandma_contact.order_hours_from ?? null,
-          order_hours_to: raw.grandma_contact.order_hours_to ?? null,
-        }
+      ? { admin_phone: raw.grandma_contact.admin_phone ?? null }
       : null,
   }
 }

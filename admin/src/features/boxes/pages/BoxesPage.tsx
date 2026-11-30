@@ -2,14 +2,14 @@
  * @page BoxesPage
  * @feature boxes
  * @purpose Boxes screen (work split 2026-11-28, concept §18): boxes list with add / edit and
- *          images, and a tab for grandma voice messages (QR).
+ *          images, and a tab for grandma voice recordings.
  * @data useBoxes → boxesApi.list (GET /admin/products?is_box=true, search + status + paging).
- * @rules - Not a sidebar section (concept §13); reached at /admin/boxes (placement: §12 Q12).
+ * @rules - Sub-page under «المنتجات» in the sidebar (concept §13: not a section of its own).
  *        - Route needs products.view or products.create_edit; add / edit / images need
  *          products.create_edit (Swagger).
  *        - Packaging options are not here: the Swagger has no endpoint for them (§12 Q16).
  * @uses DataTable, Tabs, BoxFormDialog, BoxImagesDialog, VoiceMessagesPanel, usePermission
- * @used-by part-b-routes.tsx (/admin/boxes)
+ * @used-by part-b-routes.tsx (/admin/products/boxes)
  * @spec concept.md §18 · swagger /admin/products, /admin/grandmas/{id}/voice-messages
  */
 import { GiftIcon, ImageIcon, MicIcon, PencilIcon, PlusIcon, SearchXIcon } from "lucide-react"
@@ -38,7 +38,10 @@ const col = createDataTableColumnHelper<BoxListItem>()
 const statusTones: Record<ProductStatus, StatusTone> = { draft: "neutral", active: "success", hidden: "warning" }
 const statusOptions = (Object.keys(productStatusLabels) as ProductStatus[]).map((value) => ({ value, label: productStatusLabels[value] }))
 
-type Dialog = { kind: "form"; boxId: string | null } | { kind: "images"; box: BoxListItem } | null
+type Dialog =
+  | { kind: "form"; boxId: string | null }
+  | { kind: "images"; box: BoxListItem }
+  | null
 
 function BoxesTab() {
   const { can } = usePermission()
@@ -92,11 +95,6 @@ function BoxesTab() {
             </span>
           ),
         }),
-        col.accessor("has_voice_message", {
-          header: L.voice,
-          enableSorting: false,
-          cell: ({ getValue }) => (getValue() ? <MicIcon className="size-4 text-primary" aria-label={L.voice} /> : "—"),
-        }),
         col.accessor("availability", {
           header: L.availability,
           enableSorting: false,
@@ -107,21 +105,21 @@ function BoxesTab() {
           enableSorting: false,
           cell: ({ getValue }) => <StatusBadge label={productStatusLabels[getValue()]} tone={statusTones[getValue()]} />,
         }),
-        ...(canEdit
-          ? [
-              col.display({
-                id: "actions",
-                header: () => <span className="sr-only">{L.edit}</span>,
-                cell: ({ row }) => {
-                  const actions: RowAction[] = [
-                    { label: L.edit, icon: PencilIcon, onSelect: () => setDialog({ kind: "form", boxId: row.original.id }) },
-                    { label: L.images, icon: ImageIcon, onSelect: () => setDialog({ kind: "images", box: row.original }) },
-                  ]
-                  return <DataTableRowActions actions={actions} />
-                },
-              }),
-            ]
-          : []),
+        col.display({
+          id: "actions",
+          header: () => <span className="sr-only">{L.edit}</span>,
+          cell: ({ row }) => {
+            const box = row.original
+            const actions: RowAction[] = []
+            if (canEdit) {
+              actions.push(
+                { label: L.edit, icon: PencilIcon, onSelect: () => setDialog({ kind: "form", boxId: box.id }) },
+                { label: L.images, icon: ImageIcon, onSelect: () => setDialog({ kind: "images", box }) }
+              )
+            }
+            return actions.length > 0 ? <DataTableRowActions actions={actions} /> : null
+          },
+        }),
       ]),
     [canEdit]
   )

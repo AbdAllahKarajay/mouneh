@@ -33,7 +33,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { DeliveryNoteDialog, RefundDialog, ShipmentDialog } from "@/features/orders/components/OrderFormDialogs"
 import { useOrderActions } from "@/features/orders/hooks/useOrderActions"
 import { orderStatusLabels, ordersLabels } from "@/features/orders/labels"
-import { getOrderActions, type OrderActionOption } from "@/features/orders/lib/status-flow"
+import { getOrderActions, isAwaitingPayment, type OrderActionOption } from "@/features/orders/lib/status-flow"
 import type { AdvanceStatus } from "@/features/orders/types/order-api.types"
 import type { OrderDetails } from "@/features/orders/types/order.types"
 import { ConfirmDialog } from "@/shared/components/confirm-dialog/ConfirmDialog"
@@ -64,14 +64,14 @@ export function OrderActionsBar({ order, onChanged }: { order: OrderDetails; onC
   const close = () => setOpen(null)
 
   const options = getOrderActions(order).filter((option) => can(REQUIRED_PERMISSION[option.kind]))
-  if (options.length === 0) return null
-  const approveBlocked = options.some((option) => option.kind === "approve" && option.blockedByPayment)
+  const awaitingPayment = isAwaitingPayment(order)
+  if (options.length === 0 && !awaitingPayment) return null
 
   function renderButton(option: OrderActionOption) {
     switch (option.kind) {
       case "approve":
         return (
-          <Button key="approve" disabled={option.blockedByPayment} onClick={() => setOpen({ kind: "approve" })}>
+          <Button key="approve" onClick={() => setOpen({ kind: "approve" })}>
             <CheckIcon />
             {a.approve}
           </Button>
@@ -137,8 +137,10 @@ export function OrderActionsBar({ order, onChanged }: { order: OrderDetails; onC
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-wrap gap-2">{options.map(renderButton)}</div>
-        {approveBlocked && <p className="text-sm text-muted-foreground">{a.approveNeedsPayment}</p>}
+        {awaitingPayment && (
+          <p className="rounded-md bg-warning/15 px-3 py-2 text-sm">{a.awaitingPayment}</p>
+        )}
+        {options.length > 0 && <div className="flex flex-wrap gap-2">{options.map(renderButton)}</div>}
       </CardContent>
 
       <ConfirmDialog

@@ -5,8 +5,10 @@
  *          status, payment status, type and payment method (the Backend returns no action list).
  * @rules - One path for every order type (concept §16, Swagger POST /status):
  *          pending → confirmed → preparing → ready → out_for_delivery → delivered.
- *        - approve / reject: from `pending` only. Shipping and event orders are approved only when
- *          `paid` (concept §16): the button is shown disabled with the reason otherwise.
+ *        - B7 (Farah, 2026-11-30: follow the Backend): a successful electronic payment moves the
+ *          order to `confirmed/paid` automatically. So `approve` is offered only for `pending`
+ *          cash-on-delivery orders; a `pending` electronic order is waiting for the customer's
+ *          payment (`awaitingPayment`, informational). `reject`: any `pending` order.
  *        - cancel: `pending` or `confirmed` (Swagger admin cancel; §12 Q3).
  *        - shipment: shipping orders from `confirmed` until delivered.
  *        - mark cash paid: cash-on-delivery orders still `unpaid` (Swagger PATCH payment_status).
@@ -29,7 +31,7 @@ const NEXT_STATUS: Partial<Record<OrderStatus, AdvanceStatus>> = {
 const SHIPMENT_STATUSES: readonly OrderStatus[] = ["confirmed", "preparing", "ready", "out_for_delivery"]
 
 export type OrderActionOption =
-  | { kind: "approve"; blockedByPayment: boolean }
+  | { kind: "approve" }
   | { kind: "reject" }
   | { kind: "advance"; to: AdvanceStatus }
   | { kind: "cancel" }
@@ -42,13 +44,18 @@ export function nextStatus(status: OrderStatus): AdvanceStatus | null {
   return NEXT_STATUS[status] ?? null
 }
 
+/** A pending electronic order not paid yet: it confirms itself when the payment succeeds (B7). */
+export function isAwaitingPayment(order: OrderDetails): boolean {
+  return order.status === "pending" && order.payment_method_type === "electronic" && order.payment_status === "unpaid"
+}
+
 export function getOrderActions(order: OrderDetails): OrderActionOption[] {
   const options: OrderActionOption[] = []
   const isCancelled = order.status === "cancelled"
 
   if (order.status === "pending") {
-    const needsPayment = order.order_type !== "regular" && order.payment_status !== "paid"
-    options.push({ kind: "approve", blockedByPayment: needsPayment }, { kind: "reject" })
+    if (order.payment_method_type === "cash_on_delivery") options.push({ kind: "approve" })
+    options.push({ kind: "reject" })
   }
 
   const next = nextStatus(order.status)

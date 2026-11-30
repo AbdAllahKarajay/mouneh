@@ -7,6 +7,7 @@
  *          On 401 the client calls POST /auth/refresh once (one shared request for parallel
  *          failures), stores the rotated tokens and retries the original request once.
  *          If refresh fails the tokens are cleared and the registered 401 handler runs.
+ *        - A 403 calls the registered forbidden handler (the AuthProvider re-reads GET /me).
  *        - Tokens live only here (tokenStore). Feature services never see them.
  *        - The only endpoint paths here are the auth transport ones (refresh / logout);
  *          feature paths live in each feature's api/.
@@ -40,12 +41,18 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
-type UnauthorizedHandler = () => void
-let onUnauthorized: UnauthorizedHandler | null = null
+type SessionHandler = () => void
+let onUnauthorized: SessionHandler | null = null
+let onForbidden: SessionHandler | null = null
 
 /** Registered by the AuthProvider: called when the session can no longer be refreshed. */
-export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
+export function setUnauthorizedHandler(handler: SessionHandler | null) {
   onUnauthorized = handler
+}
+
+/** Registered by the AuthProvider: called after a 403 so the admin's permissions are re-read (ADR-026). */
+export function setForbiddenHandler(handler: SessionHandler | null) {
+  onForbidden = handler
 }
 
 /** Stores the tokens of a successful login (or refresh). */
@@ -99,7 +106,7 @@ export async function endSession() {
 }
 
 export type ApiRequestOptions = AxiosRequestConfig & {
-  /** Do not try a token refresh or call the global 401 handler (used by login). */
+  /** Do not try a token refresh or call the global 401 / 403 handlers (login, profile reads). */
   skipAuthRedirect?: boolean
 }
 
@@ -113,6 +120,7 @@ export async function apiRequest<T>({ skipAuthRedirect, ...config }: ApiRequestO
   } catch (error) {
     if (isCancel(error)) throw error
     const apiError = toApiError(error)
+    if (apiError.kind === "forbidden" && !skipAuthRedirect) onForbidden?.()
     if (apiError.kind !== "unauthorized" || skipAuthRedirect) throw apiError
 
     try {

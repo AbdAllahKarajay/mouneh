@@ -158,13 +158,13 @@ export const PREVIEW_ORDERS: RawOrder[] = [
     updated_at: "2026-11-27T20:02:00+03:00",
   },
   {
-    // Shipping order paid online, waiting for admin review.
+    // Shipping order created, waiting for the customer's electronic payment (auto-confirms on success, B7).
     id: "1035",
     order_type: "shipping",
     is_scheduled: false,
     is_gift: false,
     status: "pending",
-    payment_status: "paid",
+    payment_status: "unpaid",
     subtotal: 40,
     fee_amount: 15,
     total_amount: 55,
@@ -186,7 +186,7 @@ export const PREVIEW_ORDERS: RawOrder[] = [
     },
     can_cancel: true,
     timeline: [{ id: "4", status: "pending", changed_at: "2026-11-28T09:10:00+03:00", changed_by: null }],
-    payment_transactions: [paidTx("802", "1035", 55, "2026-11-28T09:09:00+03:00")],
+    payment_transactions: [],
     refunds: [],
     grandma_contact: contact(samira),
     created_at: "2026-11-28T09:10:00+03:00",
@@ -330,7 +330,7 @@ export const PREVIEW_ORDERS: RawOrder[] = [
       recipient_address: "الخالدية، برج 3",
       preferred_send_date: null,
     },
-    reject_reason: "الكمية غير متوفرة لدى الجدة هذا الأسبوع.",
+    cancel_reason: "الكمية غير متوفرة لدى الجدة هذا الأسبوع.",
     can_cancel: false,
     timeline: [
       { id: "16", status: "pending", changed_at: "2026-11-18T10:00:00+03:00", changed_by: null },

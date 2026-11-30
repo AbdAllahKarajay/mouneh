@@ -47,7 +47,7 @@ export const PERMISSIONS = {
   reportsOrdersSales: "reports.orders_sales",
   reportsSubscriptions: "reports.subscriptions",
   reportsGrandmaDues: "reports.grandma_dues",
-} as const satisfies Record<string, ApiSchema<"Permission">["key"]>
+} as const satisfies Record<string, ApiSchema<"PermissionKey">>
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS]
 

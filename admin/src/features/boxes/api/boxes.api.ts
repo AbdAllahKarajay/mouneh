@@ -7,7 +7,10 @@
  *       POST/DELETE /admin/products/{id}/images, GET /admin/grandmas, /admin/categories,
  *       /admin/seasons, GET/POST /admin/grandmas/{id}/voice-messages, PUT /admin/voice-messages/{id}.
  * @rules - No UI logic; components never see raw responses.
- *        - Images and audio are URLs only (no upload endpoint — §12 Q15).
+ *        - Files go through POST /admin/uploads/images|audio (multipart, S3) which return a stable
+ *          URL; that URL is then saved as `image_url` / `audio_url` (Swagger v3.1.0, ADR-026).
+ *        - No QR in the dashboard (Farah, 2026-12-01): a box keeps its `voice_message_id` as
+ *          received; the dashboard never sets or shows it.
  *        - Business rules (made-to-order, stock, shipping of contents, voice message of the same
  *          grandma) are enforced by the Backend (422 / 409); the form only guides.
  * @uses apiRequest
@@ -19,6 +22,7 @@ import type {
   Box,
   BoxListItem,
   BoxesQuery,
+  CategoryOption,
   ContentProductOption,
   Option,
   ProductInput,
@@ -46,7 +50,15 @@ const E = {
   seasons: "/admin/seasons",
   voiceMessages: (grandmaId: string) => `/admin/grandmas/${id(grandmaId)}/voice-messages`,
   voiceMessage: (messageId: string) => `/admin/voice-messages/${id(messageId)}`,
+  uploadImage: "/admin/uploads/images",
+  uploadAudio: "/admin/uploads/audio",
 } as const
+
+const fileForm = (file: File) => {
+  const form = new FormData()
+  form.append("file", file)
+  return form
+}
 
 const LOOKUP = { page: 1, limit: 100 }
 
@@ -71,6 +83,10 @@ const boxesHttpTransport = {
     apiRequest<RawVoiceMessage>({ method: "POST", url: E.voiceMessages(grandmaId), data: body }),
   updateVoiceMessage: (messageId: string, body: VoiceMessageInput) =>
     apiRequest<RawVoiceMessage>({ method: "PUT", url: E.voiceMessage(messageId), data: body }),
+  uploadImage: (file: File) =>
+    apiRequest<ApiSchema<"MediaUploadResult">>({ method: "POST", url: E.uploadImage, data: fileForm(file) }),
+  uploadAudio: (file: File) =>
+    apiRequest<ApiSchema<"MediaUploadResult">>({ method: "POST", url: E.uploadAudio, data: fileForm(file) }),
 }
 
 export type BoxesTransport = typeof boxesHttpTransport
@@ -91,7 +107,6 @@ function toListItem(raw: RawProduct): BoxListItem {
     stock: raw.stock ?? null,
     channels: raw.channels,
     items_count: raw.box?.items.length ?? 0,
-    has_voice_message: Boolean(raw.box?.voice_message_id),
   }
 }
 
@@ -125,7 +140,6 @@ function toBox(raw: RawProduct): Box {
 function toVoiceMessage(raw: RawVoiceMessage): VoiceMessage {
   return {
     id: raw.id,
-    uuid: raw.uuid,
     grandma_id: raw.grandma_id,
     title: raw.title ?? null,
     audio_url: raw.audio_url,
@@ -150,8 +164,8 @@ export const boxesApi = {
   async grandmas(signal?: AbortSignal): Promise<Option[]> {
     return (await transport.grandmas(signal)).data.map((g) => ({ id: g.id, name: g.name }))
   },
-  async categories(signal?: AbortSignal): Promise<Option[]> {
-    return (await transport.categories(signal)).map((c) => ({ id: c.id, name: c.name }))
+  async categories(signal?: AbortSignal): Promise<CategoryOption[]> {
+    return (await transport.categories(signal)).map((c) => ({ id: c.id, name: c.name, allows_shipping: c.allows_shipping }))
   },
   async seasons(signal?: AbortSignal): Promise<Option[]> {
     return (await transport.seasons(signal)).map((s) => ({ id: s.id, name: s.name }))
@@ -167,6 +181,11 @@ export const boxesApi = {
   async voiceMessages(grandmaId: string, signal?: AbortSignal) {
     return (await transport.voiceMessages(grandmaId, signal)).map(toVoiceMessage)
   },
+  /** Stores an image (S3) and returns its stable URL for `image_url`. */
+  uploadImage: async (file: File) => (await transport.uploadImage(file)).url,
+  /** Stores a recording (S3) and returns its stable URL for `audio_url`. */
+  uploadAudio: async (file: File) => (await transport.uploadAudio(file)).url,
+
   async saveVoiceMessage(grandmaId: string, messageId: string | null, body: VoiceMessageInput) {
     return toVoiceMessage(
       await (messageId ? transport.updateVoiceMessage(messageId, body) : transport.createVoiceMessage(grandmaId, body))

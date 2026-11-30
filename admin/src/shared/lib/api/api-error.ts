@@ -27,6 +27,8 @@ export type ApiErrorKind =
   | "not_found"
   | "validation"
   | "conflict"
+  | "too_large"
+  | "unsupported_type"
   | "server"
   | "unknown"
 
@@ -65,6 +67,8 @@ function kindFromStatus(status: number): ApiErrorKind {
   if (status === 403) return "forbidden"
   if (status === 404) return "not_found"
   if (status === 409) return "conflict"
+  if (status === 413) return "too_large"
+  if (status === 415) return "unsupported_type"
   if (status === 400 || status === 422) return "validation"
   if (status >= 500) return "server"
   return "unknown"

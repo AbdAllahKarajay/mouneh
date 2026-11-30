@@ -27,6 +27,9 @@ export const taxonomyLabels = {
     name: "الاسم",
     status: "الحالة",
     statusHint: "التصنيف المخفي لا يظهر في الموقع.",
+    allowsShipping: "يسمح بالشحن الخارجي",
+    allowsShippingHint: "منتجات وصناديق هذا التصنيف يمكن تفعيل الشحن لها (مثلاً المونة)، والطبخات الطازجة لا.",
+    shipping: "الشحن",
     empty: "لا توجد تصنيفات",
     nameRequired: "أدخل اسم التصنيف.",
   },
@@ -47,5 +50,7 @@ export const taxonomyLabels = {
     endBeforeStart: "تاريخ النهاية يجب ألا يسبق تاريخ البداية.",
   },
   actions: "الإجراءات",
+  yes: "نعم",
+  no: "لا",
   linkingNote: "ربط المنتج أو الصندوق أو خطة الاشتراك بموسم أو تصنيف يتم من نموذج كل منها.",
 } as const

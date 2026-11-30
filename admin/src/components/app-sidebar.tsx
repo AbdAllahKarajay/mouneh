@@ -30,12 +30,16 @@ import {
 } from "@/components/ui/sidebar"
 import { useAuth } from "@/shared/hooks/useAuth"
 import { useAccess } from "@/shared/hooks/usePermission"
-import { filterByAccess } from "@/shared/lib/permissions/access"
+import { filterByAccess, meetsRequirement } from "@/shared/lib/permissions/access"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const access = useAccess()
   const { session, logout } = useAuth()
-  const visibleItems = filterByAccess(sidebarItems, access)
+  // A section shows when it or any of its sub-pages is allowed; sub-pages are filtered too.
+  const visibleItems = sidebarItems.flatMap((item) => {
+    const children = filterByAccess(item.children ?? [], access)
+    return meetsRequirement(access, item) || children.length > 0 ? [{ ...item, children }] : []
+  })
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>

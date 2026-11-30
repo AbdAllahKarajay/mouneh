@@ -14,6 +14,8 @@ export const appLabels = {
     home: "الرئيسية",
     orders: "الطلبات",
     products: "المنتجات",
+    boxes: "الصناديق والرسائل الصوتية",
+    taxonomy: "التصنيفات والمواسم",
     grandmas: "الجدّات",
     subscriptions: "الاشتراكات",
     customers: "العملاء",
@@ -30,8 +32,6 @@ export const appLabels = {
   routeTitles: {
     orderDetails: "تفاصيل الطلب",
     customerDetails: "ملف العميل",
-    taxonomy: "التصنيفات والمواسم",
-    boxes: "الصناديق والرسائل الصوتية",
   },
   accessDenied: {
     title: "لا تملك صلاحية الوصول",

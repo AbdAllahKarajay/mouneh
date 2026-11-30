@@ -35,15 +35,15 @@ Foundation (Layout, Sidebar, routing, permissions, shared components, api-client
 - `src/components/` — ملفات Dashboard Block وLogin Block (تُكيَّف ولا يعاد بناؤها، ولا تُحذف Sidebar).
 - **تسجيل المسارات:** أقسام B في `src/app/router/routes/part-b-routes.tsx`، وأقسام A في `part-a-routes.tsx` (**ملك A** — C3، لا تعدّل مدخلاتها؛ استثناء 2026-11-29: أُزيلت customers/categories/boxes بعد نقلها لـ B). استخدم `sectionRoute(getSidebarItem(ROUTES.x), children)` و`pendingRoute` من `route-helpers.tsx`؛ الصفحة الجديدة تستبدل الـ placeholder. روابط: `orderDetailsPath(id)`، `customerOrdersPath(id)`.
 - Router: Data Router (`createBrowserRouter`) في `src/app/router/router.tsx`. المسارات في `ROUTES` (`paths.ts`). عنوان الصفحة عبر `handle: { title }` ويقرؤه `SiteHeader`. كل صفحات الداشبورد أبناء `DashboardLayout` (`src/app/layouts/`).
-- التنقل: `src/app/config/sidebar-config.ts` (9 عناصر حسب concept §13: 7 أقسام + المدراء والسجل `visibility: super_admin`). نصوص الـ Shell في `src/app/labels.ts`.
+- التنقل: `src/app/config/sidebar-config.ts` (9 أقسام حسب concept §13 + عنصران فرعيان تحت «المنتجات»: الصناديق `/admin/products/boxes` والتصنيفات والمواسم `/admin/products/categories-seasons`؛ المدراء والسجل `visibility: super_admin`). العناصر الفرعية عبر `children` وتُسجَّل بـ `sectionRoute(getSidebarItem(...))`. نصوص الـ Shell في `src/app/labels.ts`.
 - الصلاحيات: الـ 26 مفتاحاً الرسمية (enum الـ Swagger) في 7 أقسام — `src/app/config/permissions-config.ts` (+ `IMPLIED_VIEW_PERMISSION`)، التسميات `permissions-labels.ts`، الكتالوج `permission-catalog.ts`. استخدم ثوابت `PERMISSIONS` دائماً. المنطق في `src/shared/lib/permissions/access.ts`، والـ Hook `usePermission` (`can`, `canAccess`, `isSuperAdmin`). Super Admin وصول كامل. `HomeGate` يحوّل من لا يملك أي مفتاح `dashboard.*`.
 - **المدراء والسجل:** `src/features/admins/` (+ `activity-log/`)، لـ `super_admin` فقط (لا تفويض، لا حذف). `PermissionPicker` يمنح صلاحية العرض تلقائياً مع التعديل.
 - Guards في `src/app/router/guards/` موصولة: `RequireAuth` يحيط بالـ Layout، وكل قسم من `sidebar-config` له `RequirePermission` (403 في مكانها). الـ Sidebar يُصفّى بالصلاحيات دائماً.
-- **Auth:** `AuthProvider` في `src/app/providers/`، `useAuth()` في `src/shared/hooks/`، الـ Service في `src/features/auth/api/` (`POST /auth/login` بالهاتف، استعادة بالـ refresh token). صلاحيات الـ `admin` فارغة حتى يعيدها الباك (س17).
+- **Auth:** `AuthProvider` في `src/app/providers/`، `useAuth()` في `src/shared/hooks/`، الـ Service في `src/features/auth/api/` (`POST /auth/login` بالهاتف، استعادة بالـ refresh token، ثم `GET /me` للصلاحيات؛ يُعاد قراءته بعد أي 403 عبر `setForbiddenHandler`).
 - **الطلبات:** Types خام من الـ Swagger في `types/order-api.types.ts` → `api/order-mappers.ts` → نماذج `types/order.types.ts`. الإجراءات من `lib/status-flow.ts` عبر `OrderActionsBar` + `useOrderActions` + `OrderFormDialogs`. العروض الأربعة فلاتر في `lib/quick-views.ts` على `/admin/orders`. ملخص الجدة `lib/grandma-summary.ts`.
 - **عرض الطلبات المشترك:** أنواع/حالات الطلب وتسمياتها وشاراتها في `src/shared/order-display/` (استخدمها أي Feature تعرض طلبات). منطق الطلبات في `features/orders` فقط.
-- **العملاء والتصنيفات:** `src/features/customers/` (قائمة + ملف بأقسام حسب الصلاحية) و`src/features/taxonomy/` (`/admin/taxonomy`، بلا عنصر Sidebar). الروابط: `customerDetailsPath`، `customerOrdersPath`، `customerSubscriptionsPath`.
-- **الصناديق والرسائل الصوتية:** `src/features/boxes/` (`/admin/boxes`، بلا عنصر Sidebar): قائمة + `BoxFormDialog` (حقول المنتج مؤقتاً حتى C8) + الصور (روابط) + تبويب الرسائل الصوتية. **المدراء والسجل** بشكل الـ Swagger (`/super-admin/*`، المفاتيح ← ids عبر `usePermissionCatalog`).
+- **العملاء والتصنيفات:** `src/features/customers/` (قائمة + ملف بأقسام حسب الصلاحية) و`src/features/taxonomy/` (عنصر فرعي تحت «المنتجات»). الروابط: `customerDetailsPath`، `customerOrdersPath`، `customerSubscriptionsPath`.
+- **الصناديق والرسائل الصوتية:** `src/features/boxes/` (عنصر فرعي تحت «المنتجات»): قائمة + `BoxFormDialog` (حقول المنتج مؤقتاً حتى C8؛ الشحن يحترم `Category.allows_shipping` والمحتويات) + الصور + تبويب التسجيلات الصوتية للجدة (رفع عبر `FileUploadButton`). **لا QR في الداشبورد** (قرار 2026-12-01): لا ربط رسالة بصندوق ولا رمز. **المدراء والسجل** بشكل الـ Swagger (`/super-admin/*`، المفاتيح ← ids عبر `usePermissionCatalog`).
 - **نماذج:** `shared/components/form-dialog/FormDialog.tsx` (إضافة/تعديل، يُركّب فقط عند الفتح، يعرض خطأ الـ API ويبقى مفتوحاً).
 - **قراءة البيانات:** Feature hook يستخدم `useApiQuery(key, fetcher, { keepPreviousData? })` من `src/shared/hooks/` (لا TanStack Query). التواريخ عبر `src/shared/lib/format/date.ts` والمبالغ `format/number.ts`. مثال كامل: `src/features/orders/` (transport خام ← mapper ← نموذج؛ حالة الجدول في الـ URL `useOrdersQueryParams`).
 - **الـ Service:** transport خام (HTTP أو preview بنفس شكل الـ Swagger) + تحويل إلى نماذج الـ Feature؛ المكونات لا ترى الـ response الخام.
@@ -59,6 +59,7 @@ Foundation (Layout, Sidebar, routing, permissions, shared components, api-client
 - ممنوع الاستيراد بين Features؛ المشترك في `shared/`. Orders views داخل `features/orders/views/`.
 - Backend مصدر الحقيقة: الصلاحيات، الحالات، الانتقالات، الأسعار، الرسوم، can_cancel، payment_deadline، العمولة.
 - `status` منفصل عن `payment_status`. `order_type` = regular | shipping | event فقط؛ Scheduled وGift أعلام منفصلة.
+- **قرارات Farah (2026-11-30):** نجاح الدفع الإلكتروني يؤكد الطلب تلقائياً (نتبع الباك، B7) — «قبول» للطلب النقدي `pending` فقط. لا ساعات استقبال للجدة (B14).
 - الصلاحيات على 3 طبقات: Sidebar، Route Guard، Actions — بنفس مفاتيح `PERMISSIONS`.
 - Header Comment إنجليزي لكل Component/Hook/Page/Service (§18).
 - نصوص UI عربية في `labels.ts` لكل Feature؛ أسماء الكود إنجليزية.
@@ -67,7 +68,7 @@ Foundation (Layout, Sidebar, routing, permissions, shared components, api-client
 لا Mock Data، لا MSW، لا Fake Responses، لا سجلات تجريبية داخل المكونات، لا مجلدات mocks/handlers. عند غياب API: Loading/Empty/Error حقيقية.
 **استثناءات مؤقتة معتمدة (2026-11-28)، كلاهما في `npm run dev` فقط ومحذوفان من الـ Build ويُزالان عند ربط الـ Backend:**
 1. Dev Preview Session — `src/app/providers/dev-preview-session.ts` عبر `VITE_DEV_PREVIEW_ROLE`/`VITE_DEV_PREVIEW_PERMISSIONS`.
-2. Preview Data — `src/preview/` (README) عبر `VITE_PREVIEW_DATA=true`. كل Feature API Service = تنفيذ HTTP + سطر تبديل `PREVIEW_DATA_ENABLED ? preview : http` (`TODO: Replace with real API integration`). **لا تضع بيانات في المكونات ولا تكبّر البيانات**؛ أي Service جديد يحتاج معاينة يضيف مصدراً في `src/preview/sources/` بنفس الواجهة.
+2. Preview Data — `src/preview/` (README) عبر `VITE_PREVIEW_DATA=true`: **بيانات للعرض فقط، لا MSW** (قرار Farah 2026-11-30). البيانات بشكل الـ Swagger الخام (Types مولّدة) وتمر بنفس الـ mapping. كل Feature API Service فيه سطر تبديل واحد `const transport = PREVIEW_DATA_ENABLED ? xPreviewTransport : xHttpTransport` (`TODO: Replace with real API integration`)؛ نقاط التبديل السبع في README. **لا تضع بيانات في المكونات**؛ أي Service جديد يحتاج معاينة يضيف `sources/x.preview.ts` بنفس الـ transport.
 ملاحظة: `section-cards` و`chart-area-interactive` و`nav-documents` و`nav-secondary` غير معروضة وما زالت تحتوي بيانات/نصوص تجريبية — تُنظَّف عند استخدامها.
 
 ## Theme وRTL
@@ -88,8 +89,8 @@ Foundation (Layout, Sidebar, routing, permissions, shared components, api-client
 - عند نقص معلومة: لا تخترعها، اسأل Farah.
 
 ## الحالة
-- **آخر مهمة مكتملة:** Stage 3 (ADM-60–64، Checkpoint 3 جزئياً) — 2026-11-30. ADM-42 (MSW، س20) وADM-65 (التغليف، س16) محجوبتان؛ صورة QR (س14) غير منفّذة.
-- **المهمة التالية:** لا مهام قابلة للتنفيذ بلا قرارات. التالي: جمع أسئلة §12 للباك (قرار Farah).
+- **آخر مهمة مكتملة:** مواءمة Swagger v3.3.0 + إزالة QR من الداشبورد — 2026-12-01.
+- **المهمة التالية:** لا مهام قابلة للتنفيذ. ينتظر الباك: `docs/api/BACKEND_OPEN_ITEMS.md` (ADM-73). لا `cart` في الداشبورد.
 - **ينتظر خارج الكود:** أسئلة §12 في الخطة (أهمها س1، س2، س17، س20، س26)، وإبلاغ A بتعديل `part-a-routes.tsx` وعقود C4–C8.
 - **معلّق:** خطأ Lint واحد في `chart-area-interactive.tsx` (غير معروض، ADM-30)؛ هوية Dark mode؛ Pagination Contract (س9). قاعدة `only-export-components` موقوفة لـ `components/ui` فقط.
 - **تشغيل للمعاينة:** `D:\mouneh\.claude\launch.json` (اسم `admin-dev`).

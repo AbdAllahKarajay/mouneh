@@ -51,7 +51,12 @@ export type TaxonomyTransport = typeof taxonomyHttpTransport
 // TODO: Replace with real API integration — the preview branch is dev-only (src/preview/).
 const transport: TaxonomyTransport = PREVIEW_DATA_ENABLED ? taxonomyPreviewTransport : taxonomyHttpTransport
 
-const toCategory = (raw: RawCategory): Category => ({ id: raw.id, name: raw.name, status: raw.status })
+const toCategory = (raw: RawCategory): Category => ({
+  id: raw.id,
+  name: raw.name,
+  status: raw.status,
+  allows_shipping: raw.allows_shipping,
+})
 const toSeason = (raw: RawSeason): Season => ({
   id: raw.id,
   name: raw.name,

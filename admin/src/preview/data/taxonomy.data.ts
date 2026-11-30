@@ -9,10 +9,10 @@
 import type { ApiSchema } from "@/shared/types/api"
 
 export const PREVIEW_CATEGORIES: ApiSchema<"CategoryAdmin">[] = [
-  { id: "1", name: "طبخات", status: "active" },
-  { id: "2", name: "مونة", status: "active" },
-  { id: "3", name: "صناديق", status: "active" },
-  { id: "4", name: "حلويات العيد", status: "hidden" },
+  { id: "1", name: "طبخات", status: "active", allows_shipping: false },
+  { id: "2", name: "مونة", status: "active", allows_shipping: true },
+  { id: "3", name: "صناديق", status: "active", allows_shipping: true },
+  { id: "4", name: "حلويات العيد", status: "hidden", allows_shipping: false },
 ]
 
 export const PREVIEW_SEASONS: ApiSchema<"SeasonAdmin">[] = [

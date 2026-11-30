@@ -8,6 +8,8 @@
  *       session (approved exception, `npm run dev` + VITE_DEV_PREVIEW_ROLE only, never in builds).
  * @rules - Token refresh lives in the api-client; when it fails the client calls the 401 handler,
  *          which clears the session → RequireAuth sends to login.
+ *        - Permissions come from GET /me: read on dashboard entry (restore / login) and re-read
+ *          after any 403 (ADR-026), one reload at a time.
  *        - Lives in app/ (composition root) so shared code never imports a feature.
  * @uses authApi, getDevPreviewSession, AuthReactContext, AccessReactContext, setUnauthorizedHandler
  * @used-by AppRoot
@@ -18,7 +20,7 @@ import { useLocation, useNavigate } from "react-router-dom"
 import { getDevPreviewSession } from "@/app/providers/dev-preview-session"
 import { ROUTES } from "@/app/router/paths"
 import { authApi } from "@/features/auth/api/auth.api"
-import { setUnauthorizedHandler } from "@/shared/lib/api/api-client"
+import { setForbiddenHandler, setUnauthorizedHandler } from "@/shared/lib/api/api-client"
 import { toApiError, type ApiError } from "@/shared/lib/api/api-error"
 import { AccessReactContext } from "@/shared/lib/auth/access-context"
 import {
@@ -70,6 +72,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     return () => setUnauthorizedHandler(null)
   }, [])
+
+  // A 403 may mean the admin's permissions changed: re-read the profile (one reload at a time).
+  useEffect(() => {
+    if (isDevPreview) return
+    let reloading = false
+    setForbiddenHandler(() => {
+      if (reloading) return
+      reloading = true
+      authApi
+        .reload()
+        .then(setSession)
+        .catch(() => undefined)
+        .finally(() => {
+          reloading = false
+        })
+    })
+    return () => setForbiddenHandler(null)
+  }, [isDevPreview])
 
   const login = useCallback(
     async (credentials: LoginCredentials) => {

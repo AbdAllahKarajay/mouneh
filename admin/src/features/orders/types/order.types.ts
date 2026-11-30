@@ -114,10 +114,9 @@ export type OrderRefund = {
   recorded_at: ISODateTime
 }
 
+/** Admin-only grandma contact. No order hours (B14, concept §36: removed). */
 export type OrderGrandmaContact = {
   admin_phone: string | null
-  order_hours_from: string | null
-  order_hours_to: string | null
 }
 
 /** Full order (admin view). */
@@ -133,7 +132,7 @@ export type OrderDetails = OrderListItem & {
   fee_amount: MoneyAmount
   customer_notes: string | null
   delivery_responsible_note: string | null
-  reject_reason: string | null
+  /** Reason for any cancellation: admin rejection, admin cancel or customer cancel (ADR-028). */
   cancel_reason: string | null
   can_cancel: boolean
   cancel_deadline: ISODateTime | null

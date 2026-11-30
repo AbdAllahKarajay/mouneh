@@ -5,8 +5,9 @@
  *          orders and upcoming deliveries — all from GET /admin/dashboard.
  * @data useDashboardSummary → dashboardApi.summary.
  * @rules - Each block is shown only with its permission: stats ← dashboard.view_stats;
- *          "needs action" and latest orders ← dashboard.view_attention_orders (§12 Q26);
- *          upcoming ← dashboard.view_upcoming_deliveries.
+ *          "needs action" ← dashboard.view_attention_orders; upcoming ←
+ *          dashboard.view_upcoming_deliveries. Latest orders (≤ 10) are not gated here: the
+ *          Backend removes what the admin may not see and their key is still open (B6).
  *        - A card / row links to its section only when the admin may view it (orders.view,
  *          products.view, subscriptions.view). Part A pages are linked without filters.
  *        - No local aggregation: every number comes from the Backend.
@@ -250,27 +251,25 @@ export function DashboardHomePage() {
             {show.upcoming && <UpcomingCard summary={data} canOpen={access.orders} />}
           </div>
         )}
-        {show.attention && (
-          <TitledCard
-            icon={<ShoppingBagIcon className="size-4 text-primary" aria-hidden="true" />}
-            title={L.recent.title}
-            action={
-              access.orders ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link to={ROUTES.orders}>{L.recent.viewAll}</Link>
-                </Button>
-              ) : undefined
-            }
-          >
-            <DataTable
-              columns={recentColumns}
-              data={data.latest_orders}
-              getRowId={(order) => order.id}
-              emptyIcon={ShoppingBagIcon}
-              emptyTitle={L.recent.empty}
-            />
-          </TitledCard>
-        )}
+        <TitledCard
+          icon={<ShoppingBagIcon className="size-4 text-primary" aria-hidden="true" />}
+          title={L.recent.title}
+          action={
+            access.orders ? (
+              <Button asChild variant="outline" size="sm">
+                <Link to={ROUTES.orders}>{L.recent.viewAll}</Link>
+              </Button>
+            ) : undefined
+          }
+        >
+          <DataTable
+            columns={recentColumns}
+            data={data.latest_orders}
+            getRowId={(order) => order.id}
+            emptyIcon={ShoppingBagIcon}
+            emptyTitle={L.recent.empty}
+          />
+        </TitledCard>
       </>
     )
   }

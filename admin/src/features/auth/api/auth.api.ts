@@ -1,12 +1,15 @@
 /**
  * @service authApi
  * @feature auth
- * @purpose Admin authentication: login, session restore on load, logout.
- * @data Swagger AuthResponse / User, mapped to AuthSession for the UI.
+ * @purpose Admin authentication: login, session restore on load, profile (permissions) reload,
+ *          logout.
+ * @data Swagger AuthResponse (tokens) + GET /me → MyProfile (User + permission keys for `admin`),
+ *       mapped to AuthSession for the UI.
  * @rules - No UI logic. Tokens are handed to the api-client (startSession) and never kept here.
+ *        - Permissions come only from GET /me (not from login / refresh). `super_admin` has every
+ *          permission by role (ADR-026); its list is empty and never read as "no access".
  *        - The dashboard accepts only `admin` and `super_admin`; a customer account is signed out
  *          and rejected with a clear message.
- *        - Permissions: not returned by the Backend yet (§12 Q17) → empty for `admin`.
  * @uses apiRequest, startSession, refreshSession, endSession, AUTH_ENDPOINTS
  * @used-by AuthProvider
  */
@@ -25,18 +28,18 @@ import type { LoginCredentials } from "@/shared/lib/auth/auth-context"
 import type { ApiSchema } from "@/shared/types/api"
 import type { AuthSession } from "@/shared/types/auth"
 
-type User = ApiSchema<"User">
+type MyProfile = ApiSchema<"MyProfile">
 
-async function toAdminSession(user: User): Promise<AuthSession> {
-  if (user.role !== "admin" && user.role !== "super_admin") {
+async function loadSession(): Promise<AuthSession> {
+  const profile = await apiRequest<MyProfile>({ method: "GET", url: AUTH_ENDPOINTS.me, skipAuthRedirect: true })
+  if (profile.role !== "admin" && profile.role !== "super_admin") {
     await endSession()
     throw new ApiError("forbidden", { message: authLabels.notAdminAccount })
   }
   return {
-    user: { id: user.id, name: `${user.first_name} ${user.last_name}`.trim(), phone: user.phone },
-    role: user.role,
-    // TODO(§12 Q17): fill from the Backend once it returns the admin's permission keys.
-    permissions: [],
+    user: { id: profile.id, name: `${profile.first_name} ${profile.last_name}`.trim(), phone: profile.phone },
+    role: profile.role,
+    permissions: profile.role === "admin" ? (profile.permissions ?? []) : [],
   }
 }
 
@@ -49,15 +52,18 @@ export const authApi = {
       skipAuthRedirect: true,
     })
     startSession(auth)
-    return toAdminSession(auth.user)
+    return loadSession()
   },
 
-  /** Restores the session from the stored refresh token; null when there is none. */
+  /** Restores the session from the stored refresh token (dashboard entry); null when there is none. */
   async restore(): Promise<AuthSession | null> {
     if (!hasStoredSession()) return null
-    const auth = await refreshSession()
-    return toAdminSession(auth.user)
+    await refreshSession()
+    return loadSession()
   },
+
+  /** Re-reads the profile, e.g. after a 403, so permission changes apply without a new login. */
+  reload: loadSession,
 
   logout() {
     return endSession()

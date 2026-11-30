@@ -1,7 +1,7 @@
 /**
  * @component CategoryFormDialog, SeasonFormDialog
  * @feature taxonomy
- * @purpose Add / edit forms for a category (name 1–100, active / hidden) and a season
+ * @purpose Add / edit forms for a category (name 1–100, active / hidden, allows shipping) and a season
  *          (name 1–100, start date, end date ≥ start).
  * @props item (null = add), onClose, onSaved (reload the list).
  * @rules - Client checks mirror the Swagger limits only; uniqueness (409) and field errors (422)
@@ -18,6 +18,7 @@ import type { Category, CategoryStatus, Season } from "@/features/taxonomy/types
 import { FormDialog } from "@/shared/components/form-dialog/FormDialog"
 import { DateField } from "@/shared/components/form-fields/DateField"
 import { SelectField } from "@/shared/components/form-fields/SelectField"
+import { SwitchField } from "@/shared/components/form-fields/SwitchField"
 import { TextField } from "@/shared/components/form-fields/TextField"
 
 const C = taxonomyLabels.categories
@@ -33,6 +34,7 @@ type DialogProps<T> = { item: T | null; onClose: () => void; onSaved: () => void
 export function CategoryFormDialog({ item, onClose, onSaved }: DialogProps<Category>) {
   const [name, setName] = useState(item?.name ?? "")
   const [status, setStatus] = useState<CategoryStatus>(item?.status ?? "active")
+  const [allowsShipping, setAllowsShipping] = useState(item?.allows_shipping ?? false)
   const [error, setError] = useState<string>()
 
   return (
@@ -45,7 +47,7 @@ export function CategoryFormDialog({ item, onClose, onSaved }: DialogProps<Categ
           setError(C.nameRequired)
           return false
         }
-        await taxonomyApi.saveCategory(item?.id ?? null, { name: trimmed, status })
+        await taxonomyApi.saveCategory(item?.id ?? null, { name: trimmed, status, allows_shipping: allowsShipping })
         onSaved()
       }}
     >
@@ -67,6 +69,12 @@ export function CategoryFormDialog({ item, onClose, onSaved }: DialogProps<Categ
         options={statusOptions}
         value={status}
         onValueChange={(value) => setStatus(value as CategoryStatus)}
+      />
+      <SwitchField
+        label={C.allowsShipping}
+        description={C.allowsShippingHint}
+        checked={allowsShipping}
+        onCheckedChange={setAllowsShipping}
       />
     </FormDialog>
   )

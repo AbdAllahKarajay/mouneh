@@ -2,7 +2,7 @@
  * @routes partBRoutes
  * @feature app
  * @purpose Route registration for Part B sections: orders (+ details), customers (+ profile),
- *          categories & seasons and boxes (no sidebar items), and the Super Admin pages.
+ *          boxes and categories / seasons (sub-pages under «المنتجات»), and the Super Admin pages.
  * @rules - Owned by Part B. A page replaces the under-construction index in its task.
  *        - Scheduled / event / shipping / gift orders are filters on the single orders table
  *          (concept §15), not separate routes.
@@ -12,13 +12,11 @@
  */
 import type { RouteObject } from "react-router-dom"
 
-import { PERMISSIONS } from "@/app/config/permissions-config"
 
 import { getSidebarItem } from "@/app/config/sidebar-config"
 import { appLabels } from "@/app/labels"
 import { ROUTES } from "@/app/router/paths"
 import type { RouteHandle } from "@/app/router/route-handle"
-import { RequirePermission } from "@/app/router/guards/RequirePermission"
 import { sectionRoute } from "@/app/router/route-helpers"
 import { CustomerProfilePage } from "@/features/customers/pages/CustomerProfilePage"
 import { CustomersPage } from "@/features/customers/pages/CustomersPage"
@@ -49,21 +47,9 @@ export const partBRoutes: RouteObject[] = [
     },
   ]),
 
-  // Categories & seasons: guarded like its API reads (products.view | products.create_edit).
-  {
-    path: ROUTES.taxonomy,
-    element: <RequirePermission requirement={{ requiredPermission: [PERMISSIONS.productsView, PERMISSIONS.productsCreateEdit] }} />,
-    handle: { title: titles.taxonomy } satisfies RouteHandle,
-    children: [{ index: true, element: <TaxonomyPage /> }],
-  },
-
-  // Boxes + voice messages: guarded like the products reads (products.view | products.create_edit).
-  {
-    path: ROUTES.boxes,
-    element: <RequirePermission requirement={{ requiredPermission: [PERMISSIONS.productsView, PERMISSIONS.productsCreateEdit] }} />,
-    handle: { title: titles.boxes } satisfies RouteHandle,
-    children: [{ index: true, element: <BoxesPage /> }],
-  },
+  // Sub-pages under «المنتجات» (sidebar children): guard + title from their sidebar item.
+  sectionRoute(getSidebarItem(ROUTES.taxonomy), [{ index: true, element: <TaxonomyPage /> }]),
+  sectionRoute(getSidebarItem(ROUTES.boxes), [{ index: true, element: <BoxesPage /> }]),
 
   // Super Admin only (concept §13)
   sectionRoute(getSidebarItem(ROUTES.admins), [{ index: true, element: <AdminsPage /> }]),

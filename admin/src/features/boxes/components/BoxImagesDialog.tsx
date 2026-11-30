@@ -4,9 +4,10 @@
  * @purpose List, add (by URL) and remove a box's images.
  * @props boxId, boxName, onClose, onChanged (reload the list).
  * @data boxesApi.get for the current images; POST / DELETE /admin/products/{id}/images.
- * @rules - URLs only: the Swagger has no upload endpoint (§12 Q15). Only https URLs are accepted.
+ * @rules - Upload: POST /admin/uploads/images returns a stable URL, then it is attached with
+ *          POST /admin/products/{id}/images. A direct https URL can also be added.
  *        - After each change the box is reloaded from the Backend (no local list editing).
- * @uses Dialog, TextField, Button, useApiQuery, boxesApi
+ * @uses Dialog, TextField, Button, FileUploadButton, useApiQuery, boxesApi
  * @used-by BoxesPage
  */
 import { PlusIcon, Trash2Icon } from "lucide-react"
@@ -15,6 +16,7 @@ import { useCallback, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { boxesApi } from "@/features/boxes/api/boxes.api"
+import { FileUploadButton } from "@/features/boxes/components/FileUploadButton"
 import { boxesLabels } from "@/features/boxes/labels"
 import { ErrorState } from "@/shared/components/error-state/ErrorState"
 import { TextField } from "@/shared/components/form-fields/TextField"
@@ -99,6 +101,14 @@ export function BoxImagesDialog({
             ))}
           </ul>
         )}
+        <FileUploadButton
+          kind="image"
+          disabled={pending}
+          upload={boxesApi.uploadImage}
+          onUploaded={async (imageUrl) => {
+            await run(() => boxesApi.addImage(boxId, imageUrl))
+          }}
+        />
         <div className="flex items-end gap-2">
           <TextField label={L.url} dir="ltr" className="flex-1" value={url} disabled={pending} onChange={(e) => setUrl(e.target.value)} />
           <Button type="button" disabled={pending} onClick={add}>

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -14,11 +15,13 @@ type SubscriptionCardProps = {
   name: string
   deliveries: readonly string[]
   price: string
+  detailsPath?: string
 }
 
 const grandma = "من تيتة أم أحمد"
+const detailsButtonClass = "h-[45px] w-full rounded-[10px] text-xl font-bold text-[#fbfbfb]"
 
-export function SubscriptionCard({ name, deliveries, price }: SubscriptionCardProps) {
+export function SubscriptionCard({ name, deliveries, price, detailsPath }: SubscriptionCardProps) {
   return (
     <article className="overflow-hidden rounded-2xl border border-[#dfceb2] bg-brand-cream text-center text-brand-ink">
       <img
@@ -38,9 +41,16 @@ export function SubscriptionCard({ name, deliveries, price }: SubscriptionCardPr
         <p className="rounded-[7px] bg-brand-sand px-3 pt-3.5 pb-[13px] leading-5 text-brand-burgundy">
           السعر: {price}
         </p>
-        <Dialog>
+        {detailsPath ? (
+          <Button asChild className={detailsButtonClass}>
+            <Link to={detailsPath}>
+              عرض التفاصيل
+              <span className="sr-only"> — {name}</span>
+            </Link>
+          </Button>
+        ) : <Dialog>
           <DialogTrigger asChild>
-            <Button className="h-[45px] w-full rounded-[10px] text-xl font-bold text-[#fbfbfb]">
+            <Button className={detailsButtonClass}>
               عرض التفاصيل
               <span className="sr-only"> — {name}</span>
             </Button>
@@ -59,7 +69,7 @@ export function SubscriptionCard({ name, deliveries, price }: SubscriptionCardPr
               <Button variant="outline" className="justify-self-end">إغلاق</Button>
             </DialogClose>
           </DialogContent>
-        </Dialog>
+        </Dialog>}
       </div>
     </article>
   )

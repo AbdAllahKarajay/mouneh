@@ -8,10 +8,11 @@ import { formatPrice, type DetailSummaryData } from "./detail"
 type DetailSummaryProps = {
   item: DetailSummaryData
   className?: string
+  facts?: React.ReactNode
   children?: React.ReactNode
 }
 
-export function DetailSummary({ item, className, children }: DetailSummaryProps) {
+export function DetailSummary({ item, className, facts, children }: DetailSummaryProps) {
   return (
     <section
       aria-labelledby="detail-title"
@@ -85,21 +86,21 @@ export function DetailSummary({ item, className, children }: DetailSummaryProps)
         {item.description}
       </p>
 
-      <ul className="flex flex-wrap gap-3">
+      {facts ?? <ul className="flex flex-wrap gap-4">
         {item.facts.map((fact) => (
           <li
             key={fact.label}
-            className="flex items-baseline gap-2 rounded-lg border border-brand-sand bg-white/60 px-4 py-2"
+            className="flex min-h-[51px] max-w-full items-center gap-1 rounded-[10px] border border-[#dfceb2] bg-brand-cream p-3 font-sans first:min-w-[176px]"
           >
             <span className="text-xl leading-none font-normal text-brand-olive">
               {fact.label} :
             </span>
-            <span className="font-[Tahoma,sans-serif] text-sm leading-[24.5px] font-normal text-brand-ink">
+            <span className="text-sm leading-5 font-normal text-brand-ink">
               {fact.value}
             </span>
           </li>
         ))}
-      </ul>
+      </ul>}
 
       {children}
     </section>

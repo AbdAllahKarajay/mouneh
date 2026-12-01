@@ -53,7 +53,8 @@ export function SubscriptionsPage() {
                   key={plan.id}
                   name={plan.name}
                   deliveries={section.deliveries}
-                  price={section.price}
+                  price={"price" in plan ? plan.price : section.price}
+                  detailsPath={"path" in plan ? plan.path : undefined}
                 />
               ))}
             </div>

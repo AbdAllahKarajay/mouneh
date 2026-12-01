@@ -1,5 +1,7 @@
+import "@fontsource/noto-sans-arabic/arabic-400.css"
 import { Funnel } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { PRIMARY_BUTTON_HOVER } from "@/lib/button-styles"
 import {
   Select,
   SelectContent,
@@ -16,9 +18,13 @@ import {
 import type { FiltersState, Option, ProductAvailability } from "../types"
 
 const sectionClass = "border-t border-brand-sand pt-4"
-const legendClass = "mb-2 p-0 text-sm font-bold text-brand-ink"
-const optionClass = "flex items-center gap-2 text-sm text-brand-ink"
-const inputClass = "size-4 accent-brand-burgundy"
+const sectionTitleClass = "mb-2 p-0 text-right text-lg/none font-light tracking-normal text-[#2b1a14]"
+const optionTextClass = "text-right text-sm/none font-normal tracking-normal text-[#57483d]"
+const optionClass = `flex cursor-pointer items-center gap-2 ${optionTextClass}`
+const inputClass = "size-4 shrink-0 cursor-pointer accent-brand-burgundy"
+const filterButtonClass = "h-[50px] w-full cursor-pointer gap-2.5 rounded-[10px] px-6 py-2.5 text-xl/none font-bold tracking-normal"
+const selectItemClass =
+  `h-10 rounded-sm px-3.5 py-2.5 ${optionTextClass} data-[state=checked]:bg-brand-olive/25 data-[state=checked]:text-brand-olive focus:bg-brand-olive/25 focus:text-brand-olive! [&>span]:text-inherit! [&>span:first-child]:hidden`
 
 type FilterSelectProps = {
   id: string
@@ -41,21 +47,25 @@ function FilterSelect({
     <div className={sectionClass}>
       <label
         htmlFor={id}
-        className="mb-2 block text-sm font-bold text-brand-ink"
+        className={`block ${sectionTitleClass}`}
       >
         {label}
       </label>
       <Select dir="rtl" value={value} onValueChange={onChange}>
         <SelectTrigger
           id={id}
-          className="w-full rounded-lg bg-white data-[size=default]:h-10"
+          className="w-full rounded-lg border-brand-sand bg-brand-cream px-3.5 py-2.5 data-[size=default]:h-10 [&_svg]:text-[#766357] data-[state=open]:[&_svg]:rotate-180"
         >
-          <SelectValue />
+          <SelectValue className="text-right font-['Noto_Sans_Arabic',var(--font-sans)] text-[15px]/[17px] font-normal tracking-normal text-[#5c473e]" />
         </SelectTrigger>
-        <SelectContent dir="rtl" position="popper">
-          <SelectItem value="all">{allLabel}</SelectItem>
+        <SelectContent
+          dir="rtl"
+          position="popper"
+          className="w-(--radix-select-trigger-width) rounded-sm bg-brand-cream font-sans tracking-normal text-[#766357] shadow-sm ring-brand-sand data-[side=bottom]:translate-y-0 data-[side=top]:translate-y-0 **:data-[slot^=select-scroll]:bg-brand-cream"
+        >
+          <SelectItem value="all" className={selectItemClass}>{allLabel}</SelectItem>
           {options.map((option) => (
-            <SelectItem key={option.id} value={option.id}>
+            <SelectItem key={option.id} value={option.id} className={selectItemClass}>
               {option.label}
             </SelectItem>
           ))}
@@ -88,12 +98,12 @@ export function ProductFilters({
   return (
     <aside
       aria-labelledby="filters-title"
-      className="rounded-2xl border border-brand-sand bg-white/60 p-4"
+      className="rounded-2xl border border-brand-sand bg-brand-cream p-4 font-sans"
     >
       <div className="flex items-center justify-between">
         <h2
           id="filters-title"
-          className="text-lg font-bold text-brand-burgundy"
+          className="text-right text-2xl/none font-bold tracking-normal text-brand-burgundy"
         >
           تصفية المنتجات
         </h2>
@@ -108,7 +118,7 @@ export function ProductFilters({
         className="mt-4 flex flex-col gap-4"
       >
         <fieldset>
-          <legend className={legendClass}>التصنيف</legend>
+          <legend className={sectionTitleClass}>التصنيف</legend>
           <div className="flex flex-col gap-2">
             {CATEGORY_OPTIONS.map((option) => (
               <label key={option.id} className={optionClass}>
@@ -143,32 +153,34 @@ export function ProductFilters({
           onChange={(seasonId) => onChange({ seasonId })}
         />
 
-        <fieldset className={sectionClass}>
-          <legend className={legendClass}>حالة التوفر</legend>
-          <div className="flex flex-col gap-2">
-            {AVAILABILITY_OPTIONS.map((option) => (
-              <label key={option.id} className={optionClass}>
-                <input
-                  type="checkbox"
-                  checked={value.availability.includes(option.id)}
-                  onChange={() => toggleAvailability(option.id)}
-                  className={inputClass}
-                />
-                {option.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <div className={sectionClass}>
+          <fieldset>
+            <legend className={sectionTitleClass}>حالة التوفر</legend>
+            <div className="flex flex-col gap-2">
+              {AVAILABILITY_OPTIONS.map((option) => (
+                <label key={option.id} className={optionClass}>
+                  <input
+                    type="checkbox"
+                    checked={value.availability.includes(option.id)}
+                    onChange={() => toggleAvailability(option.id)}
+                    className={inputClass}
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
 
-        <div className={`${sectionClass} flex flex-col gap-2`}>
-          <Button type="submit" className="h-10 w-full rounded-lg text-sm font-bold">
+        <div className={`${sectionClass} flex flex-col gap-2.5`}>
+          <Button type="submit" className={`${filterButtonClass} bg-brand-burgundy text-[#fbfbfb] ${PRIMARY_BUTTON_HOVER}`}>
             تطبيق الفلاتر
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={onReset}
-            className="h-10  w-full rounded-lg bg-white text-sm font-bold text-brand-ink"
+            className={`${filterButtonClass} border-[#d9c9b5] bg-brand-cream text-brand-burgundy hover:bg-[#efe3cf] hover:text-brand-burgundy`}
           >
             إعادة التعيين
           </Button>

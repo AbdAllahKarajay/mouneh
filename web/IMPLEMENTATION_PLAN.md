@@ -227,7 +227,8 @@ MSW handlers لكل Feature في `features/<feature>/mocks/` (قاعدة الت�
 
 ## Stage 2 — إكمال Auth
 
-### WB-03 — استعادة كلمة المرور ⬜ (تحتاج شاشات Figma وموافقة)
+### WB-03 — استعادة كلمة المرور ⬜ (معتمدة من Farah 2026-12-01)
+4 صفحات من Figma (`docs/figma-auth-report.md` §5): الهاتف → الرمز (عدّاد + إعادة إرسال + تغيير الرقم) → كلمة مرور جديدة → نجاح. `forgot` → `verify-otp` → `reset`. معلّق على ف4، ف11، ف12.
 ### WB-04 — الجلسة الكاملة ⬜
 refresh/logout، `RequireAuth` + return-to للزائر (concept §3.8)، إعادة المحاولة بعد الدخول.
 
@@ -291,7 +292,8 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 | س11 | لا Endpoint لإعادة إرسال OTP. هل «إعادة الإرسال» = إعادة استدعاء `/auth/register` بنفس البيانات؟ (يُحسم بعد رؤية Figma) | Swagger |
 | س12 | خيارات التغليف للهدية: التقسيم (عقد #10) يجعل `PackagingOption` نوعاً تكتبه B، لكن الـ Swagger بلا كيان ولا Endpoint، و`wrapping_type` نص حر (M-10). ماذا نعرض في Checkout؟ (لا يمنع قبل WB-14) | concept §7 + التقسيم ↔ Swagger |
 | س13 | صيغة الهاتف — انظر ف2 في `docs/figma-auth-report.md`. | Swagger ↔ Figma |
-| ف1–ف10 | تعارضات تصميم الـ auth مع Swagger/concept/التوكنات: `docs/figma-auth-report.md` §6 (أهمها ف1 الشروط بلا checkbox، ف2 صيغة الهاتف، ف5 حالات الخطأ غير مصممة، ف6 ألوان بلا توكن). | Figma |
+| س14 | **سلة الزائر:** فريق UI/UX يقترح أن يضيف الزائر للسلة بلا حساب ويُطلب الدخول عند Checkout. concept §3.8 و§5 يقولان: الإضافة تتطلب دخولاً والسلة محفوظة لكل حساب. القرار لـ Farah/الفريق (concept أعلى أولوية). التوصية والأثر في رد 2026-12-01؛ يغيّر استخدام `requireLogin()` في عقد #2 عند A. | concept ↔ UI/UX |
+| ف1–ف13 | تعارضات تصميم الـ auth مع Swagger/concept/التوكنات: `docs/figma-auth-report.md` §6 (أهمها ف1 الشروط بلا checkbox، ف2 صيغة الهاتف، ف5 حالات الخطأ غير مصممة، ف6 ألوان بلا توكن). | Figma |
 
 ---
 

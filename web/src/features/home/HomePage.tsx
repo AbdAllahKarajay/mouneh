@@ -9,15 +9,15 @@ import { SeasonBoxesSection } from "./components/SeasonBoxesSection"
 
 export function HomePage() {
   return (
-    <div className="flex flex-col gap-10 py-10 md:gap-14 md:py-14">
+    <div className="flex flex-col gap-[35px] bg-[#fffdf8] pb-10 xl:pb-[51px]">
       <HeroSection />
       <FeaturesStrip />
       <CategoriesSection />
       <BestSellersSection />
       <GiftCtaSection />
       <GrandmasSection />
-      <SeasonBoxesSection />
       <PromoBanners />
+      <SeasonBoxesSection />
     </div>
   )
 }

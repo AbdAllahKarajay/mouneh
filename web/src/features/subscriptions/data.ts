@@ -1,10 +1,17 @@
+export const WEEKLY_SHAM_PLAN = {
+  id: "weekly-1",
+  name: "صندوق مونة الشام",
+  price: "450,000 ل.س",
+  path: "/subscriptions/weekly/mouneh-sham",
+} as const
+
 export const SUBSCRIPTION_SECTIONS = [
   {
     id: "weekly",
     title: "الاشتراكات الأسبوعية",
     description: "صناديق متنوعة من طبخات ومونة جداتنا، تصلك أسبوعياً لمدة محددة.",
     plans: [
-      { id: "weekly-1", name: "صندوق الطبخات الأسبوعي" },
+      WEEKLY_SHAM_PLAN,
       { id: "weekly-2", name: "صندوق الطبخات الأسبوعي" },
       { id: "weekly-3", name: "صندوق الطبخات الأسبوعي" },
     ],

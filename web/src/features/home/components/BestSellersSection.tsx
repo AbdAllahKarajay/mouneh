@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { ProductCard } from "@/components/shared/ProductCard"
 import { SectionTitle } from "@/components/shared/SectionTitle"
@@ -11,12 +12,15 @@ export function BestSellersSection() {
 
     return (
         <section aria-labelledby="best-sellers-title">
-        <Container>
-            <SectionTitle id="best-sellers-title">
-            الأكثر طلباً من عند التيتة
-            </SectionTitle>
+        <Container className="max-w-[1404px]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+                <SectionTitle id="best-sellers-title" className="xl:leading-10">الأكثر طلباً من عند التيتة</SectionTitle>
+                <Link to="/products" className="text-lg text-[#5c473e] hover:underline">
+                    كل منتجات جدّاتنا
+                </Link>
+            </div>
 
-            <div className="mt-6">
+            <div className="mt-6 xl:mt-[35px]">
             {isPending ? (
                 <StatusMessage>جاري تحميل المنتجات...</StatusMessage>
             ) : isError ? (
@@ -24,10 +28,10 @@ export function BestSellersSection() {
                 صار خطأ أثناء تحميل المنتجات.
                 </StatusMessage>
             ) : (
-                <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:min-h-[418px]">
                 {products.map((product) => (
                     <li key={product.id}>
-                    <ProductCard product={product} />
+                    <ProductCard product={product} variant="home" />
                     </li>
                 ))}
                 </ul>

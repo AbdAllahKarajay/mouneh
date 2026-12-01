@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom"
 import { Rating } from "@/components/shared/Rating"
 import { Button } from "@/components/ui/button"
+import { ASSETS } from "@/lib/assets"
 import { PRIMARY_BUTTON_HOVER } from "@/lib/button-styles"
 import { ROUTES } from "@/lib/routes"
 import { cn } from "@/lib/utils"
@@ -29,20 +30,35 @@ const AVAILABILITY: Record<
 
 type ProductCardProps = {
     product: ProductCardData
+    variant?: "default" | "home" | "catalog"
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, variant = "default" }: ProductCardProps) {
     const badge = AVAILABILITY[product.availability]
+    const isHome = variant === "home"
+    const isCatalog = variant === "catalog"
+    const hasDesignLayout = isHome || isCatalog
+    const isUnavailable = product.availability === "unavailable"
 
     return (
-        <article className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-brand-sand bg-white/60 transition-all duration-200 hover:-translate-y-1 hover:border-brand-burgundy/30 hover:shadow-lg hover:shadow-brand-ink/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+        <article className={cn(
+            "relative flex h-full flex-col overflow-hidden rounded-2xl border transition-all duration-200 hover:-translate-y-1 hover:border-brand-burgundy/30 hover:shadow-lg hover:shadow-brand-ink/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+            hasDesignLayout ? "border-[#d9c9b5] bg-brand-cream" : "border-brand-sand bg-white/60",
+            isCatalog && "font-sans tracking-normal xl:min-h-[418px]"
+        )}>
         <div className="relative">
+            <div className="overflow-hidden rounded-b-none">
             <img
             src={product.image}
             alt={product.name}
             loading="lazy"
-            className="aspect-16/10 w-full object-cover"
+            className={cn(
+                "block w-full rounded-b-none object-cover",
+                hasDesignLayout ? "aspect-[323/190]" : "aspect-16/10",
+                isCatalog && product.image === ASSETS.dishWarakEnab && "origin-top scale-110"
+            )}
             />
+            </div>
             {/* 16px / 400 / أبيض #FFFFFF — حشو 5×16 — نصف قطر 16px */}
             <span
             className={cn(
@@ -54,9 +70,9 @@ export function ProductCard({ product }: ProductCardProps) {
             </span>
         </div>
 
-        <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className={cn("flex flex-1 flex-col gap-3 p-4", hasDesignLayout && "pt-5")}>
             <div className="flex items-center justify-between gap-2">
-            <h3 className="text-2xl leading-none font-bold text-[#39251E]">
+            <h3 className={cn("text-2xl font-bold text-[#39251E]", isHome ? "leading-[29px]" : "leading-none")}>
                 <Link
                 to={ROUTES.product(product.id)}
                 className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-brand-burgundy focus-visible:after:ring-inset"
@@ -67,26 +83,50 @@ export function ProductCard({ product }: ProductCardProps) {
             <Rating
                 value={product.rating}
                 starPosition="right"
-                className="text-sm text-brand-ink"
+                className={cn(
+                    hasDesignLayout
+                        ? "shrink-0 gap-2 leading-none font-normal text-[#39251e] [&_svg]:size-4 [&_svg]:fill-[#c48128] [&_svg]:text-[#c48128]"
+                        : "text-sm text-brand-ink",
+                    isHome && "text-base",
+                    isCatalog && "text-sm/none"
+                )}
             />
             </div>
 
-            <p className="text-sm text-brand-ink/70">
+            <p className={cn(
+                hasDesignLayout ? "font-light text-[#766357]" : "text-sm text-brand-ink/70",
+                isHome && "text-base leading-5",
+                isCatalog && "text-lg leading-none"
+            )}>
             من إيدين {product.grandmaName}
             </p>
 
-            <div className="flex items-baseline justify-between border-t border-brand-sand pt-3">
-            <span className="text-base font-bold text-brand-burgundy">
+            <div className={cn("flex items-baseline justify-between border-t pt-3", hasDesignLayout ? "gap-2 border-[#d9c9b5]" : "border-brand-sand")}>
+            <span className={cn(
+                "font-bold",
+                isCatalog ? "text-lg leading-none text-[#821d31]" : "text-brand-burgundy",
+                isHome && "text-xl leading-[25px]",
+                !hasDesignLayout && "text-base"
+            )}>
                 {product.price}
             </span>
-            <span className="text-xs text-brand-ink/60">{product.unit}</span>
+            <span className={cn(
+                hasDesignLayout ? "text-[#766357]" : "text-xs text-brand-ink/60",
+                isHome && "text-sm leading-5 font-light",
+                isCatalog && "text-[13px] leading-none font-normal"
+            )}>{product.unit}</span>
             </div>
 
             <Button
             type="button"
+            disabled={isUnavailable}
             className={cn(
-                "relative z-10 mt-auto h-10 w-full cursor-pointer rounded-lg text-xl leading-none font-bold",
-                PRIMARY_BUTTON_HOVER
+                "relative z-10 mt-auto w-full",
+                hasDesignLayout ? "h-[50px] rounded-[10px] text-xl! leading-none! font-bold! text-[#fbfbfb]!" : "h-10 rounded-lg text-xl leading-none font-bold",
+                isCatalog && "gap-2.5 bg-brand-burgundy px-6 py-2.5",
+                isUnavailable
+                    ? "bg-brand-burgundy/20 hover:bg-brand-burgundy/20 disabled:pointer-events-auto disabled:opacity-100"
+                    : cn("cursor-pointer", PRIMARY_BUTTON_HOVER)
             )}
             >
             أضف إلى السلة

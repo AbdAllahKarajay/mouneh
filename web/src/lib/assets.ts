@@ -8,6 +8,7 @@ export const ASSETS = {
   grandmaIcon: "/images/grandma-icon.png",
 
   hospitalityTable: "/images/hospitality-table.png",
+  occasions: "/images/occasions.png",
   shippingDots: "/images/shipping-dots.png",
   shippingRoutes: "/images/shipping-routes.png",
 

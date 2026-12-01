@@ -1,38 +1,50 @@
 import type { BoxItem } from "../data"
+import { cn } from "@/lib/utils"
 
 type BoxContentsProps = {
   items: readonly BoxItem[]
+  layout?: "box" | "subscription"
 }
 
-export function BoxContents({ items }: BoxContentsProps) {
+export function BoxContents({ items, layout = "box" }: BoxContentsProps) {
+  const subscription = layout === "subscription"
+
   return (
     <section
       aria-labelledby="box-contents-title"
-      className="rounded-xl border border-brand-sand bg-brand-sand/30 p-4"
+      className={cn(
+        "border",
+        subscription
+          ? "rounded-[18px] border-[#dfceb2] bg-brand-cream px-[18px] py-[17px]"
+          : "rounded-xl border-brand-sand bg-brand-sand/30 p-4"
+      )}
     >
       <h2
         id="box-contents-title"
-        className="text-base font-bold text-brand-burgundy"
+        className={cn("font-bold text-brand-burgundy", subscription ? "text-2xl leading-none" : "text-base")}
       >
-        محتويات الصندوق
+        {subscription ? "محتويات صندوق الاشتراك" : "محتويات الصندوق"}
       </h2>
 
       <ul className="mt-3">
         {items.map((item) => (
           <li
             key={item.id}
-            className="flex items-center gap-3 border-b border-brand-sand py-2 last:border-b-0 last:pb-0"
+            className={cn(
+              "flex items-center gap-3 border-b border-brand-sand py-2 last:border-b-0 last:pb-0",
+              subscription && "py-[7px]"
+            )}
           >
             <img
               src={item.image}
               alt=""
               loading="lazy"
-              className="h-8 w-11 shrink-0 rounded-md object-cover"
+              className={cn("shrink-0 rounded-md object-cover", subscription ? "h-[41px] w-16" : "h-8 w-11")}
             />
-            <span className="flex-1 font-cocon text-[11.8px] leading-[27.2px] font-bold text-[#382B24]">
+            <span className={cn("flex-1 font-cocon font-bold text-[#382B24]", subscription ? "text-base" : "text-[11.8px] leading-[27.2px]")}>
               {item.name}
             </span>
-            <span className="font-cocon text-[13.3px] leading-[23.8px] font-normal text-[#67594D]">
+            <span className={cn("font-cocon text-[#67594D]", subscription ? "text-base font-light" : "text-[13.3px] leading-[23.8px] font-normal")}>
               {item.quantity}
             </span>
           </li>

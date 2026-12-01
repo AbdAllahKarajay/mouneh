@@ -13,7 +13,11 @@ export const NAV_LINKS: readonly NavLinkItem[] = [
 
 export const PROMO_NAV_LINKS = [
   { to: "/#shipping-banner-title", label: "الشحن الخارجي" },
-  { to: "/#events-banner-title", label: "مناسبات" },
 ] as const
 
 export const BOXES_LINK = { to: "/products?category=boxes", label: "الصناديق" }
+
+export const MENU_LINKS: readonly NavLinkItem[] = [
+  ...NAV_LINKS,
+  { to: "/events", label: "المناسبات" },
+]

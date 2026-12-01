@@ -10,30 +10,30 @@ type BoxCardProps = {
 
 export function BoxCard({ box }: BoxCardProps) {
   return (
-    <article className="relative flex h-full flex-col rounded-2xl bg-brand-sand/40 p-2 transition-all duration-200 hover:-translate-y-1 hover:bg-brand-sand/60 hover:shadow-lg hover:shadow-brand-ink/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <article className="relative flex h-full flex-col rounded-2xl bg-brand-cream text-start font-sans tracking-normal transition-all duration-200 hover:-translate-y-1 hover:bg-brand-sand/60 hover:shadow-lg hover:shadow-brand-ink/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <img
         src={box.image ?? ASSETS.boxes}
         alt={box.title}
         loading="lazy"
-        className="aspect-3/2 w-full rounded-xl object-cover"
+        className="aspect-[308/207] w-full rounded-2xl object-cover"
       />
 
-      <div className="flex flex-1 flex-col gap-2 px-2 pt-3 pb-2">
-        <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-1 flex-col gap-4 px-4.5 pt-2 pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <ul className="flex flex-wrap items-center gap-1.5">
             {box.tags.map((tag) => (
               <li
                 key={tag}
-                className="rounded-full bg-brand-sand px-3 py-1 text-xs text-brand-ink"
+                className="rounded-full bg-brand-sand px-4 py-[7px] text-base leading-none font-normal text-brand-olive"
               >
                 {tag}
               </li>
             ))}
           </ul>
-          <span className="text-sm font-bold text-brand-ink">{box.price}</span>
+          <span className="text-xl leading-none font-normal text-brand-burgundy">{box.price}</span>
         </div>
 
-        <h3 className="text-lg font-bold text-brand-burgundy">
+        <h3 className="text-2xl leading-none font-bold text-brand-burgundy">
           <Link
             to={ROUTES.box(box.id)}
             className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-brand-burgundy focus-visible:after:ring-inset"
@@ -42,15 +42,19 @@ export function BoxCard({ box }: BoxCardProps) {
           </Link>
         </h3>
 
-        <div className="flex items-center gap-3 text-sm text-brand-ink">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xl leading-none font-light text-[#766357]">
           <span>{box.grandmaName}</span>
           {box.rating !== null && (
-            <Rating value={box.rating} starPosition="right" />
+            <Rating
+              value={box.rating}
+              starPosition="left"
+              className="gap-1.5 [&_svg]:size-[19px] [&_svg]:fill-current [&_svg]:text-current"
+            />
           )}
         </div>
 
         {box.description && (
-          <p className="text-xs leading-5 text-brand-ink/70">
+          <p className="text-base leading-none font-light text-[#766357]">
             {box.description}
           </p>
         )}

@@ -4,12 +4,14 @@
 
 ## النطاق
 - عملي في `web/` = **Part B**: Auth، حسابي (ملف + عناوين)، السلة، Checkout، طلباتي، الإشعارات، HeaderActions، و`useAuth`/`useCart`/الـ API client (عقود #1 #2).
-- **ملك A (لا تعدّل):** Foundation، Layout، Header/Footer، ProductCard، الرئيسية، المنتجات، الجدّات، الصناديق، كتالوجات الشحن والمناسبات، الاشتراكات، التقييمات، الصفحات الثابتة. المسموح: إضافة أسطر في Router وتجميع MSW handlers وslot الـ Header فقط. التفاصيل §2 في الخطة.
+- **ملك A (لا تعدّل):** Foundation، Layout، Header/Footer، ProductCard، الرئيسية، المنتجات، الجدّات، الصناديق، كتالوجات الشحن والمناسبات، الاشتراكات، التقييمات، الصفحات الثابتة. **قبل أي تعديل في ملف A: اعرضه على Farah (ماذا ولماذا) وانتظر الموافقة، وفقط ما يحتاجه B فعلاً.** القائمة في الخطة §2.4.
+- تقسيم العمل: `docs/work-split.pdf`. العقود (#1 `useCart().addItem`/`cartCount`، #2 `useAuth()` `user`/`isLoggedIn`/`requireLogin()`، #3 HeaderActions slot، #8 الدفع، #9 Order، #10 PackagingOption) في الخطة §9.
+- **الدفع:** الدفع الناجح يحوّل الطلب تلقائياً إلى `confirmed`/`paid` (نتبع الـ Swagger، قرار 2026-12-01).
 - `admin/` مشروع آخر — لا تلمسه من هنا.
 
 ## المصادر
 - `docs/concept.md` — المتطلبات (الفهرس في الخطة §6.0؛ اقرأ القسم المطلوب فقط).
-- `docs/api/swagger.yaml` (v3.3.0) — لا تقرأه كاملاً ولا تعدّله. ابدأ بـ `docs/api/ENDPOINTS.md` (مولَّد: `python -I docs/api/gen-endpoints-index.py`) ثم `sed -n 'L,+60p'`.
+- `docs/api/swagger.yaml` (v3.3.0، **المرجع الوحيد**؛ `docs/swagger.yaml` v3.0.0 قديم لـ A — تجاهله) — لا تقرأه كاملاً ولا تعدّله. ابدأ بـ `docs/api/ENDPOINTS.md` (مولَّد: `python -I docs/api/gen-endpoints-index.py`) ثم `sed -n 'L,+60p'`.
 - `docs/reference-admin/` — قالب طريقة العمل فقط.
 - **Figma هو التصميم المرجعي:** نفّذه كما هو. **ملف Figma قراءة فقط** — لا تحرير، لا كتابة، لا سحب، لا حذف، لا تعليق، لا تغيير متغيرات.
 - الأولوية: concept > تقسيم العمل > Swagger > Figma > الخطة. **التعارض لا يُحل ذاتياً:** يُكتب في §12 ويُرفع لـ Farah.
@@ -28,7 +30,7 @@
 - `Page → Feature hook → Feature API service → shared API client`. لا axios في Components، ممنوع الاستيراد بين Features؛ المشترك في `src/shared/`.
 - API: Bearer JWT + refresh، القوائم `{data, meta}`، الأخطاء `ErrorResponse` (`error.code/message/details[]`)، الـ IDs نصوص، base URL من env. الصلاحيات والحقول من الـ Swagger.
 - Types مولّدة بـ `npm run gen:api-types` إلى `src/shared/types/api/schema.d.ts` — **لا تعدّله يدوياً**.
-- Mock: MSW بمفتاح env؛ handlers B في `src/mocks/handlers/` بشكل الـ Swagger.
+- Mock: MSW بمفتاح env؛ handlers B في `src/features/<feature>/mocks/` بشكل الـ Swagger، تُجمَّع في `src/mocks/handlers.ts` بسطر.
 - المكتبات المعتمدة (مثبتة): TanStack Query، React Hook Form + Zod، Zustand، axios، shadcn (`radix-nova`)، `input-otp`، sonner، lucide-react.
 
 ## الواجهة

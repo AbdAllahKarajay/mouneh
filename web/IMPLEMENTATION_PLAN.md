@@ -1,9 +1,10 @@
 # IMPLEMENTATION_PLAN.md
 # مونة الجدّات — Part B · الموقع (web/)
 
-> المرجع التنفيذي لعمل Part B داخل `web/`. أُنشئ **2026-12-01** من `docs/concept.md` و`docs/api/swagger.yaml` (OpenAPI 3.0.3، **v3.3.0**) وتقسيم العمل (كما نقلته Farah في رسالة 2026-12-01). القالب: `docs/reference-admin/` (قالب فقط، ليس محتوى).
+> المرجع التنفيذي لعمل Part B داخل `web/`. أُنشئ **2026-12-01** من `docs/concept.md` و`docs/api/swagger.yaml` (OpenAPI 3.0.3، **v3.3.0** — النسخة المعتمدة) وتقسيم العمل `docs/work-split.pdf` (النسخة المحدّثة، 2026-11-28). القالب: `docs/reference-admin/` (قالب فقط، ليس محتوى).
 >
-> **أولوية المصادر عند التعارض:** `concept.md` > تقسيم العمل (الملكية) > Swagger (شكل الـ API والحقول والـ Endpoints) > Figma (الشكل) > هذه الخطة.
+> **أولوية المصادر عند التعارض:** `concept.md` > تقسيم العمل (الملكية) > Swagger (شكل الـ API والحقول والـ Endpoints) > هذه الخطة. **الشكل من Figma.**
+> **قرارات Farah (2026-12-01):** Swagger v3.3.0 هو المرجع الوحيد · التصميم من Figma · **الدفع الإلكتروني الناجح يحوّل الطلب تلقائياً إلى `confirmed`/`paid` (نتبع الـ Swagger)** · أي تعديل على ملفات A يُعرض على Farah أولاً، وفقط ما يحتاجه Part B فعلاً.
 > **أي تعارض لا يُحل ذاتياً:** يُكتب في §12 ويُرفع لـ Farah.
 
 ---
@@ -48,11 +49,32 @@
 
 Foundation الموقع، Layout، Header/Footer، ProductCard، الصفحة الرئيسية، المنتجات، الجدّات، الصناديق، كتالوجات الشحن والمناسبات، الاشتراكات، التقييمات، الصفحات الثابتة.
 مجلدات A الحالية: `src/layouts/`، `src/app/router.tsx`، `src/components/` (`shared/` و`ui/`)، `src/lib/`، `src/api/`، `src/mocks/` (الموجود)، `src/features/{home,products,product-detail,box-detail,grandmas,grandma-detail,subscriptions}`، `src/index.css`، `src/main.tsx`، `src/App.tsx`.
-**مسموح فقط:** إضافة أسطر في Router (مسارات B) وفي تجميع الـ MSW handlers وفي slot الـ Header. أي تعديل آخر يُطلب من A.
+**قواعد التقسيم:** لا تعديل لمجلد Feature تابع لـ A؛ `shared/` عبر PR صغير؛ Router وconfig لا يُعدَّلان إلا بإضافة أسطر؛ `app/` (providers + router) لا يُعدَّل بعد أول 3 أيام؛ أي تعديل على Types الأخرى عبر PR صغير تراجعه صاحبتها؛ الـ Contract قبل الـ Feature؛ كل واحدة تكتب MSW handlers لـ Features تبعها.
+**قاعدة Farah:** قبل أي تعديل في ملف A أعرض التعديل وسببه وأنتظر الموافقة (§2.4).
 
-## 2.3 التوقيت
+## 2.3 التوقيت والمراحل (من التقسيم)
 
-صفحات B تبدأ بعد انتهاء A من الـ Layout (نهاية اليوم 3). **الحالة الفعلية (2026-12-01):** `MainLayout` و`Navbar` و`Footer` والـ Router والتوكنات موجودة — راجع §12 (س4، س5).
+| المرحلة | B — الموقع | Checkpoint |
+|---|---|---|
+| البداية (2–3 أيام) | `useAuth`/`useCart` + API client + Types (Order, User, Address, DeliveryZone, ShippingCountry, PackagingOption) + handlers + مسارات فارغة | كل المسارات تفتح، العقود مكتوبة، الـ Mock يعمل |
+| 1: الأساسيات | التسجيل والدخول، السلة، حسابي (العناوين) | زائر يتصفح، يسجّل دخول، يضيف للسلة (A مع B عبر العقد) |
+| 2: الثقيلة | Checkout الموحد، طلباتي والتفاصيل والإلغاء | طلب عادي كامل من المنتج حتى «طلباتي» |
+| 3: الإكمال | الإشعارات (+ HeaderActions) | السيناريوهات كلها من البداية للنهاية |
+
+صفحات B تبدأ بعد انتهاء A من الـ Layout. **الحالة الفعلية (2026-12-01):** `MainLayout` و`Navbar` و`Footer` والـ Router والتوكنات موجودة.
+
+## 2.4 تعديلات مطلوبة على ملفات A (تُعرض على Farah قبل التنفيذ)
+
+| # | الملف | التعديل | السبب | الحالة |
+|---|---|---|---|---|
+| E1 | `package.json` | إضافة سطر script `gen:api-types` | توليد Types من v3.3.0 | ⬜ بانتظار الموافقة |
+| E2 | `src/main.tsx` | شرط على `enableMocking`: يعمل فقط إذا `VITE_API_MOCKING !== "false"` (الافتراضي كما هو: MSW شغّال) | مفتاح التبديل mock/باك حقيقي | ⬜ |
+| E3 | `src/mocks/handlers.ts` | إضافة سطر import وspread لـ handlers B | تشغيل mocks الـ auth | ⬜ |
+| E4 | `src/app/router.tsx` | إضافة أسطر مسارات B (`/login`، `/register`، …) | صفحات B | ⬜ |
+| E5 | `src/components/ui/` | إضافة مكونات shadcn لازمة فقط (مثل `label`, `checkbox`) عبر CLI إن احتاجها Figma | عناصر الفورم | ⬜ يُحدَّد بعد Figma |
+| E6 | `src/layouts/Navbar.tsx` | وضع `<HeaderActions />` مكان زر السلة (لاحقاً، WB-07) | عقد #3 (الأصل أن تترك A الـ slot) | ⬜ لاحقاً |
+
+**لا أعدّل:** `src/api/client.ts` و`src/api/schema.d.ts` (تبقى لـ A؛ client B منفصل في `src/shared/`)، `components.json`، `index.css`، `web/docs/swagger.yaml` القديم (v3.0.0 — يُبلَّغ A أنه قديم).
 
 ---
 
@@ -85,15 +107,15 @@ src/
     auth/       auth-store.ts · useAuth.ts · RequireAuth.tsx · auth-redirect.ts (return-to)
     cart/       cart-store.ts (LocalStorage لكل حساب) · cart-rules.ts (منع الخلط) · useCart.ts
   features/
-    auth/          pages (Login, Register) · components (OtpDialog...) · api · schemas · labels.ts
-    account/       profile · addresses
+    auth/          pages (Login, Register) · components (OtpDialog...) · api · schemas · labels.ts · mocks/
+    account/       profile · addresses · mocks/
     cart/          CartPage · CartConflictDialog
-    checkout/      CheckoutPage · steps · api (preview/create/payments) · PaymentReturnPage
-    my-orders/     OrdersPage · OrderDetailsPage · OrderTimeline · CancelOrderDialog
-    notifications/ NotificationsPage · api
+    checkout/      CheckoutPage · steps · api (preview/create/payments) · PaymentReturnPage · mocks/
+    orders/        OrdersPage · OrderDetailsPage · OrderTimeline · CancelOrderDialog · mocks/ (Order handlers — عقد #9)
+    notifications/ NotificationsPage · api · mocks/
     header-actions/ HeaderActions (Cart badge, Bell, AccountMenu)
-  mocks/handlers/  auth.ts · account.ts · orders.ts · notifications.ts  ← B (تُضاف لـ handlers.ts بسطر)
 ```
+MSW handlers لكل Feature في `features/<feature>/mocks/` (قاعدة التقسيم 3)، وتُجمَّع في `src/mocks/handlers.ts` بسطر (E3).
 المسارات (تُضاف للـ Router بأسطر فقط): `/login`، `/register`، `/forgot-password`، `/account/*`، `/cart`، `/checkout`، `/checkout/payment-return`، `/account/orders`، `/account/orders/:orderId`، `/account/notifications`.
 
 ---
@@ -141,6 +163,7 @@ src/
 - قواعد `CheckoutRequest`: regular ⇒ `address_id` (إلا الهدية) + للمجدول `delivery_date` و`delivery_period_id`؛ shipping ⇒ `shipping` (`ShippingDetailInput`)؛ event ⇒ `event` (`EventDetailInput`) و`is_gift=false`؛ `is_gift` ⇒ `gift` (`GiftDetailInput`).
 - مرجعيات: `/delivery-zones`، `/delivery/availability`، `/payment-methods`، `/shipping-countries`.
 - الدفع الإلكتروني: `POST /payments` {payment_method_id, order_id} → `PaymentInitiation.gateway_action` (شكله TBD، M-05). عقد #8: redirect لـ `payment_url` — س7.
+- **قرار (2026-12-01):** أي دفع ناجح يحوّل الطلب تلقائياً إلى `confirmed` / `paid` (Swagger). الطلب النقدي يبقى `pending` / `unpaid`. الواجهة تعرض ما يعيده الـ Backend.
 - أهلية القناة من `Product.channels` {regular, shipping, event}، والجدة من `Product.grandma`.
 
 ## 6.4 طلباتي والإشعارات
@@ -174,13 +197,19 @@ src/
 
 | # | العقد | المالك → المستهلك | الحالة |
 |---|---|---|---|
-| 1 | `useAuth()` — `{ user, status: 'loading'│'authenticated'│'guest', isAuthenticated, login, logout, requireAuth(returnTo?) }` + `RequireAuth` | B → A | الواجهة النهائية في WB-01 (stub مقبول) |
-| 2 | `useCart()` — `{ items, orderType, grandma, count, subtotal, canAdd(product, orderType), add(...)→ ok│conflict, setQuantity, remove, clear, replaceWith(...) }` + `CartConflictDialog` | B → A | الواجهة النهائية في WB-01؛ المنطق في WB-05 |
-| 3 | HeaderActions: A تترك slot فارغاً في الـ Header، B تعبّيه | A → B | بانتظار slot (س5) |
-| 8 | الدفع الإلكتروني: الـ Backend يعيد `payment_url` ونعمل redirect بأنفسنا. للطلبات الدفع في Checkout فقط | Backend → B | يتعارض مع شكل الـ Swagger (س7) |
-| — | API client + Types المولّدة (`src/shared/`) | B → A | WB-01 (س1، س2) |
+نص التقسيم: `docs/work-split.pdf` (صفحتا 7–8). العقود التي تخص الموقع:
 
-باقي عقود التقسيم (#4–#7) غير موجودة في الـ repo — س8.
+| # | العقد | المالك → المستهلك | الحالة |
+|---|---|---|---|
+| 1 | `useCart().addItem(item)` و`cartCount` — تستخدمه صفحات A (المنتج، الصناديق، الكتالوجات). الواجهة بأول مهام B وA تستخدمها فوراً (الـ stub يكفي). إضافات B: `items`، `orderType`، `grandma`، `setQuantity`، `removeItem`، `clear`، ونتيجة `addItem` = `added │ conflict` لعرض `CartConflictDialog` | B → A | WB-01 (واجهة) · WB-05 (منطق) |
+| 2 | `useAuth()` — `user`، `isLoggedIn`، `requireLogin()` (منع الزائر من «أضف للسلة» والاشتراك ثم العودة لنفس الصفحة). إضافات B: `status`، `login`، `logout` | B → A | WB-01 |
+| 3 | HeaderActions (سلة، إشعارات، حساب): A تترك slot فارغاً في الـ Header وB تعبّيه | A (Header) ← B | لا slot بعد؛ يوجد زر سلة ثابت (س5) |
+| 4 | Layout الموقع وProductCard | A → B | ✅ موجودان |
+| 6 | Types وMSW handlers: كل واحدة لكيانات الـ Domain الخاص بها؛ تعديل Types الأخرى عبر PR صغير | كلٌّ لنفسه | B: Order، User، Address، DeliveryZone، ShippingCountry، PackagingOption |
+| 8 | الدفع الإلكتروني: الـ Backend يعيد `payment_url`، كل واحدة تعمل redirect بنفسها، لا مكوّن مشترك. للطلبات الدفع في Checkout فقط بلا «ادفع الآن» | Backend → A (اشتراك)، B (طلب) | الـ Swagger يعيد `gateway_action` (س7) |
+| 9 | شكل Order وبيانات الطلبات التجريبية (MSW) | B → A (التقارير، داشبورد) | يُكتب مع WB-01/WB-16 |
+| 10 | `PackagingOption` تكتبه B لأن Checkout عندها | B | لا Endpoint في الـ Swagger (س12) |
+| — | API client + Types المولّدة (`src/shared/`) | B → A | WB-01 (س1) |
 
 ---
 
@@ -191,7 +220,7 @@ src/
 ## Stage 1 — الأساس (أولوية، تعتمد عليه A)
 
 ### WB-01 — API client + Types + useAuth/useCart (واجهات نهائية) ⬜
-فرع `feat/web-b-auth`. `src/shared/api/` (axios، base URL من `VITE_API_BASE_URL`، Bearer، refresh تلقائي عند 401 مع طابور، `ApiError` من `ErrorResponse`، `PaginatedResponse<T>`)؛ `gen:api-types` → `src/shared/types/api/schema.d.ts`؛ `useAuth` (Zustand + persist للتوكنات) و`useCart` بواجهتيهما النهائية (الـ cart stub مقبول). مفتاح `VITE_API_MOCKING` (س6). التحقق: tsc + lint + build.
+فرع `feat/web-b-auth`. `src/shared/api/` (axios، base URL من `VITE_API_BASE_URL`، Bearer، refresh تلقائي عند 401 مع طابور، `ApiError` من `ErrorResponse`، `PaginatedResponse<T>`)؛ `gen:api-types` → `src/shared/types/api/schema.d.ts` (E1)؛ `useAuth` (Zustand + persist للتوكنات) و`useCart` بواجهتيهما النهائية حسب عقد #1 و#2 (الـ cart stub مقبول)؛ aliases لـ Types B (Order، User، Address، DeliveryZone، ShippingCountry). مفتاح `VITE_API_MOCKING` (E2). التحقق: tsc + lint + build.
 
 ### WB-02 — Login + Sign up + OTP popups (Figma) ⬜
 بعد قراءة Figma (section «auth») والموافقة على التقرير. `/login`، `/register`، OTP dialog. ربط `/auth/register` → `/auth/register/verify-otp` → جلسة؛ `/auth/login`. handlers MSW للـ auth. حالات loading/error/422/409/429.
@@ -249,18 +278,18 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 
 | # | السؤال | المصادر |
 |---|---|---|
-| س1 | A أنشأت `src/api/client.ts` (axios بـ `baseURL: "/api/v1"` ثابت، بلا توكن) و`src/api/schema.d.ts` (من Swagger قديم، بلا script). المطلوب client B في `src/shared/` + Types في `shared/types/api`. هل تنتقل Features A للـ client الجديد (من يعدّل؟) أم يبقى الاثنان مؤقتاً؟ | الكود ↔ الرسالة |
-| س2 | يوجد Swagger قديم `web/docs/swagger.yaml` (v3.0.0، لـ A) والجديد `web/docs/api/swagger.yaml` (v3.3.0). أيهما المرجع للطرفين؟ هل يُحذف القديم (ملف A)؟ | الـ repo |
+| س1 | A أنشأت `src/api/client.ts` (axios بـ `baseURL: "/api/v1"` ثابت، بلا توكن) و`src/api/schema.d.ts` (من Swagger قديم، بلا script). client B في `src/shared/` + Types في `shared/types/api`. **المقترح:** لا ألمس ملفات A؛ يبقى الاثنان، وA تنتقل للـ client المشترك متى شاءت (تحتاجه لطلبات الاشتراك المحمية). | الكود ↔ التقسيم |
+| ~~س2~~ | ✅ **محسوم (Farah، 2026-12-01):** المرجع `docs/api/swagger.yaml` v3.3.0. القديم `web/docs/swagger.yaml` (v3.0.0) ملف A — لا أحذفه، يُبلَّغ A. | — |
 | س3 | shadcn: `components.json` بـ `style: radix-nova` و`rtl: false` (لم يُطبَّق `migrate rtl`). المكونات الجديدة لن تكون RTL تلقائياً. هل تفعّل A `rtl: true`؟ | Foundation A |
 | س4 | التوكنات: ألوان الهوية في `@theme` كـ `brand-*` + توكنات shadcn، لكن `Navbar` يستخدم hex ثابتة (`#fffdf8`، `#fafafa`). لا توكنات للمسافات/الأحجام النصية. إن احتاج Figma لوناً غير موجود: أطلبه من A أم أضيفه؟ | Foundation A ↔ Figma |
 | س5 | لا يوجد slot في `Navbar`؛ يحتوي زر سلة ثابتاً `/cart` بلا عدّاد. هل تضيف A الـ slot وتزيل زرها؟ | عقد #3 |
-| س6 | `main.tsx` (A) يشغّل MSW دائماً في DEV بلا مفتاح env. مفتاح التبديل يتطلب تعديل `enableMocking` (أكثر من إضافة أسطر). أعدّله أنا (سطر شرط) أم A؟ واسم المفتاح `VITE_API_MOCKING`؟ والـ base URL: `VITE_API_BASE_URL` افتراضياً `/api/v1`؟ | الرسالة ↔ قاعدة A |
-| س7 | عقد #8 يقول `payment_url`، والـ Swagger يعيد `PaymentInitiation.gateway_action` (شكل TBD، M-05) عبر `POST /payments` بعد إنشاء الطلب. أي حقل نقرأ للـ redirect؟ وما صفحة العودة؟ | عقد #8 ↔ Swagger |
-| س8 | تقسيم العمل الكامل (العقود #1–#8) غير موجود في الـ repo. هل تضيفينه لـ `docs/` لأعتمد نص العقود #4–#7؟ | تقسيم العمل |
-| س9 | concept: الدفع الإلكتروني الناجح يبقي الطلب `PENDING` حتى تؤكد الإدارة. الـ Swagger (v3.3.0): أي دفع ناجح يحوّل الطلب تلقائياً لـ `confirmed`. (الداشبورد اتبع الباك، B7.) أيهما يعرضه الموقع؟ | concept ↔ Swagger |
+| س6 | `main.tsx` (A) يشغّل MSW دائماً في DEV بلا مفتاح env. **المقترح E2** (سطر شرط) باسم `VITE_API_MOCKING`، و`VITE_API_BASE_URL` افتراضياً `/api/v1`. بانتظار موافقة Farah. | الرسالة ↔ قاعدة A |
+| س7 | عقد #8 يقول `payment_url`، والـ Swagger يعيد `PaymentInitiation.gateway_action` (شكل TBD، M-05) عبر `POST /payments` بعد إنشاء الطلب. أي حقل نقرأ للـ redirect؟ وما صفحة العودة؟ (لا يمنع WB-01/WB-02) | عقد #8 ↔ Swagger |
+| ~~س8~~ | ✅ **محسوم:** التقسيم في `docs/work-split.pdf`؛ العقود في §9. | — |
+| ~~س9~~ | ✅ **محسوم (Farah، 2026-12-01):** نتبع الـ Swagger — الدفع الناجح يحوّل الطلب تلقائياً إلى `confirmed`. | — |
 | س10 | الـ Swagger متناقض داخلياً: `CheckoutRequest` يقول `payment_method_id` مرفوض لـ shipping/event، و`CreateOrderRequest` يقول مطلوب لكل الأنواع. | Swagger |
 | س11 | لا Endpoint لإعادة إرسال OTP. هل «إعادة الإرسال» = إعادة استدعاء `/auth/register` بنفس البيانات؟ (يُحسم بعد رؤية Figma) | Swagger |
-| س12 | خيارات التغليف للهدية: `wrapping_type` نص حر (M-10)، لا قائمة. ماذا نعرض في Checkout؟ | concept §7 ↔ Swagger |
+| س12 | خيارات التغليف للهدية: التقسيم (عقد #10) يجعل `PackagingOption` نوعاً تكتبه B، لكن الـ Swagger بلا كيان ولا Endpoint، و`wrapping_type` نص حر (M-10). ماذا نعرض في Checkout؟ (لا يمنع قبل WB-14) | concept §7 + التقسيم ↔ Swagger |
 | س13 | صيغة الهاتف غير محددة (E.164 مقترحة). هل نُدخل رمز الدولة تلقائياً (+963؟) أم يكتبه العميل كاملاً؟ | Swagger ↔ Figma |
 
 ---
@@ -287,4 +316,5 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 
 | التاريخ | المهمة | الفرع | ملاحظات |
 |---|---|---|---|
-| 2026-12-01 | المرحلة 0–1: الفرع + الخطة + CLAUDE.md + ENDPOINTS.md | `feat/web-b-auth` | نُسخت المراجع إلى `web/docs/` (concept، swagger v3.3.0، reference-admin). بانتظار موافقة Farah على الخطة. |
+| 2026-12-01 | المرحلة 0–1: الفرع + الخطة + CLAUDE.md + ENDPOINTS.md | `feat/web-b-auth` | نُسخت المراجع إلى `web/docs/` (concept، swagger v3.3.0، reference-admin). |
+| 2026-12-01 | مواءمة الخطة مع التقسيم + قرارات Farah | `feat/web-b-auth` | `docs/work-split.pdf`؛ العقود §9 بأسماء التقسيم؛ قائمة تعديلات A §2.4 (E1–E6) بانتظار الموافقة؛ حُسمت س2، س8، س9. |

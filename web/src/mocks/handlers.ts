@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse } from "msw"
 import { MOCK_PRODUCTS } from "./data/products"
 import { MOCK_GRANDMAS , getMockGrandmaDetail} from "./data/grandmas"
+import { authHandlers } from "@/features/auth/mocks/handlers" // Part B (E3)
 
 const productsHandlers = [
   http.get("/api/v1/products", async ({ request }) => {
@@ -90,5 +91,6 @@ export const handlers = [
   ),
   ...productsHandlers,
  ...grandmasHandlers,
+  ...authHandlers, // Part B (E3)
 ]
 

@@ -1,0 +1,16 @@
+/*
+ * @module shared/styles/b-tokens
+ * @purpose Design tokens from Figma that have no equivalent in src/index.css (owned by A), used by Part B screens.
+ * @rules Components use them as Tailwind arbitrary vars, e.g. bg-(--b-surface), text-(--b-text-subtle).
+ *        The hex values live here only. Move into index.css @theme if A agrees (E7, ف6).
+ * @spec docs/figma-auth-report.md §4
+ */
+:root {
+  --b-surface: #fffdf8; /* page cards, input fill */
+  --b-text-subtle: #766357; /* placeholder, secondary text (Figma "brown 3") */
+  --b-text-soft: #5c473e; /* card descriptions (Figma "brown2") */
+  --b-input-text: #000000; /* typed value in inputs */
+  --b-on-primary: #ffffff; /* text on burgundy buttons */
+  --b-otp-cell: #fafafa; /* OTP digit box fill */
+  --b-error-surface: #d28080; /* error message box (Figma forgot-password popup) */
+}

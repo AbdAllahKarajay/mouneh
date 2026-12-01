@@ -69,8 +69,9 @@ Foundation الموقع، Layout، Header/Footer، ProductCard، الصفحة ا
 |---|---|---|---|---|
 | E1 | `package.json` | إضافة سطر script `gen:api-types` | توليد Types من v3.3.0 | ✅ 2026-12-01 |
 | E2 | `src/main.tsx` | شرط على `enableMocking`: يعمل فقط إذا `VITE_API_MOCKING !== "false"` (الافتراضي كما هو: MSW شغّال) | مفتاح التبديل mock/باك حقيقي | ✅ 2026-12-01 |
-| E3 | `src/mocks/handlers.ts` | إضافة سطر import وspread لـ handlers B | تشغيل mocks الـ auth | ⬜ موافَق، في WB-02 |
-| E4 | `src/app/router.tsx` | إضافة أسطر مسارات B (`/login`، `/register`، …) | صفحات B | ⬜ موافَق، في WB-02 |
+| E3 | `src/mocks/handlers.ts` | إضافة سطر import وspread لـ handlers B | تشغيل mocks الـ auth | ✅ 2026-12-01 |
+| E4 | `src/app/router.tsx` | إضافة أسطر مسارات B (`/login`، `/register`، …) | صفحات B | ✅ 2026-12-01 (login، register) |
+| E7 | `src/index.css` | نقل متغيرات `b-tokens.css` إلى `:root`/`@theme` | توكنات Figma الناقصة (ف6) | ⬜ اقتراح — يحتاج موافقة Farah/A |
 | E5 | `src/components/ui/` | إضافة مكونات shadcn لازمة فقط (مثل `label`, `checkbox`) عبر CLI إن احتاجها Figma | عناصر الفورم | ⬜ يُحدَّد بعد Figma |
 | E6 | `src/layouts/Navbar.tsx` | وضع `<HeaderActions />` مكان زر السلة (لاحقاً، WB-07) | عقد #3 (الأصل أن تترك A الـ slot) | ⬜ لاحقاً |
 
@@ -223,8 +224,10 @@ MSW handlers لكل Feature في `features/<feature>/mocks/` (قاعدة الت�
 **المنجز:** `src/shared/api/` (client + refresh single-flight + `ApiError` + env)، `src/shared/types/api/` (مولّد v3.3.0 + aliases)، `src/shared/auth/` (`useAuth`، store مستمر، `authApi` لكل endpoints الـ Auth، return-to)، `src/shared/cart/` (`useCart` بقواعد منع الخلط الكاملة + سلة الزائر + دمج بعد الدخول). E1 (`gen:api-types`) وE2 (`VITE_API_MOCKING` في `main.tsx`) و`.env.example`. لا مكوّنات UI بعد (`CartConflictDialog` في WB-05).
 فرع `feat/web-b-auth`. `src/shared/api/` (axios، base URL من `VITE_API_BASE_URL`، Bearer، refresh تلقائي عند 401 مع طابور، `ApiError` من `ErrorResponse`، `PaginatedResponse<T>`)؛ `gen:api-types` → `src/shared/types/api/schema.d.ts` (E1)؛ `useAuth` (Zustand + persist للتوكنات) و`useCart` بواجهتيهما النهائية حسب عقد #1 و#2 (الـ cart stub مقبول)؛ aliases لـ Types B (Order، User، Address، DeliveryZone، ShippingCountry). مفتاح `VITE_API_MOCKING` (E2). التحقق: tsc + lint + build.
 
-### WB-02 — Login + Sign up + OTP popups (Figma) ⬜
-بعد قراءة Figma (section «auth») والموافقة على التقرير. `/login`، `/register`، OTP dialog. ربط `/auth/register` → `/auth/register/verify-otp` → جلسة؛ `/auth/login`. handlers MSW للـ auth. حالات loading/error/422/409/429.
+### WB-02 — Login + Sign up + OTP popups (Figma) ✅ (2026-12-01)
+`src/features/auth/` (pages، components، hooks، schemas، labels، lib/phone، mocks). `/login` و`/register` داخل `MainLayout` (افتراض ف12)، Sign up النسخة الفاتحة، OTP popup. MSW لكل endpoints الـ Auth + `/me` (E3)، المسارات (E4). ألوان Figma بلا توكن في `src/shared/styles/b-tokens.css` (ف6؛ تُنقل لـ `index.css` إن وافقت A — E7).
+**جُرّب في Chrome (mock):** تحقق الحقول الفارغة، 401، دخول ناجح + حفظ الجلسة، عدم تطابق كلمتي المرور، فتح OTP، رمز خاطئ (400) ثم صحيح، إنشاء الحساب بـ `+963…` والعودة لـ `?redirect=`، 409 رقم مسجّل.
+**ناقص:** شعار عمودي (الجدة فوق «مونة») كما في Figma — المستخدم مؤقتاً `logo-mouneh-light.png` الأفقي؛ لون طبقة الـ popup (`bg-black/10` من Dialog A بدل `#2B1A14`)؛ لم يُفحص عرض الموبايل؛ مسار الشروط `/terms` مؤقت (A).
 
 ## Stage 2 — إكمال Auth
 
@@ -321,6 +324,7 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 | التاريخ | المهمة | الفرع | ملاحظات |
 |---|---|---|---|
 | 2026-12-01 | المرحلة 0–1: الفرع + الخطة + CLAUDE.md + ENDPOINTS.md | `feat/web-b-auth` | نُسخت المراجع إلى `web/docs/` (concept، swagger v3.3.0، reference-admin). |
+| 2026-12-01 | WB-02 ✅ | `feat/web-b-auth` | tsc ✅ · lint ملفات B ✅ · build ✅. جُرّب في Chrome على `localhost:5173` بالـ mock. ملاحظة: متصفح Claude المدمج لا يسجّل Service Worker الخاص بـ MSW فيبقى الموقع فارغاً هناك (ليس خللاً في الكود). أُصلح أثناء التجربة: حقل OTP كان يفقد التركيز بعد رمز خاطئ. |
 | 2026-12-01 | WB-01 ✅ | `feat/web-b-auth` | tsc ✅ · build ✅ · lint: ملفات B نظيفة؛ 3 أخطاء قائمة سابقاً في `components/ui` (A: badge، button، tabs — `only-export-components`). لم يُختبر تشغيلياً بعد (لا صفحة تستخدمه حتى WB-02). |
 | 2026-12-01 | قرار سلة الزائر (س14) + استعادة كلمة المرور معتمدة | `feat/web-b-auth` | Sign up من النسخة الفاتحة. |
 | 2026-12-01 | قراءة Figma «auth» (قراءة فقط) | `feat/web-b-auth` | التقرير `docs/figma-auth-report.md`. بانتظار قرار Farah في ف1–ف7. |

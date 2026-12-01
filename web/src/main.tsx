@@ -4,7 +4,8 @@ import './index.css'
 import App from './App.tsx'
 
 async function enableMocking() {
-  if (!import.meta.env.DEV) {
+  // Part B (E2): VITE_API_MOCKING=false turns MSW off in dev to hit the real backend.
+  if (!import.meta.env.DEV || import.meta.env.VITE_API_MOCKING === 'false') {
     return
   }
 

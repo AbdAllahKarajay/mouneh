@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "gen:api-types": "openapi-typescript docs/api/swagger.yaml -o src/shared/types/api/schema.d.ts",
     "preview": "vite preview"
   },
   "dependencies": {

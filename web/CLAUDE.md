@@ -44,5 +44,7 @@
 
 ## الحالة
 - **الفرع:** `feat/web-b-auth`.
-- **آخر خطوة:** الخطة + CLAUDE.md (2026-12-01) — بانتظار موافقة Farah.
-- **التالي:** قراءة Figma section «auth» (قراءة فقط) ← WB-01 ← WB-02.
+- **آخر مهمة:** WB-01 ✅ (2026-12-01): `src/shared/{api,types/api,auth,cart}`. استورد من `@/shared/api`، `@/shared/auth`، `@/shared/cart`، `@/shared/types/api`.
+- **سلة الزائر (س14):** الإضافة بلا حساب؛ الدخول عند Checkout؛ `requireLogin()` للاشتراك والـ Checkout فقط.
+- **التالي:** WB-02 (Login + Sign up الفاتح + OTP popup) ثم WB-03 (استعادة كلمة المرور). التصميم في `docs/figma-auth-report.md`.
+- **lint:** 3 أخطاء قائمة في `components/ui` (ملفات A) — ليست من B.

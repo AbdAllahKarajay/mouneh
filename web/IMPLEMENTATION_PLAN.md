@@ -67,10 +67,10 @@ Foundation الموقع، Layout، Header/Footer، ProductCard، الصفحة ا
 
 | # | الملف | التعديل | السبب | الحالة |
 |---|---|---|---|---|
-| E1 | `package.json` | إضافة سطر script `gen:api-types` | توليد Types من v3.3.0 | ⬜ بانتظار الموافقة |
-| E2 | `src/main.tsx` | شرط على `enableMocking`: يعمل فقط إذا `VITE_API_MOCKING !== "false"` (الافتراضي كما هو: MSW شغّال) | مفتاح التبديل mock/باك حقيقي | ⬜ |
-| E3 | `src/mocks/handlers.ts` | إضافة سطر import وspread لـ handlers B | تشغيل mocks الـ auth | ⬜ |
-| E4 | `src/app/router.tsx` | إضافة أسطر مسارات B (`/login`، `/register`، …) | صفحات B | ⬜ |
+| E1 | `package.json` | إضافة سطر script `gen:api-types` | توليد Types من v3.3.0 | ✅ 2026-12-01 |
+| E2 | `src/main.tsx` | شرط على `enableMocking`: يعمل فقط إذا `VITE_API_MOCKING !== "false"` (الافتراضي كما هو: MSW شغّال) | مفتاح التبديل mock/باك حقيقي | ✅ 2026-12-01 |
+| E3 | `src/mocks/handlers.ts` | إضافة سطر import وspread لـ handlers B | تشغيل mocks الـ auth | ⬜ موافَق، في WB-02 |
+| E4 | `src/app/router.tsx` | إضافة أسطر مسارات B (`/login`، `/register`، …) | صفحات B | ⬜ موافَق، في WB-02 |
 | E5 | `src/components/ui/` | إضافة مكونات shadcn لازمة فقط (مثل `label`, `checkbox`) عبر CLI إن احتاجها Figma | عناصر الفورم | ⬜ يُحدَّد بعد Figma |
 | E6 | `src/layouts/Navbar.tsx` | وضع `<HeaderActions />` مكان زر السلة (لاحقاً، WB-07) | عقد #3 (الأصل أن تترك A الـ slot) | ⬜ لاحقاً |
 
@@ -202,7 +202,7 @@ MSW handlers لكل Feature في `features/<feature>/mocks/` (قاعدة الت�
 | # | العقد | المالك → المستهلك | الحالة |
 |---|---|---|---|
 | 1 | `useCart().addItem(item)` و`cartCount` — تستخدمه صفحات A (المنتج، الصناديق، الكتالوجات). الواجهة بأول مهام B وA تستخدمها فوراً (الـ stub يكفي). إضافات B: `items`، `orderType`، `grandma`، `setQuantity`، `removeItem`، `clear`، ونتيجة `addItem` = `added │ conflict` لعرض `CartConflictDialog` | B → A | WB-01 (واجهة) · WB-05 (منطق) |
-| 2 | `useAuth()` — `user`، `isLoggedIn`، `requireLogin()` (منع الزائر من «أضف للسلة» والاشتراك ثم العودة لنفس الصفحة). إضافات B: `status`، `login`، `logout` | B → A | WB-01 |
+| 2 | `useAuth()` — `user`، `isLoggedIn`، `requireLogin()` (منع الزائر من الاشتراك ثم العودة لنفس الصفحة؛ **لا** يُستخدم مع «أضف للسلة» بعد قرار سلة الزائر، س14). إضافات B: `status`، `login`، `logout`، `startSession` | B → A | WB-01 |
 | 3 | HeaderActions (سلة، إشعارات، حساب): A تترك slot فارغاً في الـ Header وB تعبّيه | A (Header) ← B | لا slot بعد؛ يوجد زر سلة ثابت (س5) |
 | 4 | Layout الموقع وProductCard | A → B | ✅ موجودان |
 | 6 | Types وMSW handlers: كل واحدة لكيانات الـ Domain الخاص بها؛ تعديل Types الأخرى عبر PR صغير | كلٌّ لنفسه | B: Order، User، Address، DeliveryZone، ShippingCountry، PackagingOption |
@@ -219,7 +219,8 @@ MSW handlers لكل Feature في `features/<feature>/mocks/` (قاعدة الت�
 
 ## Stage 1 — الأساس (أولوية، تعتمد عليه A)
 
-### WB-01 — API client + Types + useAuth/useCart (واجهات نهائية) ⬜
+### WB-01 — API client + Types + useAuth/useCart (واجهات نهائية) ✅ (2026-12-01)
+**المنجز:** `src/shared/api/` (client + refresh single-flight + `ApiError` + env)، `src/shared/types/api/` (مولّد v3.3.0 + aliases)، `src/shared/auth/` (`useAuth`، store مستمر، `authApi` لكل endpoints الـ Auth، return-to)، `src/shared/cart/` (`useCart` بقواعد منع الخلط الكاملة + سلة الزائر + دمج بعد الدخول). E1 (`gen:api-types`) وE2 (`VITE_API_MOCKING` في `main.tsx`) و`.env.example`. لا مكوّنات UI بعد (`CartConflictDialog` في WB-05).
 فرع `feat/web-b-auth`. `src/shared/api/` (axios، base URL من `VITE_API_BASE_URL`، Bearer، refresh تلقائي عند 401 مع طابور، `ApiError` من `ErrorResponse`، `PaginatedResponse<T>`)؛ `gen:api-types` → `src/shared/types/api/schema.d.ts` (E1)؛ `useAuth` (Zustand + persist للتوكنات) و`useCart` بواجهتيهما النهائية حسب عقد #1 و#2 (الـ cart stub مقبول)؛ aliases لـ Types B (Order، User، Address، DeliveryZone، ShippingCountry). مفتاح `VITE_API_MOCKING` (E2). التحقق: tsc + lint + build.
 
 ### WB-02 — Login + Sign up + OTP popups (Figma) ⬜
@@ -292,7 +293,7 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 | س11 | لا Endpoint لإعادة إرسال OTP. هل «إعادة الإرسال» = إعادة استدعاء `/auth/register` بنفس البيانات؟ (يُحسم بعد رؤية Figma) | Swagger |
 | س12 | خيارات التغليف للهدية: التقسيم (عقد #10) يجعل `PackagingOption` نوعاً تكتبه B، لكن الـ Swagger بلا كيان ولا Endpoint، و`wrapping_type` نص حر (M-10). ماذا نعرض في Checkout؟ (لا يمنع قبل WB-14) | concept §7 + التقسيم ↔ Swagger |
 | س13 | صيغة الهاتف — انظر ف2 في `docs/figma-auth-report.md`. | Swagger ↔ Figma |
-| س14 | **سلة الزائر:** فريق UI/UX يقترح أن يضيف الزائر للسلة بلا حساب ويُطلب الدخول عند Checkout. concept §3.8 و§5 يقولان: الإضافة تتطلب دخولاً والسلة محفوظة لكل حساب. القرار لـ Farah/الفريق (concept أعلى أولوية). التوصية والأثر في رد 2026-12-01؛ يغيّر استخدام `requireLogin()` في عقد #2 عند A. | concept ↔ UI/UX |
+| ~~س14~~ | ✅ **محسوم (Farah، 2026-12-01): سلة الزائر.** الزائر يضيف للسلة بلا حساب (LocalStorage بمفتاح `guest`)، ويُطلب الدخول/التسجيل عند Checkout. قواعد منع الخلط تُطبَّق على الزائر أيضاً. بعد الدخول: سلة الحساب فارغة → تنتقل سلة الزائر؛ متوافقتان → دمج؛ متعارضتان → يُسأل العميل أي سلة يحتفظ بها. يخالف concept §3.8/§5 بقرار صريح. **يُبلَّغ A:** لا `requireLogin()` عند «أضف للسلة»، ويبقى عند «اشترك الآن». | concept ↔ UI/UX |
 | ف1–ف13 | تعارضات تصميم الـ auth مع Swagger/concept/التوكنات: `docs/figma-auth-report.md` §6 (أهمها ف1 الشروط بلا checkbox، ف2 صيغة الهاتف، ف5 حالات الخطأ غير مصممة، ف6 ألوان بلا توكن). | Figma |
 
 ---
@@ -320,5 +321,7 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 | التاريخ | المهمة | الفرع | ملاحظات |
 |---|---|---|---|
 | 2026-12-01 | المرحلة 0–1: الفرع + الخطة + CLAUDE.md + ENDPOINTS.md | `feat/web-b-auth` | نُسخت المراجع إلى `web/docs/` (concept، swagger v3.3.0، reference-admin). |
+| 2026-12-01 | WB-01 ✅ | `feat/web-b-auth` | tsc ✅ · build ✅ · lint: ملفات B نظيفة؛ 3 أخطاء قائمة سابقاً في `components/ui` (A: badge، button، tabs — `only-export-components`). لم يُختبر تشغيلياً بعد (لا صفحة تستخدمه حتى WB-02). |
+| 2026-12-01 | قرار سلة الزائر (س14) + استعادة كلمة المرور معتمدة | `feat/web-b-auth` | Sign up من النسخة الفاتحة. |
 | 2026-12-01 | قراءة Figma «auth» (قراءة فقط) | `feat/web-b-auth` | التقرير `docs/figma-auth-report.md`. بانتظار قرار Farah في ف1–ف7. |
 | 2026-12-01 | مواءمة الخطة مع التقسيم + قرارات Farah | `feat/web-b-auth` | `docs/work-split.pdf`؛ العقود §9 بأسماء التقسيم؛ قائمة تعديلات A §2.4 (E1–E6) بانتظار الموافقة؛ حُسمت س2، س8، س9. |

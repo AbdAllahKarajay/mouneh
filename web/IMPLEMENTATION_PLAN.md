@@ -290,7 +290,8 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 | س10 | الـ Swagger متناقض داخلياً: `CheckoutRequest` يقول `payment_method_id` مرفوض لـ shipping/event، و`CreateOrderRequest` يقول مطلوب لكل الأنواع. | Swagger |
 | س11 | لا Endpoint لإعادة إرسال OTP. هل «إعادة الإرسال» = إعادة استدعاء `/auth/register` بنفس البيانات؟ (يُحسم بعد رؤية Figma) | Swagger |
 | س12 | خيارات التغليف للهدية: التقسيم (عقد #10) يجعل `PackagingOption` نوعاً تكتبه B، لكن الـ Swagger بلا كيان ولا Endpoint، و`wrapping_type` نص حر (M-10). ماذا نعرض في Checkout؟ (لا يمنع قبل WB-14) | concept §7 + التقسيم ↔ Swagger |
-| س13 | صيغة الهاتف غير محددة (E.164 مقترحة). هل نُدخل رمز الدولة تلقائياً (+963؟) أم يكتبه العميل كاملاً؟ | Swagger ↔ Figma |
+| س13 | صيغة الهاتف — انظر ف2 في `docs/figma-auth-report.md`. | Swagger ↔ Figma |
+| ف1–ف10 | تعارضات تصميم الـ auth مع Swagger/concept/التوكنات: `docs/figma-auth-report.md` §6 (أهمها ف1 الشروط بلا checkbox، ف2 صيغة الهاتف، ف5 حالات الخطأ غير مصممة، ف6 ألوان بلا توكن). | Figma |
 
 ---
 
@@ -317,4 +318,5 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 | التاريخ | المهمة | الفرع | ملاحظات |
 |---|---|---|---|
 | 2026-12-01 | المرحلة 0–1: الفرع + الخطة + CLAUDE.md + ENDPOINTS.md | `feat/web-b-auth` | نُسخت المراجع إلى `web/docs/` (concept، swagger v3.3.0، reference-admin). |
+| 2026-12-01 | قراءة Figma «auth» (قراءة فقط) | `feat/web-b-auth` | التقرير `docs/figma-auth-report.md`. بانتظار قرار Farah في ف1–ف7. |
 | 2026-12-01 | مواءمة الخطة مع التقسيم + قرارات Farah | `feat/web-b-auth` | `docs/work-split.pdf`؛ العقود §9 بأسماء التقسيم؛ قائمة تعديلات A §2.4 (E1–E6) بانتظار الموافقة؛ حُسمت س2، س8، س9. |

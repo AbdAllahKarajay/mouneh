@@ -8,18 +8,18 @@
  *        - 400 INVALID_OTP / 422 / 429 are shown in a FormAlert under the digits; the code is cleared on error and on resend.
  *        - The digit input is never disabled (disabling drops focus); double submits are ignored while verifying.
  *        - Digits use Cocon Next Arabic (Figma Frutiger LT Arabic is not available, ف7).
- * @uses Dialog (ui), InputOTP (ui, input-otp), SubmitButton, FormAlert
+ * @uses Dialog (ui), OtpCodeInput, SubmitButton, FormAlert
  * @used-by RegisterPage
  * @spec Figma auth/pop up · swagger POST /auth/register/verify-otp, POST /auth/register (resend, ف3)
  */
 import { useState, type FormEvent } from "react"
 import { XIcon } from "lucide-react"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
 import { toApiError } from "@/shared/api"
 import { AUTH_LABELS } from "../labels"
 import { otpSchema } from "../schemas"
 import { FormAlert, SubmitButton } from "./feedback"
+import { OtpCodeInput } from "./OtpCodeInput"
 
 const L = AUTH_LABELS.otp
 
@@ -97,31 +97,13 @@ export function OtpDialog({ open, onOpenChange, onVerify, onResend, verifying, r
             {L.description}
           </DialogDescription>
 
-          <div dir="ltr" className="mt-[15px] flex justify-center">
-            <InputOTP
-              maxLength={6}
-              value={code}
-              onChange={(value) => {
-                setCode(value)
-                if (value.length === 6) void verify(value)
-              }}
-              inputMode="numeric"
-              pattern="^\d*$"
-              autoFocus
-              aria-label={L.codeLabel}
-            >
-              <InputOTPGroup className="gap-1.5">
-                {Array.from({ length: 6 }, (_, i) => (
-                  <InputOTPSlot
-                    key={i}
-                    index={i}
-                    aria-invalid={error ? true : undefined}
-                    className="h-[50px] w-10 rounded-[8px] border border-brand-sand bg-(--b-otp-cell) text-2xl font-normal text-brand-ink first:rounded-[8px] first:border last:rounded-[8px] data-[active=true]:border-brand-orange data-[active=true]:ring-0 aria-invalid:border-brand-burgundy"
-                  />
-                ))}
-              </InputOTPGroup>
-            </InputOTP>
-          </div>
+          <OtpCodeInput
+            className="mt-[15px]"
+            value={code}
+            onChange={setCode}
+            onComplete={(value) => void verify(value)}
+            invalid={!!error}
+          />
 
           {error && <FormAlert className="mt-3">{error}</FormAlert>}
 

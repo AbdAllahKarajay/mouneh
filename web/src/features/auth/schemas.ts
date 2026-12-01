@@ -30,5 +30,13 @@ export const registerSchema = z
   .refine((d) => d.password === d.confirm_password, { path: ["confirm_password"], message: v.passwordMismatch })
 export type RegisterValues = z.infer<typeof registerSchema>
 
-export const otpSchema = z.object({ code: z.string().regex(/^\d{6}$/, v.otpLength) })
+export const phoneOnlySchema = z.object({ phone })
+export type PhoneOnlyValues = z.infer<typeof phoneOnlySchema>
+
+export const newPasswordSchema = z.object({
+  password: z.string().min(8, v.passwordMin).max(128, v.passwordMax),
+})
+export type NewPasswordValues = z.infer<typeof newPasswordSchema>
+
+export const otpSchema =z.object({ code: z.string().regex(/^\d{6}$/, v.otpLength) })
 export type OtpValues = z.infer<typeof otpSchema>

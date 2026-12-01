@@ -231,8 +231,9 @@ MSW handlers لكل Feature في `features/<feature>/mocks/` (قاعدة الت�
 
 ## Stage 2 — إكمال Auth
 
-### WB-03 — استعادة كلمة المرور ⬜ (معتمدة من Farah 2026-12-01)
-4 صفحات من Figma (`docs/figma-auth-report.md` §5): الهاتف → الرمز (عدّاد + إعادة إرسال + تغيير الرقم) → كلمة مرور جديدة → نجاح. `forgot` → `verify-otp` → `reset`. معلّق على ف4، ف11، ف12.
+### WB-03 — استعادة كلمة المرور ✅ (2026-12-01)
+`/forgot-password`: 4 خطوات في صفحة واحدة (`ForgotPasswordPage` + `useForgotPasswordFlow` + `RecoveryLayout` + `OtpCodeInput` مشترك مع popup التسجيل). عدّاد 45 ث، إعادة الإرسال بعده، «تغيير الرقم» يعيد للخطوة 1، `confirm_password` = `password` (ف11)، بلا رسالة «الرقم غير مسجّل» (ف4).
+**جُرّب في Chrome (mock):** الهاتف → الرمز → كلمة قصيرة (خطأ) → كلمة صحيحة → النجاح → الدخول بكلمة المرور الجديدة ✅؛ «تغيير الرقم» ✅؛ إعادة الإرسال معطّلة أثناء العدّ ✅. لم يُنتظر انتهاء العدّاد لتجربة إعادة الإرسال فعلياً، ولم يُجرَّب 429.
 ### WB-04 — الجلسة الكاملة ⬜
 refresh/logout، `RequireAuth` + return-to للزائر (concept §3.8)، إعادة المحاولة بعد الدخول.
 
@@ -324,6 +325,7 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 | التاريخ | المهمة | الفرع | ملاحظات |
 |---|---|---|---|
 | 2026-12-01 | المرحلة 0–1: الفرع + الخطة + CLAUDE.md + ENDPOINTS.md | `feat/web-b-auth` | نُسخت المراجع إلى `web/docs/` (concept، swagger v3.3.0، reference-admin). |
+| 2026-12-01 | WB-03 ✅ | `feat/web-b-auth` | tsc ✅ · lint ملفات B ✅ · build ✅. E4: سطر `/forgot-password`. أُصلح: التمرير عند تغيير الخطوة (autofocus كان يخفي البطاقة تحت الـ header). |
 | 2026-12-01 | WB-02 ✅ | `feat/web-b-auth` | tsc ✅ · lint ملفات B ✅ · build ✅. جُرّب في Chrome على `localhost:5173` بالـ mock. ملاحظة: متصفح Claude المدمج لا يسجّل Service Worker الخاص بـ MSW فيبقى الموقع فارغاً هناك (ليس خللاً في الكود). أُصلح أثناء التجربة: حقل OTP كان يفقد التركيز بعد رمز خاطئ. |
 | 2026-12-01 | WB-01 ✅ | `feat/web-b-auth` | tsc ✅ · build ✅ · lint: ملفات B نظيفة؛ 3 أخطاء قائمة سابقاً في `components/ui` (A: badge، button، tabs — `only-export-components`). لم يُختبر تشغيلياً بعد (لا صفحة تستخدمه حتى WB-02). |
 | 2026-12-01 | قرار سلة الزائر (س14) + استعادة كلمة المرور معتمدة | `feat/web-b-auth` | Sign up من النسخة الفاتحة. |

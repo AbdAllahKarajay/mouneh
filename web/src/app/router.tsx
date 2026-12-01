@@ -9,6 +9,7 @@ import { MainLayout } from "@/layouts/MainLayout"
 import { SubscriptionsPage } from "@/features/subscriptions/SubscriptionsPage"
 import { LoginPage } from "@/features/auth/pages/LoginPage" // Part B (E4)
 import { RegisterPage } from "@/features/auth/pages/RegisterPage" // Part B (E4)
+import { ForgotPasswordPage } from "@/features/auth/pages/ForgotPasswordPage" // Part B (E4)
 
 export const router = createBrowserRouter([
   {
@@ -24,6 +25,7 @@ export const router = createBrowserRouter([
       { path: "subscriptions", element: <SubscriptionsPage /> },
       { path: "login", element: <LoginPage /> }, // Part B (E4)
       { path: "register", element: <RegisterPage /> }, // Part B (E4)
+      { path: "forgot-password", element: <ForgotPasswordPage /> }, // Part B (E4)
       { path: "*", element: <Navigate to="/" replace /> },
     ],
   },

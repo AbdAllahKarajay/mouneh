@@ -47,6 +47,7 @@
 - **آخر مهمة:** WB-01 ✅ (2026-12-01): `src/shared/{api,types/api,auth,cart}`. استورد من `@/shared/api`، `@/shared/auth`، `@/shared/cart`، `@/shared/types/api`.
 - **سلة الزائر (س14):** الإضافة بلا حساب؛ الدخول عند Checkout؛ `requireLogin()` للاشتراك والـ Checkout فقط.
 - **WB-02 ✅:** `src/features/auth/` — مكونات الفورم المشتركة في `components/fields.tsx` و`feedback.tsx` (أعد استخدامها). ألوان Figma الناقصة كمتغيرات في `src/shared/styles/b-tokens.css` (`bg-(--b-surface)`…). بيانات الـ mock للتجربة في رأس `features/auth/mocks/auth-mock-db.ts`.
-- **التالي:** WB-03 (استعادة كلمة المرور). التصميم في `docs/figma-auth-report.md` §5.
+- **WB-03 ✅:** `/forgot-password` (4 خطوات). Auth كاملة (4 نقاط).
+- **التالي:** WB-04 (الجلسة: `RequireAuth` + return-to) ثم WB-05 السلة — فرع جديد من `main` لكل ميزة.
 - **التجربة:** MSW لا يعمل في متصفح Claude المدمج (Service Worker) — جرّب في Chrome على `localhost:5173`.
 - **lint:** 3 أخطاء قائمة في `components/ui` (ملفات A) — ليست من B.

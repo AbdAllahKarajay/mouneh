@@ -7,7 +7,7 @@
  *        - PasswordInput: eye toggle at the end side (left in RTL), Figma crossed-eye when hidden.
  *        - PhoneInput: digits typed LTR; `withDialCode` shows the fixed flag + "+963" prefix (Sign up design).
  * @uses b-tokens.css, lucide Eye/EyeOff
- * @used-by LoginPage, RegisterPage
+ * @used-by LoginPage, RegisterPage, ForgotPasswordPage (compact card style via boxClassName)
  * @spec Figma auth (Input 655×67, label→input gap 10) · docs/figma-auth-report.md §2
  */
 import { useId, useState, type ComponentProps, type ReactNode } from "react"
@@ -24,15 +24,16 @@ type FieldProps = {
   label: string
   error?: string
   className?: string
+  labelClassName?: string
   children: (ids: { inputId: string; errorId: string }) => ReactNode
 }
 
-export function AuthField({ label, error, className, children }: FieldProps) {
+export function AuthField({ label, error, className, labelClassName, children }: FieldProps) {
   const inputId = useId()
   const errorId = `${inputId}-error`
   return (
     <div className={cn("flex flex-col gap-2.5", className)}>
-      <label htmlFor={inputId} className="text-2xl leading-none font-light text-brand-ink">
+      <label htmlFor={inputId} className={cn("text-2xl leading-none font-light text-brand-ink", labelClassName)}>
         {label}
       </label>
       {children({ inputId, errorId })}
@@ -45,11 +46,12 @@ export function AuthField({ label, error, className, children }: FieldProps) {
   )
 }
 
-type InputProps = ComponentProps<"input"> & { invalid?: boolean; errorId?: string }
+/** boxClassName overrides the input box, e.g. the compact 52px card style of the recovery pages. */
+type InputProps = ComponentProps<"input"> & { invalid?: boolean; errorId?: string; boxClassName?: string }
 
-export function TextInput({ className, invalid, errorId, ...props }: InputProps) {
+export function TextInput({ className, invalid, errorId, boxClassName, ...props }: InputProps) {
   return (
-    <div className={inputBox}>
+    <div className={cn(inputBox, boxClassName)}>
       <input
         aria-invalid={invalid || undefined}
         aria-describedby={invalid ? errorId : undefined}
@@ -60,11 +62,11 @@ export function TextInput({ className, invalid, errorId, ...props }: InputProps)
   )
 }
 
-export function PasswordInput({ className, invalid, errorId, ...props }: InputProps) {
+export function PasswordInput({ className, invalid, errorId, boxClassName, ...props }: InputProps) {
   const [visible, setVisible] = useState(false)
   const Icon = visible ? Eye : EyeOff
   return (
-    <div className={cn(inputBox, "relative")}>
+    <div className={cn(inputBox, "relative", boxClassName)}>
       <input
         type={visible ? "text" : "password"}
         autoComplete="current-password"
@@ -87,9 +89,9 @@ export function PasswordInput({ className, invalid, errorId, ...props }: InputPr
 
 type PhoneInputProps = InputProps & { withDialCode?: boolean }
 
-export function PhoneInput({ className, invalid, errorId, withDialCode, ...props }: PhoneInputProps) {
+export function PhoneInput({ className, invalid, errorId, withDialCode, boxClassName, ...props }: PhoneInputProps) {
   return (
-    <div className={cn(inputBox, "flex items-center gap-3 ps-7 pe-7")}>
+    <div className={cn(inputBox, "flex items-center gap-3 ps-7 pe-7", boxClassName)}>
       {withDialCode && (
         <>
           <span className="flex shrink-0 items-center gap-2">

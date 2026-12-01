@@ -325,6 +325,7 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 | التاريخ | المهمة | الفرع | ملاحظات |
 |---|---|---|---|
 | 2026-12-01 | المرحلة 0–1: الفرع + الخطة + CLAUDE.md + ENDPOINTS.md | `feat/web-b-auth` | نُسخت المراجع إلى `web/docs/` (concept، swagger v3.3.0، reference-admin). |
+| 2026-12-01 | ف12 محسوم: صفحات الـ Auth بدون Header/Footer | `feat/web-b-auth` | المسارات الثلاثة خارج `MainLayout` (E4). ملخص الشغل: `docs/part-b-auth-summary.md`. |
 | 2026-12-01 | WB-03 ✅ | `feat/web-b-auth` | tsc ✅ · lint ملفات B ✅ · build ✅. E4: سطر `/forgot-password`. أُصلح: التمرير عند تغيير الخطوة (autofocus كان يخفي البطاقة تحت الـ header). |
 | 2026-12-01 | WB-02 ✅ | `feat/web-b-auth` | tsc ✅ · lint ملفات B ✅ · build ✅. جُرّب في Chrome على `localhost:5173` بالـ mock. ملاحظة: متصفح Claude المدمج لا يسجّل Service Worker الخاص بـ MSW فيبقى الموقع فارغاً هناك (ليس خللاً في الكود). أُصلح أثناء التجربة: حقل OTP كان يفقد التركيز بعد رمز خاطئ. |
 | 2026-12-01 | WB-01 ✅ | `feat/web-b-auth` | tsc ✅ · build ✅ · lint: ملفات B نظيفة؛ 3 أخطاء قائمة سابقاً في `components/ui` (A: badge، button، tabs — `only-export-components`). لم يُختبر تشغيلياً بعد (لا صفحة تستخدمه حتى WB-02). |

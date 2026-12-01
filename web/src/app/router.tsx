@@ -23,10 +23,11 @@ export const router = createBrowserRouter([
       { path: "grandmas", element: <GrandmasPage /> },
       { path: "grandmas/:grandmaId", element: <GrandmaDetailPage /> },
       { path: "subscriptions", element: <SubscriptionsPage /> },
-      { path: "login", element: <LoginPage /> }, // Part B (E4)
-      { path: "register", element: <RegisterPage /> }, // Part B (E4)
-      { path: "forgot-password", element: <ForgotPasswordPage /> }, // Part B (E4)
       { path: "*", element: <Navigate to="/" replace /> },
     ],
   },
+  // Part B (E4): auth pages are full-screen in Figma — no Header/Footer, so they sit outside MainLayout.
+  { path: "/login", element: <LoginPage /> },
+  { path: "/register", element: <RegisterPage /> },
+  { path: "/forgot-password", element: <ForgotPasswordPage /> },
 ])

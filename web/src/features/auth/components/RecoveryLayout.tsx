@@ -3,7 +3,8 @@
  * @feature auth
  * @purpose Figma "فورغيت باسوورد" frame: --b-surface page card (radius 32) with the page title at the top start,
  *          and the centered brand-cream card (443 wide, radius 16) that holds each step.
- * @rules Title Bold 36 burgundy, top 65 / start 110 on desktop. Card title Bold 36 burgundy centered,
+ * @rules Full-screen page without Header/Footer (ف12), centered in the viewport.
+ *        Title Bold 36 burgundy, top 65 / start 110 on desktop. Card title Bold 36 burgundy centered,
  *        description Light 18 --b-text-soft centered. Content width 360 inside the card.
  * @uses b-tokens.css
  * @used-by ForgotPasswordPage
@@ -15,12 +16,12 @@ import { cn } from "@/lib/utils"
 
 export function RecoveryShell({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="px-4 py-8 lg:px-8 lg:py-10">
-      <div className="mx-auto flex min-h-[600px] max-w-[1440px] flex-col rounded-[32px] bg-(--b-surface) px-5 pt-10 pb-12 sm:px-10 lg:min-h-[738px] lg:ps-[110px] lg:pe-[110px] lg:pt-[65px]">
+    <main className="flex min-h-svh items-center px-4 py-8 lg:px-8 lg:py-10">
+      <div className="mx-auto flex min-h-[600px] w-full max-w-[1440px] flex-col rounded-[32px] bg-(--b-surface) px-5 pt-10 pb-12 sm:px-10 lg:min-h-[738px] lg:ps-[110px] lg:pe-[110px] lg:pt-[65px]">
         <h1 className="text-4xl leading-[45px] font-bold text-brand-burgundy">{title}</h1>
         <div className="flex flex-1 items-center justify-center py-10">{children}</div>
       </div>
-    </section>
+    </main>
   )
 }
 

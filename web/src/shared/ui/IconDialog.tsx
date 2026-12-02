@@ -7,15 +7,15 @@
  * @spec Figma «Dialog» (إلغاء الطلب 440، تقييم المنتجات 520)
  */
 import "@/shared/styles/b-tokens.css"
-import type { ComponentProps, ReactNode } from "react"
-import { LoaderCircle, X, type LucideIcon } from "lucide-react"
+import type { ComponentProps, ComponentType, ReactNode, SVGProps } from "react"
+import { LoaderCircle, X } from "lucide-react"
 import { Dialog } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 type IconDialogProps = {
   open: boolean
   onClose: () => void
-  icon: LucideIcon
+  icon: ComponentType<SVGProps<SVGSVGElement>>
   tone?: "burgundy" | "sand"
   title: string
   description?: ReactNode

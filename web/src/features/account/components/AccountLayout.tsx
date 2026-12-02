@@ -4,13 +4,15 @@
  * @purpose Shell of every /account page: side menu, welcome banner and the page outlet.
  * @rules «الإشعارات» is added to the Figma menu because concept §3.9-هـ puts notifications inside the account (ط3).
  *        «اشتراكاتي» belongs to Part A (placeholder route). Logout ends the session and goes home.
+ *        Below lg the menu is one horizontally scrolling row (no mobile design).
  * @data useAuth
  * @used-by router (/account)
  * @spec concept §3.9 · Figma «الحساب الشخصي» (Aside - قائمة الحساب)
  */
 import "@/shared/styles/b-tokens.css"
+import { useEffect, useRef } from "react"
 import { Bell, ChevronLeft, LogOut, MapPin, Package, ShoppingBag, User, type LucideIcon } from "lucide-react"
-import { NavLink, Outlet, useNavigate } from "react-router-dom"
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/shared/auth"
@@ -25,20 +27,27 @@ const LINKS: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = 
 ]
 
 const item =
-  "flex h-[53px] w-full items-center gap-4 px-3 text-lg leading-none font-light outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-orange"
+  "flex h-11 w-full items-center gap-2.5 px-3 whitespace-nowrap lg:h-[53px] lg:gap-4 text-lg leading-none font-light outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-orange"
 
 export function AccountLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const menu = useRef<HTMLUListElement>(null)
+
+  // Phones: keep the current item visible in the scrolling row.
+  useEffect(() => {
+    menu.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "center" })
+  }, [pathname])
 
   return (
     <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) pb-14">
-      <Container className="grid max-w-[1384px] items-start gap-x-[27px] gap-y-6 pt-6 lg:grid-cols-[245px_minmax(0,1fr)] lg:pt-12">
-        <aside className="rounded-[22px] border border-(--b-stroke) bg-brand-cream p-3 lg:py-6">
+      <Container className="grid max-w-[1384px] grid-cols-[minmax(0,1fr)] items-start gap-x-[27px] gap-y-6 pt-6 lg:grid-cols-[245px_minmax(0,1fr)] lg:pt-12">
+        <aside className="rounded-[22px] border border-(--b-stroke) bg-brand-cream p-2 lg:p-3 lg:py-6">
           <nav aria-label={L.nav}>
-            <ul>
+            <ul ref={menu} className="flex gap-1 overflow-x-auto [scrollbar-width:none] lg:block">
               {LINKS.map(({ to, label, icon: Icon, end }) => (
-                <li key={to} className="border-b border-(--b-stroke)">
+                <li key={to} className="shrink-0 border-(--b-stroke) lg:border-b">
                   <NavLink
                     to={to}
                     end={end}
@@ -50,13 +59,13 @@ export function AccountLayout() {
                       <>
                         <Icon className={cn("size-6 shrink-0", !isActive && "text-brand-burgundy")} strokeWidth={1.6} aria-hidden="true" />
                         <span className="flex-1">{label}</span>
-                        {isActive && <ChevronLeft className="size-5" aria-hidden="true" />}
+                        {isActive && <ChevronLeft className="hidden size-5 lg:block" aria-hidden="true" />}
                       </>
                     )}
                   </NavLink>
                 </li>
               ))}
-              <li className="border-b border-(--b-stroke)">
+              <li className="shrink-0 border-(--b-stroke) lg:border-b">
                 <button
                   type="button"
                   onClick={() => void logout().then(() => navigate("/", { replace: true }))}

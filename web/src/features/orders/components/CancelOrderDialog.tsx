@@ -7,8 +7,7 @@
  * @used-by OrderDetailsPage
  * @spec concept §3.9-ج · Figma «Dialog» إلغاء الطلب
  */
-import { useId, useState } from "react"
-import { ShoppingBag } from "lucide-react"
+import { useId, useState, type SVGProps } from "react"
 import { toApiError } from "@/shared/api"
 import type { Id } from "@/shared/types/api"
 import { FormAlert } from "@/shared/ui/feedback"
@@ -23,7 +22,7 @@ export function CancelOrderDialog({ orderId, open, onClose }: CancelOrderDialogP
     <IconDialog
       open={open}
       onClose={onClose}
-      icon={ShoppingBag}
+      icon={BagX}
       tone="burgundy"
       title={L.title}
       description={
@@ -37,6 +36,15 @@ export function CancelOrderDialog({ orderId, open, onClose }: CancelOrderDialogP
     >
       <CancelForm orderId={orderId} onClose={onClose} />
     </IconDialog>
+  )
+}
+
+/** Figma bag with a cross (not in lucide). */
+function BagX(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M4.5 8.5h15l1 12h-17l1-12ZM8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5M10 12.5l4 4m0-4-4 4" />
+    </svg>
   )
 }
 

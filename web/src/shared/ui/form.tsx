@@ -1,0 +1,122 @@
+/**
+ * @component Field, TextField, PhoneField, TextArea, SelectField, Switch, RadioDot
+ * @module shared/ui
+ * @purpose Figma checkout form controls: label (Regular 18) + 52px field (radius 10, 1px --b-stroke, --b-field) + field error.
+ * @rules - Uncontrolled, wired with react-hook-form `register` (ref passed as a prop, React 19).
+ *        - Focus border brand-orange, invalid border burgundy (not designed; same choice as the auth screens, ف5).
+ *        - Switch: olive when on, knob at the end side when on (left in RTL, as drawn in Figma).
+ * @used-by features/checkout steps
+ * @spec Figma «إتمام الطلب» (إضافة عنوان، إرسال كهدية، بيانات الشحن، معلومات المناسبة)
+ */
+import "@/shared/styles/b-tokens.css"
+import { useId, type ComponentProps, type ReactNode } from "react"
+import { ChevronDown } from "lucide-react"
+import { cn } from "@/lib/utils"
+
+const control =
+  "w-full rounded-[10px] border border-(--b-stroke) bg-(--b-field) px-4 text-base font-light text-(--b-text-soft) outline-none transition-colors placeholder:text-(--b-text-subtle)/60 focus:border-brand-orange aria-invalid:border-brand-burgundy disabled:opacity-60"
+
+type FieldIds = { id: string; "aria-invalid": true | undefined; "aria-describedby": string | undefined }
+
+type FieldProps = {
+  label: string
+  error?: string
+  className?: string
+  children: (ids: FieldIds) => ReactNode
+}
+
+export function Field({ label, error, className, children }: FieldProps) {
+  const id = useId()
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-2", className)}>
+      <label htmlFor={id} className="text-lg leading-[22px] font-normal text-brand-ink">
+        {label}
+      </label>
+      {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": error ? `${id}-error` : undefined })}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-sm leading-tight font-light text-brand-burgundy">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export function TextField({ className, ...props }: ComponentProps<"input">) {
+  return <input className={cn(control, "h-[52px]", className)} {...props} />
+}
+
+export function PhoneField({ className, ...props }: ComponentProps<"input">) {
+  return <TextField type="tel" inputMode="tel" dir="ltr" className={cn("text-end", className)} {...props} />
+}
+
+export function TextArea({ className, ...props }: ComponentProps<"textarea">) {
+  return <textarea className={cn(control, "min-h-[100px] resize-y py-3 leading-[22px]", className)} {...props} />
+}
+
+export function SelectField({ className, children, ...props }: ComponentProps<"select">) {
+  return (
+    <div className="relative">
+      <select className={cn(control, "h-[52px] appearance-none pe-10", className)} {...props}>
+        {children}
+      </select>
+      <ChevronDown
+        aria-hidden="true"
+        className="pointer-events-none absolute end-3.5 top-1/2 size-4 -translate-y-1/2 text-(--b-text-subtle)"
+      />
+    </div>
+  )
+}
+
+type SwitchProps = {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  label: string
+  hint?: string
+  className?: string
+}
+
+export function Switch({ checked, onChange, label, hint, className }: SwitchProps) {
+  const id = useId()
+  return (
+    <div className={cn("flex items-center gap-3.5", className)}>
+      <button
+        type="button"
+        role="switch"
+        id={id}
+        aria-checked={checked}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        aria-labelledby={`${id}-label`}
+        onClick={() => onChange(!checked)}
+        className={cn(
+          "flex h-[30px] w-[54px] shrink-0 items-center rounded-full p-[3px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-orange",
+          checked ? "justify-end bg-brand-olive" : "justify-start bg-(--b-stroke)",
+        )}
+      >
+        <span className="size-6 rounded-full bg-(--b-surface)" />
+      </button>
+      <div className="min-w-0">
+        <p id={`${id}-label`} className="text-lg leading-[22px] font-light text-brand-ink">
+          {label}
+        </p>
+        {hint && (
+          <p id={`${id}-hint`} className="mt-1 text-sm leading-snug font-light text-(--b-text-soft)">
+            {hint}
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Visual radio circle driven by a preceding sr-only `peer` input. */
+export function RadioDot() {
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] border-(--b-stroke) bg-(--b-surface) peer-checked:border-brand-burgundy peer-checked:*:opacity-100"
+    >
+      <span className="size-3 rounded-full bg-brand-burgundy opacity-0" />
+    </span>
+  )
+}

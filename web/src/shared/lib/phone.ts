@@ -1,5 +1,5 @@
 /**
- * @module features/auth/lib/phone
+ * @module shared/lib/phone
  * @purpose Normalizes Syrian phone input to the format sent to the API: "+963" + national number without the leading 0.
  * @rules Decision ف2 (2026-12-01): Login accepts a free field (e.g. 0996887994); Sign up shows a fixed +963 prefix.
  *        Both send "+963XXXXXXXXX". Input that already starts with "+" is kept as typed (digits only).

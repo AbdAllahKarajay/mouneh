@@ -11,6 +11,7 @@ export type {
   CartConflictReason,
   CartIneligibleReason,
   CartItem,
+  CartSchedule,
   CartScheduling,
   MergeChoice,
 } from "./cart-types"

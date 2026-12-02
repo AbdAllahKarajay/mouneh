@@ -49,6 +49,10 @@ export type Order = Schemas["Order"]
 export type OrderSummary = Schemas["OrderSummary"]
 export type CheckoutRequest = Schemas["CheckoutRequest"]
 export type CreateOrderRequest = Schemas["CreateOrderRequest"]
+export type EventType = Schemas["EventType"]
+export type DeliveryPeriod = Schemas["DeliveryPeriod"]
+export type PaymentTransaction = Schemas["PaymentTransaction"]
+export type PaymentInitiation = Schemas["PaymentInitiation"]
 export type OrderPreview = Schemas["OrderPreview"]
 // PackagingOption (contract #10): no schema in Swagger v3.3.4 — open question س12.
 

@@ -18,7 +18,7 @@ import { useLocation, useNavigate } from "react-router-dom"
 import { authApi, readReturnTo, useAuth } from "@/shared/auth"
 import type { RegisterRequest } from "@/shared/types/api"
 import { applyApiError } from "../lib/form-errors"
-import { toApiPhone } from "../lib/phone"
+import { toApiPhone } from "@/shared/lib/phone"
 import { registerSchema, type RegisterValues } from "../schemas"
 
 const FIELDS = ["first_name", "last_name", "phone", "password", "accept_terms"] as const

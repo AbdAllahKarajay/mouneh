@@ -13,7 +13,7 @@ import { AUTH_LABELS } from "../labels"
 import { userMessage } from "../lib/form-errors"
 import { otpSchema } from "../schemas"
 import { AuthShell } from "./AuthShell"
-import { FormAlert, SubmitButton } from "./feedback"
+import { FormAlert, SubmitButton } from "@/shared/ui/feedback"
 import { OtpCodeInput } from "./OtpCodeInput"
 
 const L = AUTH_LABELS.otp

@@ -4,6 +4,7 @@
  * @purpose One local cart per owner ("guest" or the user id), persisted in localStorage ("mouneh.carts").
  * @rules - Every change goes through cart-rules; nothing is removed or replaced without an explicit call
  *          (replaceWith / clear) that the UI triggers only after the customer chooses.
+ *        - setSchedule keeps the slot chosen at checkout; adding/removing items drops it. updatePrices applies accepted new prices.
  *        - adoptGuestCart(userId) runs on login/registration (س14): empty account cart → take the guest cart;
  *          compatible → merge; incompatible → keep both and set mergeConflict for the UI to ask.
  * @used-by useCart, auth-store (adoptGuestCart)
@@ -13,7 +14,7 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import type { Id, OrderType, Product } from "@/shared/types/api"
 import { canMerge, checkAdd, mergeCarts, toCartItem } from "./cart-rules"
-import type { AddItemResult, Cart, CartOwner, MergeChoice } from "./cart-types"
+import type { AddItemResult, Cart, CartOwner, CartSchedule, MergeChoice } from "./cart-types"
 
 const EMPTY_CART: Cart = { orderType: null, items: [] }
 
@@ -26,6 +27,8 @@ type CartState = {
   setQuantity: (owner: CartOwner, productId: Id, quantity: number) => void
   removeItem: (owner: CartOwner, productId: Id) => void
   clear: (owner: CartOwner) => void
+  setSchedule: (owner: CartOwner, schedule: CartSchedule | undefined) => void
+  updatePrices: (owner: CartOwner, prices: Record<Id, number>) => void
   adoptGuestCart: (userId: Id) => void
   resolveMergeConflict: (choice: MergeChoice) => void
 }
@@ -50,9 +53,9 @@ export const useCartStore = create<CartState>()(
         const cart = getCart(get().carts, owner)
         const check = checkAdd(cart, product, orderType)
         if (check.status !== "ok") return check
-        const existing = cart.items.find((i) => i.productId === product.id)
+        const existing = cart.items.find((i) => i.productId === String(product.id))
         const items = existing
-          ? cart.items.map((i) => (i.productId === product.id ? { ...i, quantity: i.quantity + quantity } : i))
+          ? cart.items.map((i) => (i.productId === String(product.id) ? { ...i, quantity: i.quantity + quantity } : i))
           : [...cart.items, toCartItem(product, quantity)]
         set({ carts: { ...get().carts, [owner]: { orderType, items } } })
         return { status: "added" }
@@ -77,9 +80,20 @@ export const useCartStore = create<CartState>()(
         const items = cart.items.filter((i) => i.productId !== productId)
         set({
           carts: items.length
-            ? { ...get().carts, [owner]: { ...cart, items } }
+            ? { ...get().carts, [owner]: { ...cart, items, schedule: undefined } }
             : without(get().carts, owner),
         })
+      },
+
+      setSchedule: (owner, schedule) => {
+        const cart = getCart(get().carts, owner)
+        set({ carts: { ...get().carts, [owner]: { ...cart, schedule } } })
+      },
+
+      updatePrices: (owner, prices) => {
+        const cart = getCart(get().carts, owner)
+        const items = cart.items.map((i) => ({ ...i, unitPrice: prices[i.productId] ?? i.unitPrice }))
+        set({ carts: { ...get().carts, [owner]: { ...cart, items } } })
       },
 
       clear: (owner) => set({ carts: without(get().carts, owner) }),

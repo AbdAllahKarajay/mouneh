@@ -14,4 +14,7 @@
   --b-overlay: #a09496; /* success popup overlay, used at 49% */
   --b-on-primary: #ffffff; /* text on burgundy buttons */
   --b-error-surface: #d28080; /* error message box (Figma forgot-password popup) */
+  --b-field: #fafafa; /* checkout field and open-step background */
+  --b-notice: #f8e1c3; /* orange notice box (scheduled / electronic payment) */
+  --b-notice-text: #7a5520; /* text on the notice box */
 }

@@ -4,7 +4,7 @@
  * @rules Prices here are a display snapshot only; the backend re-prices at checkout (POST /orders/preview).
  * @spec concept.md §4, §5 · swagger Product, OrderType, FulfillmentType
  */
-import type { GrandmaRef, Id, OrderType, Product } from "@/shared/types/api"
+import type { DeliveryPeriod, GrandmaRef, Id, OrderType, Product } from "@/shared/types/api"
 
 export type CartItem = {
   productId: Id
@@ -22,9 +22,14 @@ export type CartItem = {
   quantity: number
 }
 
+/** Delivery slot the customer picked at checkout (scheduled orders); shown in the cart (concept §5). */
+export type CartSchedule = { date: string; period: DeliveryPeriod }
+
 export type Cart = {
   orderType: OrderType | null
   items: CartItem[]
+  /** Cleared whenever the items change, because the longest lead time may change. */
+  schedule?: CartSchedule
 }
 
 /** Problems the customer can resolve by emptying the cart and starting a new one (replaceWith). */

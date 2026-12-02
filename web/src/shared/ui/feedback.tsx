@@ -1,11 +1,11 @@
 /**
  * @component SubmitButton, FormAlert
- * @feature auth
+ * @module shared/ui
  * @purpose Figma primary button (40px, radius 10, burgundy, Regular 16 white) with a loading state,
  *          and the general error box (--b-error-surface, Light 14 burgundy).
  * @rules Loading/disabled/error are not designed (ف5): disabled + spinner, and the box from the old recovery popup.
  *        FormAlert is used for non-field errors (400, 401, 403, 409, 429, network).
- * @used-by LoginPage, RegisterPage, RegisterOtpStep, ForgotPasswordPage
+ * @used-by features/auth, features/cart, features/checkout
  * @spec docs/figma-auth-report.md §2–3
  */
 import type { ComponentProps, ReactNode } from "react"

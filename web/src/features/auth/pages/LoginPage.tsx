@@ -12,7 +12,7 @@ import { Link, useLocation } from "react-router-dom"
 import { AUTH_PATHS } from "@/shared/auth"
 import { AuthShell } from "../components/AuthShell"
 import { AuthField, PasswordInput, PhoneInput } from "../components/fields"
-import { FormAlert, SubmitButton } from "../components/feedback"
+import { FormAlert, SubmitButton } from "@/shared/ui/feedback"
 import { useLoginForm } from "../hooks/useLoginForm"
 import { AUTH_LABELS } from "../labels"
 

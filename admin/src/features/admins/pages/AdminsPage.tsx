@@ -4,7 +4,7 @@
  * @purpose Admin management (concept §25): list (status filter + paging), details, add (name,
  *          phone, initial password, permissions), edit (incl. optional password reset), edit
  *          permissions, disable / reactivate. No delete (admins are disabled, never deleted).
- * @data useAdmins → adminsApi (GET/POST/PATCH /super-admin/admins, PUT …/permissions).
+ * @data useAdmins / useToggleAdmin → adminsApi (GET/POST/PATCH /super-admin/admins, PUT …/permissions).
  * @rules - Super Admin only (route guard; Swagger x-required-role: super_admin). No delegation.
  *        - The signed-in admin cannot edit their own permissions or disable themself.
  *        - Super Admin accounts have full access: no permission editing for them.
@@ -28,10 +28,9 @@ import { PERMISSION_CATALOG } from "@/app/config/permission-catalog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { adminsApi } from "@/features/admins/api/admins.api"
 import { AdminFormDialog } from "@/features/admins/components/AdminFormDialog"
 import { EditPermissionsDialog } from "@/features/admins/components/EditPermissionsDialog"
-import { ADMINS_PAGE_SIZE, useAdmins } from "@/features/admins/hooks/useAdmins"
+import { useAdmins, useToggleAdmin } from "@/features/admins/hooks/useAdmins"
 import { adminsLabels as L } from "@/features/admins/labels"
 import type { Admin, AdminAccountStatus } from "@/features/admins/types/admin.types"
 import { ConfirmDialog } from "@/shared/components/confirm-dialog/ConfirmDialog"
@@ -43,6 +42,7 @@ import { DescriptionList } from "@/shared/components/description-list/Descriptio
 import { PermissionPicker } from "@/shared/components/permission-picker/PermissionPicker"
 import { StatusBadge } from "@/shared/components/status-badge/StatusBadge"
 import { useAuth } from "@/shared/hooks/useAuth"
+import { PAGE_SIZES } from "@/shared/hooks/useListParams"
 import { formatDateTime } from "@/shared/lib/format/date"
 
 const c = L.columns
@@ -144,6 +144,7 @@ export function AdminsPage() {
 
   const closeDialog = () => setDialog(null)
   const toggling = dialog?.kind === "toggle" ? dialog.admin : null
+  const toggle = useToggleAdmin(toggling?.status === "disabled")
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
@@ -151,16 +152,17 @@ export function AdminsPage() {
         columns={columns}
         data={list.data?.data ?? []}
         getRowId={(admin) => admin.id}
-        isLoading={list.isLoading && !list.data}
-        error={list.error ? { description: list.error.message } : null}
+        isLoading={list.isLoading}
+        isFetching={list.isFetching}
+        error={list.error}
         onRetry={list.refetch}
         isRetrying={list.isRetrying}
         emptyIcon={UserCogIcon}
-        emptyTitle={list.status ? L.emptyFiltered : L.empty}
+        emptyTitle={list.query.status ? L.emptyFiltered : L.empty}
         filters={
           <DataTableFilterSelect
             label={L.filterStatus}
-            value={list.status}
+            value={list.query.status}
             options={statusOptions}
             allLabel={L.all}
             onChange={(value) => list.setStatus(value as AdminAccountStatus | undefined)}
@@ -173,12 +175,14 @@ export function AdminsPage() {
           </Button>
         }
         pagination={
-          list.data && list.data.meta.total > ADMINS_PAGE_SIZE
+          list.data
             ? {
-                page: list.data.meta.page,
-                pageSize: list.data.meta.limit,
+                page: list.query.page,
+                pageSize: list.query.limit,
                 total: list.data.meta.total,
                 onPageChange: list.setPage,
+                onPageSizeChange: list.setLimit,
+                pageSizeOptions: PAGE_SIZES,
               }
             : undefined
         }
@@ -186,10 +190,10 @@ export function AdminsPage() {
       <p className="text-xs text-muted-foreground">{L.selfNotice}</p>
 
       {dialog?.kind === "form" && (
-        <AdminFormDialog admin={dialog.admin} onClose={closeDialog} onSaved={list.refetch} />
+        <AdminFormDialog admin={dialog.admin} onClose={closeDialog} />
       )}
       {dialog?.kind === "permissions" && (
-        <EditPermissionsDialog admin={dialog.admin} onClose={closeDialog} onSaved={list.refetch} />
+        <EditPermissionsDialog admin={dialog.admin} onClose={closeDialog} />
       )}
       {dialog?.kind === "details" && (
         <Dialog open onOpenChange={(open) => !open && closeDialog()}>
@@ -238,8 +242,7 @@ export function AdminsPage() {
         destructive={toggling?.status === "active"}
         onConfirm={async () => {
           if (!toggling) return
-          await adminsApi.update(toggling.id, { status: toggling.status === "active" ? "disabled" : "active" })
-          list.refetch()
+          await toggle.run(toggling.id)
         }}
       />
     </div>

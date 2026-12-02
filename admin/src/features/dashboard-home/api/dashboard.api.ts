@@ -7,8 +7,8 @@
  *        - The Backend returns the blocks the admin may see; the page also gates them by
  *          permission (concept §14).
  * @uses apiRequest
- * @preview TODO: Replace with real API integration — while VITE_PREVIEW_DATA is on (dev only)
- *          the raw transport comes from src/preview/ (same Swagger shape).
+ * @source  ENDPOINT_SOURCES["GET /admin/dashboard"]: "mock" until the Backend ships it (dev data only;
+ *          a production build shows "not available yet").
  * @used-by useDashboardSummary
  */
 import type {
@@ -17,9 +17,9 @@ import type {
   DashboardUpcoming,
   RawDashboard,
 } from "@/features/dashboard-home/types/dashboard.types"
-import { dashboardPreviewTransport } from "@/preview/sources/dashboard.preview"
-import { PREVIEW_DATA_ENABLED } from "@/preview/preview-mode"
 import { apiRequest } from "@/shared/lib/api/api-client"
+import { ApiError } from "@/shared/lib/api/api-error"
+import { ENDPOINT_SOURCES } from "@/shared/lib/api/endpoint-sources"
 import type { ApiSchema } from "@/shared/types/api"
 
 const DASHBOARD_ENDPOINT = "/admin/dashboard"
@@ -30,8 +30,11 @@ const dashboardHttpTransport = {
 
 export type DashboardTransport = typeof dashboardHttpTransport
 
-// TODO: Replace with real API integration — the preview branch is dev-only (src/preview/).
-const transport: DashboardTransport = PREVIEW_DATA_ENABLED ? dashboardPreviewTransport : dashboardHttpTransport
+async function getTransport(): Promise<DashboardTransport> {
+  if (ENDPOINT_SOURCES["GET /admin/dashboard"] === "api") return dashboardHttpTransport
+  if (import.meta.env.DEV) return (await import("@/preview/sources/dashboard.preview")).dashboardPreviewTransport
+  throw new ApiError("not_ready")
+}
 
 function toOrder(raw: ApiSchema<"AdminOrderSummary">): DashboardOrder {
   const customer = raw.customer ? `${raw.customer.first_name} ${raw.customer.last_name}`.trim() : ""
@@ -64,7 +67,7 @@ function toUpcoming(raw: ApiSchema<"UpcomingDelivery">): DashboardUpcoming | nul
 
 export const dashboardApi = {
   async summary(signal?: AbortSignal): Promise<DashboardSummary> {
-    const raw = await transport.get(signal)
+    const raw = await (await getTransport()).get(signal)
     return {
       stats: raw.stats,
       attention: {

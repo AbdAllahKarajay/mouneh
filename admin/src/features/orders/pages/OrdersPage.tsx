@@ -3,7 +3,7 @@
  * @feature orders
  * @purpose The single orders table (concept §15): every order once, with quick views
  *          (scheduled, event, shipping, gift) and combinable filters — all server-side.
- * @data useOrdersQueryParams (URL state) → useOrders → ordersApi.list (GET /admin/orders).
+ * @data useOrders (URL state + request) → ordersApi.list (GET /admin/orders).
  * @rules - Real loading / error / empty states; no local filtering, sorting or paging.
  *        - Contract C5: `/admin/orders?customer=ID` opens the table filtered by customer.
  * @uses DataTable, OrdersViewsNav, OrdersFilters, buildOrderColumns
@@ -18,16 +18,16 @@ import { buildOrderColumns } from "@/features/orders/components/orders-columns"
 import { OrdersFilters } from "@/features/orders/components/OrdersFilters"
 import { OrdersViewsNav } from "@/features/orders/components/OrdersViewsNav"
 import { useOrders } from "@/features/orders/hooks/useOrders"
-import { ORDERS_PAGE_SIZES, useOrdersQueryParams } from "@/features/orders/hooks/useOrdersQueryParams"
 import { ordersLabels } from "@/features/orders/labels"
 import { DataTable } from "@/shared/components/data-table/DataTable"
+import { PAGE_SIZES } from "@/shared/hooks/useListParams"
 
 const t = ordersLabels.table
 
 export function OrdersPage() {
   const navigate = useNavigate()
-  const { query, updateFilters, setPage, setLimit, resetFilters, hasFilters } = useOrdersQueryParams()
-  const { data, error, isLoading, isRetrying, refetch } = useOrders(query)
+  const { query, updateFilters, setPage, setLimit, resetFilters, hasFilters, list, prefetchDetails } = useOrders()
+  const { data, error, isLoading, isFetching, isRetrying, refetch } = list
   const columns = useMemo(() => buildOrderColumns(navigate), [navigate])
 
   return (
@@ -37,8 +37,10 @@ export function OrdersPage() {
         columns={columns}
         data={data?.data ?? []}
         getRowId={(order) => order.id}
+        onRowIntent={(order) => prefetchDetails(order.id)}
         isLoading={isLoading}
-        error={error ? { description: error.message } : null}
+        isFetching={isFetching}
+        error={error}
         onRetry={refetch}
         isRetrying={isRetrying}
         emptyIcon={hasFilters ? SearchXIcon : ShoppingBagIcon}
@@ -48,12 +50,12 @@ export function OrdersPage() {
         pagination={
           data
             ? {
-                page: data.meta.page,
-                pageSize: data.meta.limit,
+                page: query.page,
+                pageSize: query.limit,
                 total: data.meta.total,
                 onPageChange: setPage,
                 onPageSizeChange: setLimit,
-                pageSizeOptions: ORDERS_PAGE_SIZES,
+                pageSizeOptions: PAGE_SIZES,
               }
             : undefined
         }

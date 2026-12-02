@@ -17,7 +17,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { orderStatusLabels, orderTypeLabels, ordersLabels, paymentStatusLabels } from "@/features/orders/labels"
-import { useGrandmaOptions } from "@/features/orders/hooks/useGrandmaOptions"
 import { ORDERS_SORTS, type OrdersFilterUpdate } from "@/features/orders/hooks/useOrdersQueryParams"
 import type { OrdersQuery, OrdersSort } from "@/features/orders/types/order-api.types"
 import {
@@ -30,6 +29,7 @@ import {
 } from "@/features/orders/types/order.types"
 import { DataTableFilterSelect } from "@/shared/components/data-table/DataTableFilterSelect"
 import { usePermission } from "@/shared/hooks/usePermission"
+import { useGrandmaOptions } from "@/shared/lib/reference/reference-data"
 
 const f = ordersLabels.filters
 

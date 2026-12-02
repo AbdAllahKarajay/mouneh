@@ -22,22 +22,26 @@ type ApiQueryOptions<T> = {
   policy: QueryPolicy
   enabled?: boolean
   keepPrevious?: boolean
+  /** Edit forms: always request on open and hide any cached copy until the answer arrives. */
+  alwaysFresh?: boolean
 }
 
-export function useApiQuery<T>({ queryKey, queryFn, policy, enabled = true, keepPrevious = false }: ApiQueryOptions<T>) {
+export function useApiQuery<T>({ queryKey, queryFn, policy, enabled = true, keepPrevious = false, alwaysFresh = false }: ApiQueryOptions<T>) {
   const query = useQuery<T>({
     queryKey,
     queryFn: ({ signal }) => queryFn(signal),
     ...policy,
     enabled,
+    ...(alwaysFresh ? { refetchOnMount: "always", refetchOnWindowFocus: false, refetchOnReconnect: false } : {}),
     ...(keepPrevious ? { placeholderData: keepPreviousData } : {}),
   })
   const apiError = query.error ? toApiError(query.error) : null
+  const data = alwaysFresh && !(query.isFetchedAfterMount && query.isSuccess) ? undefined : query.data
   const replacesData = apiError?.kind === "forbidden" || apiError?.kind === "not_found" || apiError?.kind === "unauthorized"
 
   return {
-    data: query.data,
-    error: apiError && (query.data === undefined || replacesData) ? apiError : null,
+    data,
+    error: apiError && (data === undefined || replacesData) ? apiError : null,
     /** First load only (nothing to show yet). */
     isLoading: query.isLoading,
     /** Any request running, including background refreshes and page changes. */

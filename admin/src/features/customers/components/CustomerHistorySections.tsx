@@ -124,15 +124,16 @@ export function CustomerOrdersSection({ customerId }: { customerId: string }) {
         columns={columns}
         data={list.data?.data ?? []}
         getRowId={(order) => order.id}
-        isLoading={list.isLoading && !list.data}
-        error={list.error ? { description: list.error.message } : null}
+        isLoading={list.isLoading}
+        isFetching={list.isFetching}
+        error={list.error}
         onRetry={list.refetch}
         isRetrying={list.isRetrying}
         emptyIcon={ShoppingBagIcon}
         emptyTitle={P.noOrders}
         pagination={
           list.data && list.data.meta.total > PROFILE_LIST_PAGE_SIZE
-            ? { page: list.data.meta.page, pageSize: PROFILE_LIST_PAGE_SIZE, total: list.data.meta.total, onPageChange: list.setPage }
+            ? { page: list.page, pageSize: PROFILE_LIST_PAGE_SIZE, total: list.data.meta.total, onPageChange: list.setPage }
             : undefined
         }
       />
@@ -194,15 +195,16 @@ export function CustomerSubscriptionsSection({ customerId }: { customerId: strin
         columns={columns}
         data={list.data?.data ?? []}
         getRowId={(subscription) => subscription.id}
-        isLoading={list.isLoading && !list.data}
-        error={list.error ? { description: list.error.message } : null}
+        isLoading={list.isLoading}
+        isFetching={list.isFetching}
+        error={list.error}
         onRetry={list.refetch}
         isRetrying={list.isRetrying}
         emptyIcon={RepeatIcon}
         emptyTitle={P.noSubscriptions}
         pagination={
           list.data && list.data.meta.total > PROFILE_LIST_PAGE_SIZE
-            ? { page: list.data.meta.page, pageSize: PROFILE_LIST_PAGE_SIZE, total: list.data.meta.total, onPageChange: list.setPage }
+            ? { page: list.page, pageSize: PROFILE_LIST_PAGE_SIZE, total: list.data.meta.total, onPageChange: list.setPage }
             : undefined
         }
       />

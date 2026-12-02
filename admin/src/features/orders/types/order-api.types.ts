@@ -25,6 +25,3 @@ export type ShipmentRequest = ApiSchema<"ShipmentInput">
 export type AdminOrderUpdateRequest = ApiSchema<"AdminOrderUpdate">
 export type RefundRequest = ApiSchema<"RefundInput">
 export type RawRefund = ApiSchema<"Refund">
-
-/** Grandma lookup for the grandma filter (Part A data, read-only). */
-export type RawGrandmaPage = ApiSchema<"GrandmaAdminPage">

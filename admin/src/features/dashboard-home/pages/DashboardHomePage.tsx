@@ -240,7 +240,7 @@ export function DashboardHomePage() {
   } else if (isLoading) {
     content = <LoadingState className="min-h-64" />
   } else if (error) {
-    content = <ErrorState description={error.message} onRetry={refetch} isRetrying={isRetrying} />
+    content = <ErrorState kind={error.kind} description={error.message} onRetry={refetch} isRetrying={isRetrying} />
   } else if (data) {
     content = (
       <>

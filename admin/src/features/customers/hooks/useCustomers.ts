@@ -1,43 +1,51 @@
 /**
  * @hook useCustomers
  * @feature customers
- * @purpose Customers list state: search text (debounced, Swagger `q` = name or phone) and page.
- * @data customersApi.list through useApiQuery (server-side search and paging).
- * @rules No UI logic. Changing the search resets to page 1. Page size 20 (Swagger default).
- * @uses customersApi, useApiQuery, useDebouncedValue
+ * @purpose Customers list: search `q` (name or phone), page and limit in the URL, its request, and
+ *          prefetch of one profile when a row gets attention.
+ * @data customersApi.list / customersApi.profile (server-side search and paging).
+ * @rules No UI logic. Typing changes the URL once, after 400 ms.
+ * @uses useListParams, useSearchInput, useListQuery, queryKeys
  * @used-by CustomersPage
  */
-import { useCallback, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
+import { useCallback } from "react"
 
 import { customersApi } from "@/features/customers/api/customers.api"
-import type { CustomersQuery } from "@/features/customers/types/customer.types"
-import { useApiQuery } from "@/shared/hooks/useApiQuery"
-import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue"
+import { DEFAULT_LIMIT, useListParams, type ListSpec } from "@/shared/hooks/useListParams"
+import { useListQuery } from "@/shared/hooks/useListQuery"
+import { useSearchInput } from "@/shared/hooks/useSearchInput"
+import { QUERY_POLICY } from "@/shared/lib/query/query-config"
+import { queryKeys } from "@/shared/lib/query/query-keys"
+import { parseText } from "@/shared/lib/url/param-parsers"
 
-export const CUSTOMERS_PAGE_SIZE = 20
+type Filters = { q?: string }
+const SPEC: ListSpec<Filters> = { filters: { q: { param: "q", parse: parseText } } }
+const DEFAULTS = { page: 1, limit: DEFAULT_LIMIT }
 
 export function useCustomers() {
-  const [page, setPage] = useState(1)
-  const [search, setSearchText] = useState("")
-  const q = useDebouncedValue(search.trim())
+  const { query, updateFilters, setPage, correctPage, setLimit, hasFilters } = useListParams(SPEC)
+  const search = useSearchInput(query.q ?? "", (q) => updateFilters({ q: q || undefined }))
+  const list = useListQuery({
+    params: query,
+    defaults: DEFAULTS,
+    key: queryKeys.customers.list,
+    fetchPage: customersApi.list,
+    policy: QUERY_POLICY.list,
+    correctPage,
+  })
 
-  const query: CustomersQuery = { page, limit: CUSTOMERS_PAGE_SIZE, ...(q ? { q } : {}) }
-  const key = JSON.stringify(query)
-  const fetcher = useCallback(
-    (signal: AbortSignal) => customersApi.list(JSON.parse(key) as CustomersQuery, signal),
-    [key]
+  const client = useQueryClient()
+  const prefetchProfile = useCallback(
+    (customerId: string) =>
+      void client.prefetchQuery({
+        queryKey: queryKeys.customers.detail(customerId),
+        queryFn: ({ signal }) => customersApi.profile(customerId, signal),
+        ...QUERY_POLICY.detail,
+        retry: false,
+      }),
+    [client]
   )
-  const result = useApiQuery(`customers:${key}`, fetcher, { keepPreviousData: true })
 
-  return {
-    ...result,
-    page,
-    setPage,
-    search,
-    setSearch: (value: string) => {
-      setSearchText(value)
-      setPage(1)
-    },
-    hasSearch: Boolean(q),
-  }
+  return { ...list, query, search, setPage, setLimit, hasSearch: hasFilters, prefetchProfile }
 }

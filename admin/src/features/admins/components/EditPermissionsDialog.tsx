@@ -2,26 +2,26 @@
  * @component EditPermissionsDialog
  * @feature admins
  * @purpose Replace an admin's permissions (the 26-key matrix grouped in 7 sections).
- * @props admin, onClose, onSaved.
+ * @props admin, onClose.
  * @data PUT /super-admin/admins/{id}/permissions with permission_ids from the catalogue.
  * @rules - Not offered for Super Admin accounts (full access) or for the signed-in admin.
  *        - Full replacement: the saved set is exactly what is checked.
- * @uses FormDialog, PermissionPicker, usePermissionCatalog, adminsApi
+ * @uses FormDialog, PermissionPicker, usePermissionCatalog, useReplacePermissions
  * @used-by AdminsPage
  */
 import { useState } from "react"
 
 import { PERMISSION_CATALOG } from "@/app/config/permission-catalog"
-import { adminsApi } from "@/features/admins/api/admins.api"
-import { usePermissionCatalog } from "@/features/admins/hooks/useAdmins"
+import { usePermissionCatalog, useReplacePermissions } from "@/features/admins/hooks/useAdmins"
 import { adminsLabels as L } from "@/features/admins/labels"
 import type { Admin } from "@/features/admins/types/admin.types"
 import { FormDialog } from "@/shared/components/form-dialog/FormDialog"
 import { PermissionPicker } from "@/shared/components/permission-picker/PermissionPicker"
 import { ApiError } from "@/shared/lib/api/api-error"
 
-export function EditPermissionsDialog({ admin, onClose, onSaved }: { admin: Admin; onClose: () => void; onSaved: () => void }) {
+export function EditPermissionsDialog({ admin, onClose }: { admin: Admin; onClose: () => void }) {
   const catalog = usePermissionCatalog()
+  const replace = useReplacePermissions(admin.id)
   const [permissions, setPermissions] = useState<string[]>(admin.permissions)
   const [error, setError] = useState<string | null>(null)
 
@@ -39,8 +39,7 @@ export function EditPermissionsDialog({ admin, onClose, onSaved }: { admin: Admi
         }
         const ids = catalog.toIds(permissions)
         if (!ids) throw new ApiError("unknown", { message: catalog.error ? L.form.catalogueError : L.form.catalogueMismatch })
-        await adminsApi.replacePermissions(admin.id, ids)
-        onSaved()
+        await replace.run(ids)
       }}
     >
       <PermissionPicker

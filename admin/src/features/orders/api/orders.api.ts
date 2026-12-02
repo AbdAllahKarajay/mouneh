@@ -2,15 +2,13 @@
  * @service ordersApi
  * @feature orders
  * @purpose Orders requests: unified list, details, admin actions (approve, reject, advance
- *          status, cancel, shipment, mark cash paid, delivery note, refund) and the grandma lookup.
+ *          status, cancel, shipment, mark cash paid, delivery note, refund).
  * @data Swagger AdminOrderSummaryPage / AdminOrder, mapped to the orders models (order-mappers).
  * @rules - No UI logic. Every mutation returns the updated order from the Backend.
  *        - The Backend validates every transition (409) and every field (422); the UI never
  *          changes a status locally and never simulates payment.
  * @uses apiRequest, ORDERS_ENDPOINTS, order-mappers
- * @preview TODO: Replace with real API integration — while VITE_PREVIEW_DATA is on (dev only)
- *          the raw transport comes from src/preview/ (same raw Swagger shapes).
- * @used-by useOrders, useOrderDetails, useOrderActions, useGrandmaOptions
+ * @used-by useOrders, useOrderDetails, useOrderActions
  */
 import { toOrderDetails, toOrderListItem } from "@/features/orders/api/order-mappers"
 import { ORDERS_ENDPOINTS as E } from "@/features/orders/api/orders.endpoints"
@@ -18,7 +16,6 @@ import type {
   AdminOrderUpdateRequest,
   CancelOrderRequest,
   OrdersQuery,
-  RawGrandmaPage,
   RawOrder,
   RawOrderSummaryPage,
   RawRefund,
@@ -28,13 +25,11 @@ import type {
   UpdateOrderStatusRequest,
 } from "@/features/orders/types/order-api.types"
 import type { OrderDetails, OrderListItem } from "@/features/orders/types/order.types"
-import { ordersPreviewTransport } from "@/preview/sources/orders.preview"
-import { PREVIEW_DATA_ENABLED } from "@/preview/preview-mode"
 import { apiRequest } from "@/shared/lib/api/api-client"
 import type { PaginatedResponse } from "@/shared/types/pagination"
 
 /** Raw HTTP transport (Swagger shapes). */
-const ordersHttpTransport = {
+const transport = {
   list: (query: OrdersQuery, signal?: AbortSignal) =>
     apiRequest<RawOrderSummaryPage>({ method: "GET", url: E.list, params: query, signal }),
   details: (orderId: string, signal?: AbortSignal) =>
@@ -52,16 +47,7 @@ const ordersHttpTransport = {
     apiRequest<RawOrder>({ method: "PATCH", url: E.details(orderId), data: body }),
   refund: (orderId: string, body: RefundRequest) =>
     apiRequest<RawRefund>({ method: "POST", url: E.refunds(orderId), data: body }),
-  grandmas: (signal?: AbortSignal) =>
-    apiRequest<RawGrandmaPage>({ method: "GET", url: E.grandmas, params: { page: 1, limit: 100 }, signal }),
 }
-
-export type OrdersTransport = typeof ordersHttpTransport
-
-// TODO: Replace with real API integration — the preview branch is dev-only (src/preview/).
-const transport: OrdersTransport = PREVIEW_DATA_ENABLED ? ordersPreviewTransport : ordersHttpTransport
-
-export type GrandmaOption = { id: string; name: string }
 
 export const ordersApi = {
   async list(query: OrdersQuery, signal?: AbortSignal): Promise<PaginatedResponse<OrderListItem>> {
@@ -91,9 +77,5 @@ export const ordersApi = {
   },
   async refund(orderId: string, body: RefundRequest) {
     await transport.refund(orderId, body)
-  },
-  async grandmaOptions(signal?: AbortSignal): Promise<GrandmaOption[]> {
-    const page = await transport.grandmas(signal)
-    return page.data.map((grandma) => ({ id: grandma.id, name: grandma.name }))
   },
 }

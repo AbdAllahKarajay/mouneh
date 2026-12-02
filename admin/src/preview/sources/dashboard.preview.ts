@@ -3,10 +3,10 @@
  * @feature preview (TEMPORARY)
  * @purpose Raw Swagger `Dashboard` built from PREVIEW_ORDERS, so the home numbers match the
  *          orders table (no invented order counts).
- * @rules - TODO: Replace with real API integration (delete with src/preview/).
+ * @rules - Delete with src/preview/ when the endpoint is ready.
  *        - Part A numbers (active subscriptions, unavailable products) are small illustrative values.
  *        - Reference "today" is 2026-11-29; "soon" = within 7 days (Swagger Q16 default).
- * @used-by features/dashboard-home/api/dashboard.api.ts (only when PREVIEW_DATA_ENABLED)
+ * @used-by features/dashboard-home/api/dashboard.api.ts (only while its ENDPOINT_SOURCES line is "mock", dev only)
  */
 import type { DashboardTransport } from "@/features/dashboard-home/api/dashboard.api"
 import type { RawDashboard } from "@/features/dashboard-home/types/dashboard.types"

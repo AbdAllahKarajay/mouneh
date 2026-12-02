@@ -3,16 +3,16 @@
  * @feature taxonomy
  * @purpose Add / edit forms for a category (name 1–100, active / hidden, allows shipping) and a season
  *          (name 1–100, start date, end date ≥ start).
- * @props item (null = add), onClose, onSaved (reload the list).
+ * @props item (null = add), onClose.
  * @rules - Client checks mirror the Swagger limits only; uniqueness (409) and field errors (422)
  *          come from the Backend and are shown by FormDialog.
  *        - Season status is not editable (computed from the dates).
- * @uses FormDialog, TextField, SelectField, DateField, taxonomyApi
+ * @uses FormDialog, TextField, SelectField, DateField, useSaveCategory, useSaveSeason
  * @used-by TaxonomyPage
  */
 import { useState } from "react"
 
-import { taxonomyApi } from "@/features/taxonomy/api/taxonomy.api"
+import { useSaveCategory, useSaveSeason } from "@/features/taxonomy/hooks/useTaxonomy"
 import { categoryStatusLabels, taxonomyLabels } from "@/features/taxonomy/labels"
 import type { Category, CategoryStatus, Season } from "@/features/taxonomy/types/taxonomy.types"
 import { FormDialog } from "@/shared/components/form-dialog/FormDialog"
@@ -29,9 +29,10 @@ const statusOptions = (Object.keys(categoryStatusLabels) as CategoryStatus[]).ma
   label: categoryStatusLabels[value],
 }))
 
-type DialogProps<T> = { item: T | null; onClose: () => void; onSaved: () => void }
+type DialogProps<T> = { item: T | null; onClose: () => void }
 
-export function CategoryFormDialog({ item, onClose, onSaved }: DialogProps<Category>) {
+export function CategoryFormDialog({ item, onClose }: DialogProps<Category>) {
+  const save = useSaveCategory()
   const [name, setName] = useState(item?.name ?? "")
   const [status, setStatus] = useState<CategoryStatus>(item?.status ?? "active")
   const [allowsShipping, setAllowsShipping] = useState(item?.allows_shipping ?? false)
@@ -47,12 +48,12 @@ export function CategoryFormDialog({ item, onClose, onSaved }: DialogProps<Categ
           setError(C.nameRequired)
           return false
         }
-        await taxonomyApi.saveCategory(item?.id ?? null, { name: trimmed, status, allows_shipping: allowsShipping })
-        onSaved()
+        await save.run({ id: item?.id ?? null, body: { name: trimmed, status, allows_shipping: allowsShipping } })
       }}
     >
       <TextField
         label={C.name}
+        apiField="name"
         required
         maxLength={100}
         value={name}
@@ -64,6 +65,7 @@ export function CategoryFormDialog({ item, onClose, onSaved }: DialogProps<Categ
       />
       <SelectField
         label={C.status}
+        apiField="status"
         description={C.statusHint}
         required
         options={statusOptions}
@@ -72,6 +74,7 @@ export function CategoryFormDialog({ item, onClose, onSaved }: DialogProps<Categ
       />
       <SwitchField
         label={C.allowsShipping}
+        apiField="allows_shipping"
         description={C.allowsShippingHint}
         checked={allowsShipping}
         onCheckedChange={setAllowsShipping}
@@ -80,7 +83,8 @@ export function CategoryFormDialog({ item, onClose, onSaved }: DialogProps<Categ
   )
 }
 
-export function SeasonFormDialog({ item, onClose, onSaved }: DialogProps<Season>) {
+export function SeasonFormDialog({ item, onClose }: DialogProps<Season>) {
+  const save = useSaveSeason()
   const [name, setName] = useState(item?.name ?? "")
   const [start, setStart] = useState(item?.start_date ?? "")
   const [end, setEnd] = useState(item?.end_date ?? "")
@@ -100,21 +104,22 @@ export function SeasonFormDialog({ item, onClose, onSaved }: DialogProps<Season>
         }
         setErrors(next)
         if (next.name || next.start || next.end) return false
-        await taxonomyApi.saveSeason(item?.id ?? null, { name: trimmed, start_date: start, end_date: end })
-        onSaved()
+        await save.run({ id: item?.id ?? null, body: { name: trimmed, start_date: start, end_date: end } })
       }}
     >
       <TextField
         label={S.name}
+        apiField="name"
         required
         maxLength={100}
         value={name}
         error={errors.name}
         onChange={(event) => setName(event.target.value)}
       />
-      <DateField label={S.startDate} required value={start} error={errors.start} onChange={(event) => setStart(event.target.value)} />
+      <DateField apiField="start_date" label={S.startDate} required value={start} error={errors.start} onChange={(event) => setStart(event.target.value)} />
       <DateField
         label={S.endDate}
+        apiField="end_date"
         required
         value={end}
         min={start || undefined}

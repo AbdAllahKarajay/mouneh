@@ -33,12 +33,12 @@ export function SubscriptionCard({ name, deliveries, price, detailsPath }: Subsc
         className="aspect-[399.33/172.03] w-full object-cover"
       />
       <div className="flex flex-col gap-2 px-4 pt-3.5 pb-4">
-        <h3 className="pb-px text-lg leading-[23px] font-bold">{name}</h3>
-        <p className="pb-[11px] leading-5 text-[#801e2c]">{grandma}</p>
-        <div className="rounded-xl bg-brand-sand px-2 py-3 leading-[21px] text-[#5c473e]">
+        <h3 className="pb-px text-lg leading-5.75 font-bold">{name}</h3>
+        <p className="pb-2.75 leading-5 text-[#801e2c]">{grandma}</p>
+        <div className="rounded-xl bg-brand-sand px-2 py-3 leading-5.25 text-[#5c473e]">
           {deliveries.map((line) => <p key={line}>{line}</p>)}
         </div>
-        <p className="rounded-[7px] bg-brand-sand px-3 pt-3.5 pb-[13px] leading-5 text-brand-burgundy">
+        <p className="rounded-[7px] bg-brand-sand px-3 pt-3.5 pb-3.25 leading-5 text-brand-burgundy">
           السعر: {price}
         </p>
         {detailsPath ? (

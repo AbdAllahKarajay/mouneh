@@ -1,5 +1,6 @@
 import { Info } from "lucide-react"
 import { Container } from "@/components/shared/Container"
+import { formatPrice } from "@/components/shared/product-detail/detail"
 import { ASSETS } from "@/lib/assets"
 import { SubscriptionCard } from "./components/SubscriptionCard"
 import { SUBSCRIPTION_SECTIONS } from "./data"
@@ -53,7 +54,7 @@ export function SubscriptionsPage() {
                   key={plan.id}
                   name={plan.name}
                   deliveries={section.deliveries}
-                  price={"price" in plan ? plan.price : section.price}
+                  price={"price" in plan ? formatPrice(plan.price) : section.price}
                   detailsPath={"path" in plan ? plan.path : undefined}
                 />
               ))}

@@ -45,7 +45,7 @@ export function WeeklySubscriptionPage() {
 
         <div className="mt-7 grid items-start gap-8 lg:grid-cols-[620.5fr_651.5fr] lg:gap-12">
           <section aria-labelledby="weekly-plan-title" className="grid justify-items-start gap-4">
-            <p className="rounded-[8px] bg-brand-sand px-4 py-[7px] text-base leading-none font-light text-brand-burgundy">
+            <p className="flex h-[30px] w-[122px] items-center rounded-[8px] bg-brand-sand px-[14px] py-[5px] text-[16px] leading-none font-light whitespace-nowrap text-brand-burgundy">
               اشتراك أسبوعي
             </p>
             <h1 id="weekly-plan-title" className="mt-2 text-[36px] leading-none font-bold text-[#39271e]">

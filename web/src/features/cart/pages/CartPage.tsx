@@ -1,0 +1,69 @@
+/**
+ * @page CartPage
+ * @feature cart
+ * @purpose The local cart: items, summary, delivery slot of a scheduled order, and the empty state.
+ * @data useCart (localStorage) — no endpoint (concept §5).
+ * @rules Three Figma variants (regular / shipping / event) differ only by the order-type chip.
+ *        «مجدول» appears when the cart requires scheduling or a slot was picked at checkout.
+ * @used-by router (/cart), HeaderActions
+ * @spec concept.md §5 · Figma «السلة»
+ */
+import "@/shared/styles/b-tokens.css"
+import { useEffect } from "react"
+import { useSearchParams } from "react-router-dom"
+import { Container } from "@/components/shared/Container"
+import { useCart } from "@/shared/cart"
+import { MergeCartDialog } from "@/shared/cart/MergeCartDialog"
+import { CartItemCard } from "../components/CartItemCard"
+import { CartSummary } from "../components/CartSummary"
+import { DeliveryDateCard } from "../components/DeliveryDateCard"
+import { EmptyCart } from "../components/EmptyCart"
+import { CART_LABELS as L } from "../labels"
+import { fillDemoCart } from "../lib/demo-cart"
+
+export function CartPage() {
+  const cart = useCart()
+  const { clear, addItem } = cart
+  const [params, setParams] = useSearchParams()
+  const demo = import.meta.env.DEV ? params.get("demo") : null
+
+  useEffect(() => {
+    if (!demo) return
+    void fillDemoCart(demo, { clear, addItem })
+      .catch(() => undefined)
+      .finally(() => setParams({}, { replace: true }))
+  }, [demo, clear, addItem, setParams])
+
+  const scheduled = cart.orderType === "regular" && (cart.scheduling === "required" || cart.schedule !== undefined)
+
+  return (
+    <div className="bg-(--b-surface) pb-12">
+      <Container className="max-w-[1384px]">
+        {cart.items.length === 0 || !cart.orderType ? (
+          <EmptyCart />
+        ) : (
+          <>
+            <h1 className="pt-10 pb-8 text-[40px] leading-none font-bold text-brand-burgundy lg:pt-16 lg:pb-11">{L.title}</h1>
+            <div className="grid items-start gap-x-7 gap-y-6 lg:grid-cols-[minmax(0,882fr)_minmax(0,409fr)]">
+              <div className="flex min-w-0 flex-col gap-4">
+                <ul className="flex flex-col gap-4">
+                  {cart.items.map((item) => (
+                    <CartItemCard
+                      key={item.productId}
+                      item={item}
+                      onQuantityChange={(quantity) => cart.setQuantity(item.productId, quantity)}
+                      onRemove={() => cart.removeItem(item.productId)}
+                    />
+                  ))}
+                </ul>
+                {scheduled && <DeliveryDateCard schedule={cart.schedule} />}
+              </div>
+              <CartSummary orderType={cart.orderType} scheduled={scheduled} subtotal={cart.subtotal} />
+            </div>
+          </>
+        )}
+      </Container>
+      <MergeCartDialog />
+    </div>
+  )
+}

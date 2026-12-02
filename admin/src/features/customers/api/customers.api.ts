@@ -58,8 +58,7 @@ const transport = {
 
 function toListItem(user: ApiSchema<"User">): CustomerListItem {
   return {
-    // The Backend sends these ids as numbers although the Swagger says string.
-    id: String(user.id),
+    id: user.id,
     name: `${user.first_name} ${user.last_name}`.trim(),
     phone: user.phone,
     status: user.status,
@@ -78,7 +77,7 @@ export const customersApi = {
     return {
       ...toListItem(raw),
       addresses: raw.addresses.map((address) => ({
-        id: String(address.id),
+        id: address.id,
         zone_name: address.delivery_zone?.name ?? null,
         city: address.city,
         street: address.street,

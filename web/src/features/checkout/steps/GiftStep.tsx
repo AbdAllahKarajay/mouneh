@@ -16,8 +16,10 @@ import { useAuth } from "@/shared/auth"
 import { formatMoney } from "@/shared/lib/format"
 import type { DeliveryZone } from "@/shared/types/api"
 import { Field, PhoneField, SelectField, Switch, TextArea, TextField } from "@/shared/ui/form"
-import { ChoiceCard, ContinueButton, Notice, StepData } from "../components/StepCard"
-import { useZones } from "../hooks/queries"
+import { Notice } from "@/shared/ui/Notice"
+import { QueryGate } from "@/shared/ui/QueryGate"
+import { ChoiceCard, ContinueButton } from "../components/StepCard"
+import { useZones } from "@/shared/address/hooks"
 import { CHECKOUT_LABELS, WRAPPING_OPTIONS } from "../labels"
 import { localGiftSchema, shippingGiftSchema, type GiftValues } from "../schemas"
 
@@ -39,7 +41,7 @@ export function GiftStep(props: GiftStepProps) {
     <div className="flex flex-col gap-5">
       <Switch checked={isGift} onChange={setIsGift} label={L.toggle} hint={local ? L.hint : L.shippingHint} />
       {isGift ? (
-        <StepData queries={local ? [zones] : []}>{() => <GiftForm {...props} zones={zones.data ?? []} />}</StepData>
+        <QueryGate queries={local ? [zones] : []}>{() => <GiftForm {...props} zones={zones.data ?? []} />}</QueryGate>
       ) : (
         <form
           className="-mt-4"

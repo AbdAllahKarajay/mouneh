@@ -9,7 +9,7 @@
  */
 import type { CartItem, CartSchedule } from "@/shared/cart"
 import { toApiPhone } from "@/shared/lib/phone"
-import type { Address, CheckoutRequest, DeliveryZone, OrderType, PaymentMethod } from "@/shared/types/api"
+import type { Address, CheckoutRequest, OrderType, PaymentMethod } from "@/shared/types/api"
 import type { EventDateValues, EventInfoValues, GiftValues, ShippingDateValues, ShippingInfoValues } from "../schemas"
 
 export type CheckoutDraft = {
@@ -87,10 +87,6 @@ export function buildCheckoutRequest(orderType: OrderType, items: CartItem[], dr
     }
   }
   return request
-}
-
-export function zoneOf(address: Address, zones: DeliveryZone[] = []): DeliveryZone | undefined {
-  return zones.find((z) => String(z.id) === String(address.delivery_zone_id)) ?? address.delivery_zone
 }
 
 export function longestLeadDays(items: CartItem[]): number {

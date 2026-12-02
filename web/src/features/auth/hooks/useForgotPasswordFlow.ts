@@ -20,7 +20,7 @@ import { authApi } from "@/shared/auth"
 import { applyApiError, userMessage } from "../lib/form-errors"
 import { toApiPhone } from "@/shared/lib/phone"
 import { newPasswordSchema, otpSchema, phoneOnlySchema, type NewPasswordValues, type PhoneOnlyValues } from "../schemas"
-import { useCountdown } from "./useCountdown"
+import { useCountdown } from "@/shared/lib/useCountdown"
 
 export type ForgotStep = "phone" | "code" | "password" | "done"
 

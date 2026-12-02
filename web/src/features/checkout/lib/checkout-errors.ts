@@ -2,7 +2,7 @@
  * @module features/checkout/lib/checkout-errors
  * @purpose Maps a failed preview / order to what the customer sees: a Figma popup (zone, date) or one Arabic message.
  * @rules Looks at details[].code first, then error.code. Never shows a non-Arabic backend text.
- * @used-by useCheckout, AddressForm
+ * @used-by useCheckout
  * @spec swagger OrderValidationError, 409 OUT_OF_STOCK / ADDRESS_LIMIT_REACHED
  */
 import { toApiError } from "@/shared/api"

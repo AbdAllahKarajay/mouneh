@@ -14,7 +14,7 @@ import { userMessage } from "../lib/form-errors"
 import { otpSchema } from "../schemas"
 import { AuthShell } from "./AuthShell"
 import { FormAlert, SubmitButton } from "@/shared/ui/feedback"
-import { OtpCodeInput } from "./OtpCodeInput"
+import { OtpCodeInput } from "@/shared/ui/OtpCodeInput"
 
 const L = AUTH_LABELS.otp
 

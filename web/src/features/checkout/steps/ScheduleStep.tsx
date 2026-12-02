@@ -18,7 +18,9 @@ import { addDays, dayNumber, formatDay, formatPeriod, monthName, today, weekday 
 import type { DeliveryAvailability, Id } from "@/shared/types/api"
 import { FormAlert } from "@/shared/ui/feedback"
 import { Switch } from "@/shared/ui/form"
-import { ContinueButton, Notice, StepData } from "../components/StepCard"
+import { Notice } from "@/shared/ui/Notice"
+import { QueryGate } from "@/shared/ui/QueryGate"
+import { ContinueButton } from "../components/StepCard"
 import { useAvailability } from "../hooks/queries"
 import { CHECKOUT_LABELS, leadDays } from "../labels"
 import { longestLeadDays } from "../lib/checkout-request"
@@ -36,9 +38,9 @@ type ScheduleStepProps = {
 export function ScheduleStep(props: ScheduleStepProps) {
   const availability = useAvailability(props.items.map((i) => i.productId))
   return (
-    <StepData queries={[availability]}>
+    <QueryGate queries={[availability]}>
       {() => availability.data && <SlotPicker {...props} availability={availability.data} />}
-    </StepData>
+    </QueryGate>
   )
 }
 

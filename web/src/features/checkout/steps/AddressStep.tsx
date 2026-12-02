@@ -11,11 +11,13 @@
 import { CirclePlus } from "lucide-react"
 import { formatMoney } from "@/shared/lib/format"
 import type { Address, DeliveryZone } from "@/shared/types/api"
-import { ChoiceCard, ContinueButton, Notice, StepData } from "../components/StepCard"
-import { useAddresses, useZones } from "../hooks/queries"
+import { Notice } from "@/shared/ui/Notice"
+import { QueryGate } from "@/shared/ui/QueryGate"
+import { ChoiceCard, ContinueButton } from "../components/StepCard"
+import { useAddresses, useZones } from "@/shared/address/hooks"
 import { CHECKOUT_LABELS } from "../labels"
-import { zoneOf } from "../lib/checkout-request"
-import { AddressForm } from "./AddressForm"
+import { zoneOf } from "@/shared/address/lib"
+import { AddressForm, ZoneSentence } from "@/shared/address/AddressForm"
 
 const L = CHECKOUT_LABELS.address
 
@@ -32,9 +34,9 @@ export function AddressStep(props: AddressStepProps) {
   const addresses = useAddresses()
   const zones = useZones()
   return (
-    <StepData queries={[addresses, zones]}>
+    <QueryGate queries={[addresses, zones]}>
       {() => <AddressPicker {...props} addresses={addresses.data ?? []} zones={zones.data ?? []} />}
-    </StepData>
+    </QueryGate>
   )
 }
 
@@ -47,6 +49,8 @@ function AddressPicker({ selected: current, adding, onAddingChange: setAdding, o
     return (
       <AddressForm
         zones={zones}
+        submitLabel={L.save}
+        cancelLabel={L.back}
         onCancel={() => setAdding(false)}
         onSaved={(address) => {
           setAdding(false)
@@ -106,16 +110,5 @@ function AddressPicker({ selected: current, adding, onAddingChange: setAdding, o
       </div>
       {current && <ContinueButton />}
     </form>
-  )
-}
-
-/** [text, bold text, text] */
-export function ZoneSentence({ parts }: { parts: readonly [string, string, string] }) {
-  return (
-    <>
-      {parts[0]}
-      <strong className="font-bold">{parts[1]}</strong>
-      {parts[2]}
-    </>
   )
 }

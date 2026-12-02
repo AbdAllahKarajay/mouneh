@@ -13,7 +13,7 @@
 import { AuthShell } from "../components/AuthShell"
 import { AuthField, PasswordInput, PhoneInput } from "../components/fields"
 import { FormAlert, SubmitButton } from "@/shared/ui/feedback"
-import { OtpCodeInput } from "../components/OtpCodeInput"
+import { OtpCodeInput } from "@/shared/ui/OtpCodeInput"
 import { PasswordChangedDialog } from "../components/PasswordChangedDialog"
 import { useForgotPasswordFlow } from "../hooks/useForgotPasswordFlow"
 import { AUTH_LABELS } from "../labels"

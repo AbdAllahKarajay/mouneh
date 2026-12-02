@@ -1,9 +1,9 @@
 /**
  * @hook useCountdown
- * @feature auth
+ * @module shared/lib
  * @purpose Seconds countdown for "resend code" (Figma shows 00:45).
  * @returns remaining (seconds), start(seconds), label ("mm:ss")
- * @used-by useForgotPasswordFlow
+ * @used-by useForgotPasswordFlow, account PhoneDialog
  * @spec docs/figma-auth-report.md ف13 (45 s; 429 Retry-After overrides)
  */
 import { useCallback, useEffect, useState } from "react"

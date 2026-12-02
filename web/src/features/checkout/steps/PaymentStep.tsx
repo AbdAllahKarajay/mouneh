@@ -13,7 +13,9 @@ import { useState } from "react"
 import { CreditCard, HandCoins } from "lucide-react"
 import type { OrderType, PaymentMethod } from "@/shared/types/api"
 import { FormAlert } from "@/shared/ui/feedback"
-import { ChoiceCard, ContinueButton, Notice, StepData } from "../components/StepCard"
+import { Notice } from "@/shared/ui/Notice"
+import { QueryGate } from "@/shared/ui/QueryGate"
+import { ChoiceCard, ContinueButton } from "../components/StepCard"
 import { usePaymentMethods } from "../hooks/queries"
 import { CHECKOUT_LABELS } from "../labels"
 
@@ -27,7 +29,7 @@ type PaymentStepProps = {
 
 export function PaymentStep(props: PaymentStepProps) {
   const methods = usePaymentMethods()
-  return <StepData queries={[methods]}>{() => <MethodPicker {...props} methods={methods.data ?? []} />}</StepData>
+  return <QueryGate queries={[methods]}>{() => <MethodPicker {...props} methods={methods.data ?? []} />}</QueryGate>
 }
 
 function MethodPicker({ orderType, value, onSubmit, methods }: PaymentStepProps & { methods: PaymentMethod[] }) {

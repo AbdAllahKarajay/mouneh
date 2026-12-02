@@ -64,3 +64,17 @@ export function formatTime(time: string): string {
   const { text, suffix } = clock(time)
   return `${text} ${suffix}`
 }
+
+/** "07/12/2026" */
+export const formatNumericDay = (day: string) => day.split("-").reverse().join("/")
+
+/** Calendar day (Damascus) of an ISO timestamp. */
+export const dayOf = (timestamp: string) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Damascus" }).format(new Date(timestamp))
+
+/** "3:30 م" (Damascus) of an ISO timestamp. */
+export function timeOf(timestamp: string): string {
+  return formatTime(
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Damascus", hour: "2-digit", minute: "2-digit" }).format(new Date(timestamp)),
+  )
+}

@@ -15,15 +15,6 @@ const optionalText = (max: number) => z.string().trim().max(max, v.tooLong)
 const phone = z.string().trim().min(1, v.required).refine(isValidPhone, v.phone)
 const choice = z.string().min(1, v.required)
 
-export const addressSchema = z.object({
-  delivery_zone_id: choice,
-  city: text(100),
-  street: text(255),
-  phone,
-  access_details: optionalText(1000),
-})
-export type AddressValues = z.infer<typeof addressSchema>
-
 export const shippingInfoSchema = z.object({
   shipping_country_id: choice,
   recipient_city: text(100),

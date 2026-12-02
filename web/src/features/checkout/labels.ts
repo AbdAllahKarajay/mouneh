@@ -44,9 +44,6 @@ export const CHECKOUT_LABELS = {
   locked: "أكمل الخطوة السابقة",
   edit: "تعديل",
   continue: "تابع",
-  loading: "جاري التحميل…",
-  loadError: "تعذّر تحميل البيانات.",
-  retry: "إعادة المحاولة",
   select: "اختر…",
   summary: {
     title: "ملخص الطلب",
@@ -65,15 +62,9 @@ export const CHECKOUT_LABELS = {
     add: "إضافة عنوان جديد",
     addTitle: "إضافة عنوان توصيل",
     none: "ما عندك عناوين محفوظة بعد. أضف عنوان التوصيل لنكمّل.",
-    city: "المدينة",
-    zone: "المنطقة",
-    street: "الشارع",
-    phone: "رقم الهاتف",
-    access: "تفاصيل الوصول",
     save: "حفظ واستخدام العنوان",
     back: "رجوع للعناوين",
     inZone: (zone: string, fee: string) => ["العنوان ضمن منطقة الخدمة ", zone, `، ورسوم التوصيل ${fee}.`] as const,
-    zoneServed: (zone: string, fee: string) => ["منطقة ", zone, ` ضمن مناطق الخدمة · رسوم التوصيل ${fee}.`] as const,
   },
   schedule: {
     requiredTitle: "اختيار موعد التسليم",
@@ -192,7 +183,6 @@ export const CHECKOUT_LABELS = {
     CASH_NOT_ALLOWED: "الدفع النقدي غير متاح لهذا الطلب.",
     PAYMENT_METHOD_INACTIVE: "طريقة الدفع لم تعد متاحة. اختر طريقة أخرى.",
     ELECTRONIC_PAYMENT_REQUIRED: "هذا الطلب يُدفع إلكترونياً فقط.",
-    ADDRESS_LIMIT_REACHED: "وصلت للحد الأقصى (5 عناوين). احذف عنواناً من حسابك أولاً.",
   },
 } as const
 

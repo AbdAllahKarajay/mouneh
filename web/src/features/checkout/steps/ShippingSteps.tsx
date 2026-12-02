@@ -13,7 +13,8 @@ import { useForm } from "react-hook-form"
 import { formatMoney, today } from "@/shared/lib/format"
 import type { ShippingCountry } from "@/shared/types/api"
 import { Field, PhoneField, SelectField, TextField } from "@/shared/ui/form"
-import { ContinueButton, StepData } from "../components/StepCard"
+import { QueryGate } from "@/shared/ui/QueryGate"
+import { ContinueButton } from "../components/StepCard"
 import { useCountries } from "../hooks/queries"
 import { CHECKOUT_LABELS } from "../labels"
 import { shippingDateSchema, shippingInfoSchema, type ShippingDateValues, type ShippingInfoValues } from "../schemas"
@@ -28,7 +29,7 @@ type InfoProps = {
 
 export function ShippingInfoStep(props: InfoProps) {
   const countries = useCountries()
-  return <StepData queries={[countries]}>{() => <InfoForm {...props} countries={countries.data ?? []} />}</StepData>
+  return <QueryGate queries={[countries]}>{() => <InfoForm {...props} countries={countries.data ?? []} />}</QueryGate>
 }
 
 function InfoForm({ value, onCountry, onSubmit, countries }: InfoProps & { countries: ShippingCountry[] }) {

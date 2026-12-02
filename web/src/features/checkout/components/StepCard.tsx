@@ -1,16 +1,15 @@
 /**
- * @component StepCard, Notice, ContinueButton, ChoiceCard, StepData
+ * @component StepCard, ContinueButton, ChoiceCard
  * @feature checkout
  * @purpose Accordion card of one checkout step (locked / open / done with «تعديل») and the small pieces steps share.
  * @rules - locked: faded with «أكمل الخطوة السابقة»; open: 2px burgundy border; done: cream with summary text.
- *        - StepData shows loading / error + retry for a reference query before rendering its children.
  * @used-by CheckoutFlow, steps
  * @spec Figma «إتمام الطلب»
  */
 import type { ReactNode } from "react"
-import { Check, LoaderCircle, Lock } from "lucide-react"
+import { Check, Lock } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { FormAlert, SubmitButton } from "@/shared/ui/feedback"
+import { SubmitButton } from "@/shared/ui/feedback"
 import { RadioDot } from "@/shared/ui/form"
 import { CHECKOUT_LABELS as L } from "../labels"
 
@@ -84,24 +83,6 @@ export function StepCard({ number, title, openTitle, state, summary, fixedNote, 
   )
 }
 
-type NoticeProps = { tone: "olive" | "orange" | "sand"; className?: string; children: ReactNode }
-
-export function Notice({ tone, className, children }: NoticeProps) {
-  return (
-    <p
-      className={cn(
-        "rounded-[14px] px-[18px] py-3.5 text-base leading-snug font-light",
-        tone === "olive" && "border border-brand-olive/25 bg-brand-olive/18 text-brand-olive",
-        tone === "orange" && "border border-brand-orange/40 bg-(--b-notice) text-(--b-notice-text)",
-        tone === "sand" && "bg-brand-sand text-(--b-text-soft)",
-        className,
-      )}
-    >
-      {children}
-    </p>
-  )
-}
-
 export function ContinueButton({ loading, children = L.continue }: { loading?: boolean; children?: ReactNode }) {
   return (
     <SubmitButton loading={loading} className="mt-4 w-fit px-[18px]">
@@ -133,29 +114,4 @@ export function ChoiceCard({ name, checked, disabled, onChange, className, child
       {children}
     </label>
   )
-}
-
-type Query = { isPending: boolean; isError: boolean; refetch: () => unknown }
-
-export function StepData({ queries, children }: { queries: Query[]; children: () => ReactNode }) {
-  const failed = queries.filter((q) => q.isError)
-  if (failed.length) {
-    return (
-      <div className="flex flex-col items-start gap-3">
-        <FormAlert className="w-full">{L.loadError}</FormAlert>
-        <SubmitButton type="button" className="w-fit" onClick={() => failed.forEach((q) => void q.refetch())}>
-          {L.retry}
-        </SubmitButton>
-      </div>
-    )
-  }
-  if (queries.some((q) => q.isPending)) {
-    return (
-      <p role="status" className="flex items-center gap-2 py-4 text-base font-light text-(--b-text-soft)">
-        <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
-        {L.loading}
-      </p>
-    )
-  }
-  return children()
 }

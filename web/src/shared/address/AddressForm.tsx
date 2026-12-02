@@ -1,12 +1,10 @@
 /**
- * @component AddressForm
- * @feature checkout
- * @purpose «إضافة عنوان توصيل» inside step 1: saves the address to the account, then uses it.
- * @rules Fields = swagger AddressInput. Figma's «اسم العنوان» and «حفظ العنوان واستخدامه لاحقاً» are left out: the API has no
- *        name field, and an order needs a saved address_id, so saving is not optional (ك1, ك2).
- *        422 details go under their field; 409 ADDRESS_LIMIT_REACHED is a general message.
- * @data POST /me/addresses, zones from the parent
- * @used-by AddressStep
+ * @component AddressForm, ZoneSentence
+ * @module shared/address
+ * @purpose Adds or edits a saved address (swagger AddressInput).
+ * @rules Figma's «اسم العنوان» and «حفظ العنوان واستخدامه لاحقاً» are left out: the API has no name field and every saved
+ *        address is kept (ك1, ك2). 422 details go under their field; 409 ADDRESS_LIMIT_REACHED is a general message.
+ * @used-by checkout AddressStep, account AddressDialog
  * @spec swagger AddressInput · Figma «إضافة عنوان»
  */
 import { useState } from "react"
@@ -18,24 +16,33 @@ import { toApiPhone } from "@/shared/lib/phone"
 import type { Address, DeliveryZone } from "@/shared/types/api"
 import { FormAlert, SubmitButton } from "@/shared/ui/feedback"
 import { Field, PhoneField, SelectField, TextField } from "@/shared/ui/form"
-import { Notice } from "../components/StepCard"
-import { useAddAddress } from "../hooks/queries"
-import { CHECKOUT_LABELS } from "../labels"
-import { checkoutErrorMessage } from "../lib/checkout-errors"
-import { addressSchema, type AddressValues } from "../schemas"
-import { ZoneSentence } from "./AddressStep"
+import { Notice } from "@/shared/ui/Notice"
+import { useSaveAddress } from "./hooks"
+import { ADDRESS_LABELS as L, addressSchema, type AddressValues } from "./lib"
 
-const L = CHECKOUT_LABELS.address
 const FIELDS = ["delivery_zone_id", "city", "street", "phone", "access_details"] as const
 
-type AddressFormProps = { zones: DeliveryZone[]; onCancel: () => void; onSaved: (address: Address) => void }
+type AddressFormProps = {
+  zones: DeliveryZone[]
+  address?: Address
+  submitLabel: string
+  cancelLabel: string
+  onCancel: () => void
+  onSaved: (address: Address) => void
+}
 
-export function AddressForm({ zones, onCancel, onSaved }: AddressFormProps) {
-  const addAddress = useAddAddress()
+export function AddressForm({ zones, address, submitLabel, cancelLabel, onCancel, onSaved }: AddressFormProps) {
+  const save = useSaveAddress()
   const [formError, setFormError] = useState<string | null>(null)
   const { register, handleSubmit, setError, control, formState } = useForm<AddressValues>({
     resolver: zodResolver(addressSchema),
-    defaultValues: { delivery_zone_id: "", city: "", street: "", phone: "", access_details: "" },
+    defaultValues: {
+      delivery_zone_id: address ? String(address.delivery_zone_id) : "",
+      city: address?.city ?? "",
+      street: address?.street ?? "",
+      phone: address?.phone ?? "",
+      access_details: address?.access_details ?? "",
+    },
   })
   const { errors, isSubmitting } = formState
   const zoneId = useWatch({ control, name: "delivery_zone_id" })
@@ -44,22 +51,28 @@ export function AddressForm({ zones, onCancel, onSaved }: AddressFormProps) {
   const submit = handleSubmit(async (values) => {
     setFormError(null)
     try {
-      const address = await addAddress.mutateAsync({
-        ...values,
-        phone: toApiPhone(values.phone),
-        access_details: values.access_details || undefined,
-        is_default: false,
+      const saved = await save.mutateAsync({
+        id: address?.id,
+        body: {
+          ...values,
+          phone: toApiPhone(values.phone),
+          access_details: values.access_details || undefined,
+          is_default: address?.is_default ?? false,
+        },
       })
-      onSaved(address)
+      onSaved(saved)
     } catch (err) {
-      const fields = toApiError(err).details.flatMap((d) => FIELDS.filter((f) => f === d.field))
-      fields.forEach((f) => setError(f, { message: CHECKOUT_LABELS.errors.invalid }))
-      if (fields.length === 0) setFormError(checkoutErrorMessage(err))
+      const e = toApiError(err)
+      const fields = e.details.flatMap((d) => FIELDS.filter((f) => f === d.field))
+      fields.forEach((f) => setError(f, { message: L.invalid }))
+      if (fields.length === 0) {
+        setFormError(e.code === "ADDRESS_LIMIT_REACHED" ? L.limit : /[؀-ۿ]/.test(e.message) ? e.message : L.error)
+      }
     }
   })
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} aria-label={L.addTitle}>
+    <form noValidate onSubmit={(event) => void submit(event)}>
       <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
         <Field label={L.city} error={errors.city?.message}>
           {(ids) => <TextField {...ids} {...register("city")} />}
@@ -67,7 +80,7 @@ export function AddressForm({ zones, onCancel, onSaved }: AddressFormProps) {
         <Field label={L.zone} error={errors.delivery_zone_id?.message}>
           {(ids) => (
             <SelectField {...ids} {...register("delivery_zone_id")}>
-              <option value="">{CHECKOUT_LABELS.select}</option>
+              <option value="">{L.select}</option>
               {zones.map((z) => (
                 <option key={z.id} value={String(z.id)}>
                   {z.name}
@@ -94,16 +107,27 @@ export function AddressForm({ zones, onCancel, onSaved }: AddressFormProps) {
       {formError && <FormAlert className="mt-4">{formError}</FormAlert>}
       <div className="mt-4 flex flex-wrap gap-3">
         <SubmitButton loading={isSubmitting} className="w-fit px-4">
-          {L.save}
+          {submitLabel}
         </SubmitButton>
         <button
           type="button"
           onClick={onCancel}
           className="h-10 rounded-[10px] px-3 text-base font-light text-brand-burgundy outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand-orange"
         >
-          {L.back}
+          {cancelLabel}
         </button>
       </div>
     </form>
+  )
+}
+
+/** [text, bold text, text] */
+export function ZoneSentence({ parts }: { parts: readonly [string, string, string] }) {
+  return (
+    <>
+      {parts[0]}
+      <strong className="font-bold">{parts[1]}</strong>
+      {parts[2]}
+    </>
   )
 }

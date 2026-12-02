@@ -13,6 +13,9 @@
  *          in the box is shippable.
  *        - No QR / voice-message linking in the dashboard (Farah, 2026-12-01): an existing
  *          `voice_message_id` is sent back unchanged; new boxes send none.
+ *        - Field permissions (Backend): price / stock ← products.manage_price_stock; status,
+ *          fulfillment, lead time, scheduling and channels ← products.manage_availability_publish.
+ *          Without the key the fields are disabled; a new box then stays a draft.
  *        - Changing the grandma clears product contents (and an existing voice link, which must
  *          belong to the same grandma).
  *        - Product fields are built here until Part A's shared fields component exists (C8).
@@ -22,6 +25,7 @@
 import { PlusIcon, Trash2Icon } from "lucide-react"
 import { useState, type ReactNode } from "react"
 
+import { PERMISSIONS } from "@/app/config/permissions-config"
 import { Button } from "@/components/ui/button"
 import { useBox, useBoxLookups, useGrandmaContent, useSaveBox } from "@/features/boxes/hooks/useBoxes"
 import { boxesLabels, fulfillmentLabels, productStatusLabels } from "@/features/boxes/labels"
@@ -34,6 +38,7 @@ import { SwitchField } from "@/shared/components/form-fields/SwitchField"
 import { TextareaField } from "@/shared/components/form-fields/TextareaField"
 import { TextField } from "@/shared/components/form-fields/TextField"
 import { LoadingState } from "@/shared/components/loading-state/LoadingState"
+import { usePermission } from "@/shared/hooks/usePermission"
 
 const F = boxesLabels.form
 const E = F.errors
@@ -152,6 +157,11 @@ function BoxForm({ boxId, initial, onClose }: { boxId: string | null; initial: V
   const [errors, setErrors] = useState<Record<string, string>>({})
   const lookups = useBoxLookups()
   const save = useSaveBox(boxId)
+  const { can } = usePermission()
+  // The Backend answers 403 when these fields change without their own permission.
+  const canPrice = can(PERMISSIONS.productsManagePriceStock)
+  const canPublish = can(PERMISSIONS.productsManageAvailabilityPublish)
+  const lockPublish = boxId !== null && !canPublish
   const products = useGrandmaContent(v.grandma_id || null)
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setV((current) => ({ ...current, [key]: value }))
@@ -183,7 +193,7 @@ function BoxForm({ boxId, initial, onClose }: { boxId: string | null; initial: V
         const next = validate(v)
         setErrors(next)
         if (Object.keys(next).length > 0) return false
-        await save.run(toInput({ ...v, channels: { ...v.channels, shipping: v.channels.shipping && !shippingBlocked } }))
+        await save.run(toInput({ ...v, channels: { ...v.channels, shipping: v.channels.shipping && (lockPublish || !shippingBlocked) } }))
       }}
     >
       <Section title={F.sections.basics}>
@@ -227,11 +237,12 @@ function BoxForm({ boxId, initial, onClose }: { boxId: string | null; initial: V
 
       <Section title={F.sections.sale}>
         <div className="grid gap-3 sm:grid-cols-3">
-          <NumberField label={F.price} apiField="price" required min={0} step={0.01} value={v.price} error={errors.price} onChange={(e) => set("price", e.target.value)} />
+          <NumberField label={F.price} apiField="price" disabled={!canPrice} required min={0} step={0.01} value={v.price} error={errors.price} onChange={(e) => set("price", e.target.value)} />
           <TextField label={F.saleUnit} apiField="sale_unit" required maxLength={50} value={v.sale_unit} error={errors.saleUnit} onChange={(e) => set("sale_unit", e.target.value)} />
           <SelectField
             label={F.status}
             apiField="status"
+            disabled={!canPublish}
             required
             options={(Object.keys(productStatusLabels) as ProductStatus[]).map((value) => ({ value, label: productStatusLabels[value] }))}
             value={v.status}
@@ -240,6 +251,7 @@ function BoxForm({ boxId, initial, onClose }: { boxId: string | null; initial: V
           <SelectField
             label={F.fulfillment}
             apiField="fulfillment_type"
+            disabled={lockPublish}
             required
             options={(Object.keys(fulfillmentLabels) as FulfillmentType[]).map((value) => ({ value, label: fulfillmentLabels[value] }))}
             value={v.fulfillment_type}
@@ -248,6 +260,7 @@ function BoxForm({ boxId, initial, onClose }: { boxId: string | null; initial: V
           <NumberField
             label={F.leadTime}
             apiField="lead_time_days"
+            disabled={lockPublish}
             required={madeToOrder}
             min={1}
             step={1}
@@ -256,7 +269,7 @@ function BoxForm({ boxId, initial, onClose }: { boxId: string | null; initial: V
             onChange={(e) => set("lead_time_days", e.target.value)}
           />
           {!madeToOrder && (
-            <NumberField label={F.stock} apiField="stock" required min={0} value={v.stock} error={errors.stock} onChange={(e) => set("stock", e.target.value)} />
+            <NumberField label={F.stock} apiField="stock" disabled={!canPrice} required min={0} value={v.stock} error={errors.stock} onChange={(e) => set("stock", e.target.value)} />
           )}
         </div>
         <TextField label={F.storage} apiField="storage_method" maxLength={500} value={v.storage_method} onChange={(e) => set("storage_method", e.target.value)} />
@@ -265,7 +278,7 @@ function BoxForm({ boxId, initial, onClose }: { boxId: string | null; initial: V
             apiField="allow_scheduling"
           description={madeToOrder ? F.madeToOrderScheduling : undefined}
           checked={madeToOrder || v.allow_scheduling}
-          disabled={madeToOrder}
+          disabled={madeToOrder || lockPublish}
           onCheckedChange={(checked) => set("allow_scheduling", checked)}
         />
       </Section>
@@ -278,7 +291,7 @@ function BoxForm({ boxId, initial, onClose }: { boxId: string | null; initial: V
               label={boxesLabels.channels[channel]}
               apiField={`channels.${channel}`}
               checked={channel === "shipping" ? v.channels.shipping && !shippingBlocked : v.channels[channel]}
-              disabled={channel === "shipping" && shippingBlocked}
+              disabled={lockPublish || (channel === "shipping" && shippingBlocked)}
               onCheckedChange={(checked) => set("channels", { ...v.channels, [channel]: checked })}
             />
           ))}

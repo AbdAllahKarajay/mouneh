@@ -4,11 +4,9 @@
  * @purpose Loads the home page data from GET /admin/dashboard and maps it to the page models.
  * @data Swagger `Dashboard` → DashboardSummary.
  * @rules - No UI logic; no local aggregation of numbers from several endpoints.
- *        - The Backend returns the blocks the admin may see; the page also gates them by
- *          permission (concept §14).
+ *        - The Backend leaves out the blocks the admin may not see (super_admin gets all):
+ *          a missing block is null here, never an empty list.
  * @uses apiRequest
- * @source  ENDPOINT_SOURCES["GET /admin/dashboard"]: "mock" until the Backend ships it (dev data only;
- *          a production build shows "not available yet").
  * @used-by useDashboardSummary
  */
 import type {
@@ -18,23 +16,9 @@ import type {
   RawDashboard,
 } from "@/features/dashboard-home/types/dashboard.types"
 import { apiRequest } from "@/shared/lib/api/api-client"
-import { ApiError } from "@/shared/lib/api/api-error"
-import { ENDPOINT_SOURCES } from "@/shared/lib/api/endpoint-sources"
 import type { ApiSchema } from "@/shared/types/api"
 
 const DASHBOARD_ENDPOINT = "/admin/dashboard"
-
-const dashboardHttpTransport = {
-  get: (signal?: AbortSignal) => apiRequest<RawDashboard>({ method: "GET", url: DASHBOARD_ENDPOINT, signal }),
-}
-
-export type DashboardTransport = typeof dashboardHttpTransport
-
-async function getTransport(): Promise<DashboardTransport> {
-  if (ENDPOINT_SOURCES["GET /admin/dashboard"] === "api") return dashboardHttpTransport
-  if (import.meta.env.DEV) return (await import("@/preview/sources/dashboard.preview")).dashboardPreviewTransport
-  throw new ApiError("not_ready")
-}
 
 function toOrder(raw: ApiSchema<"AdminOrderSummary">): DashboardOrder {
   const customer = raw.customer ? `${raw.customer.first_name} ${raw.customer.last_name}`.trim() : ""
@@ -67,16 +51,20 @@ function toUpcoming(raw: ApiSchema<"UpcomingDelivery">): DashboardUpcoming | nul
 
 export const dashboardApi = {
   async summary(signal?: AbortSignal): Promise<DashboardSummary> {
-    const raw = await (await getTransport()).get(signal)
+    const raw = await apiRequest<RawDashboard>({ method: "GET", url: DASHBOARD_ENDPOINT, signal })
     return {
-      stats: raw.stats,
-      attention: {
-        pending_review: (raw.needs_attention.pending_review ?? []).map(toOrder),
-        delivering_today: (raw.needs_attention.delivering_today ?? []).map(toOrder),
-        preparation_starting_soon: (raw.needs_attention.preparation_starting_soon ?? []).map(toOrder),
-      },
-      latest_orders: raw.latest_orders.map(toOrder),
-      upcoming: raw.upcoming_deliveries.map(toUpcoming).filter((item): item is DashboardUpcoming => item !== null),
+      stats: raw.stats ?? null,
+      attention: raw.needs_attention
+        ? {
+            pending_review: (raw.needs_attention.pending_review ?? []).map(toOrder),
+            delivering_today: (raw.needs_attention.delivering_today ?? []).map(toOrder),
+            preparation_starting_soon: (raw.needs_attention.preparation_starting_soon ?? []).map(toOrder),
+          }
+        : null,
+      latest_orders: raw.latest_orders ? raw.latest_orders.map(toOrder) : null,
+      upcoming: raw.upcoming_deliveries
+        ? raw.upcoming_deliveries.map(toUpcoming).filter((item): item is DashboardUpcoming => item !== null)
+        : null,
     }
   },
 }

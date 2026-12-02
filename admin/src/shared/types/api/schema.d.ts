@@ -1225,8 +1225,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Upload a product image
-         * @description Stores the image in Amazon S3 in production and returns a stable URL for ProductImageInput.image_url.
+         * Upload a product or subscription plan image
+         * @description Stores the image in Amazon S3 in production and returns a stable URL for a product or subscription plan image.
          *     Accepts JPEG, PNG, or WebP up to 5 MiB. The server checks actual file content and size and chooses the storage name (ADR-026).
          */
         post: operations["adminUploadProductImage"];

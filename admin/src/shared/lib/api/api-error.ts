@@ -20,7 +20,6 @@ type ErrorResponse = ApiSchema<"ErrorResponse">
 
 export type ApiErrorKind =
   | "not_configured"
-  | "not_ready"
   | "network"
   | "timeout"
   | "unauthorized"

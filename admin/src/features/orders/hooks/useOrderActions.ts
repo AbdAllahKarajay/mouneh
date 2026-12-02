@@ -4,7 +4,8 @@
  * @purpose Admin order mutations for one order: approve, reject, advance status, cancel,
  *          shipment, mark cash paid, delivery note, refund.
  * @data ordersApi. The order returned by the Backend replaces the cached details at once.
- * @rules - Invalidates only this order's details and the orders lists (table + customer profile).
+ * @rules - Invalidates only this order's details, the orders lists (table + customer profile) and
+ *          the home summary.
  *        - No optimistic update. A 409 reloads the order, since its state changed elsewhere.
  *        - Errors are thrown as ApiError to the caller (ConfirmDialog / FormDialog show them).
  * @uses useAppMutation, queryKeys
@@ -23,7 +24,7 @@ type OrderAction = () => Promise<OrderDetails>
 
 export function useOrderActions(orderId: string) {
   const client = useQueryClient()
-  const invalidates = () => [queryKeys.orders.detail(orderId), queryKeys.orders.lists()]
+  const invalidates = () => [queryKeys.orders.detail(orderId), queryKeys.orders.lists(), queryKeys.dashboard()]
 
   const { run } = useAppMutation<OrderAction, OrderDetails>({
     mutationFn: (action) => action(),

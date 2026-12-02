@@ -1,6 +1,6 @@
 # تقرير ربط الـ API — Dashboard Part B
 
-> التاريخ: 2026-12-02 · الفرع: `feat/admin-api-integration` · Swagger **v3.3.4** · لا توجد بيانات دخول في هذا الملف.
+> التاريخ: 2026-12-02 · الفرع: `feat/admin-api-integration` · Swagger **v3.4.0** (تحديث 2026-12-03) · لا توجد بيانات دخول في هذا الملف.
 
 ## 1. ما الذي تحققت منه فعلاً
 
@@ -72,12 +72,15 @@
 
 ## 3. على mock
 
-| Endpoint | المالك | الحالة |
-|---|---|---|
-| `GET /admin/dashboard` | B | mock في `npm run dev` فقط. في الـ build: «هذه الخدمة غير متاحة بعد». التبديل سطر واحد: `"mock"` ← `"api"` في `src/shared/lib/api/endpoint-sources.ts` |
-| `GET /admin/reports/sales`، `/subscriptions`، `/grandma-dues` | **A** | لا كود عندي، ولم ألمسها |
+لا شيء منذ 2026-12-03. `GET /admin/dashboard` صار على الباك وحُذف `src/preview/`. تقارير `/admin/reports/*` ملك A ولا كود لها عندي.
 
-الـ mock ليس MSW (قرارك)، فلا يظهر في Network.
+| Method | Path | الشاشة | الـ hook | Query key | staleTime | يُبطله | الصلاحية |
+|---|---|---|---|---|---|---|---|
+| GET | `/admin/dashboard` | الرئيسية | `useDashboardSummary` | `dashboard` | 30 ث | أي إجراء طلب | أي من `dashboard.view_*` |
+
+```bash
+curl -sS "$BASE_URL/admin/dashboard" -H "Authorization: Bearer $TOKEN"
+```
 
 ## 4. تعارضات واختلافات
 
@@ -88,12 +91,16 @@
 | 3 | `cancel_deadline` صار دائماً `null`، وconcept يذكر آخر موعد للإلغاء | السطر لا يظهر | تأكيد أن concept تغيّر |
 | 4 | `payment_deadline` للطلبات | لا وجود له في Swagger للطلبات، وهو مطابق لـ concept (للاشتراكات فقط) | — |
 | 5 | تاريخ العميل: concept بمفتاح واحد، والـ API بـ `orders.view`/`subscriptions.view` | لا نطلق الطلب إلا بالمفتاحين | B3 |
-| 6 | العناوين تعود مع `customers.view` | نخفيها نحن فقط؛ **تظهر في Network** | الباك يفرض `customers.view_addresses` (خصوصية) |
+| 6 | العناوين | الباك يفرض `customers.view_addresses` ويعيد قائمة فارغة دونها (من قراءة كوده) | — |
 | 7 | التصنيفات والمواسم والرسائل بلا `page`/`limit` | تصنيفات/مواسم: تقسيم محلي والصفحة في الـ URL (استثناء معتمد). الرسائل كلها | B16 |
 | 8 | لا `q` للطلبات ولا للمدراء، والترتيب للطلبات فقط | لا فلترة محلية | B11، B23 |
 | 9 | أعداد الطلبات والاشتراكات في قائمة العملاء | غير معروضة | B15 |
 | 10 | التغليف، الأدوار، إدارة المناطق والبلدان | لا endpoints ولا شاشات | — |
-| 11 | نموذج الصندوق يحتاج قائمة الجدات بـ `grandmas.view` | مدير بـ `products.create_edit` دونها يرى قائمة جدات فارغة | قرار صلاحيات |
+| 11 | إنشاء منتج/صندوق | الباك يطلب `products.manage_price_stock` للإنشاء، و`products.manage_availability_publish` لغير المسودة ولتغيير التوفر والقنوات. الواجهة تعطّل الحقول وتخفي «إضافة»، والمنتقي يوضح ذلك. القائمة تحتاج `grandmas.view` | تأكيد القاعدة في concept |
+| 15 | `Dashboard` في Swagger كل حقوله إلزامية، والباك يحذف الكتل غير المسموحة | الكتلة الغائبة لا تُعرض | تصحيح Swagger |
+| 16 | ids العملاء والعناوين تصل أرقاماً، وSwagger يقول نصوص | تُحوّل في `customers.api.ts` | تصحيح الباك |
+| 17 | CORS يسمح لـ 5173 فقط | proxy في Vite للتطوير | إضافة أصل الداشبورد قبل النشر |
+| 18 | قائمة المدراء لا تعيد super_admin | السجل يضيف المستخدم الحالي من الجلسة | اسم المستخدم في السجل (B22) |
 | 12 | `AdminOrder.payment_transactions` يعيد تعريف حقل `Order` | تحويل نوع صريح في `order-mappers.ts` | — |
 | 13 | أسماء الحقول في `details[].field` غير مفصّلة لكل endpoint | افترضنا اسم حقل الـ body (`name`، `channels.shipping`)؛ غير المطابق يظهر أسفل النموذج | تأكيد من الباك |
 | 14 | رفض حساب معطّل عند الـ refresh غير موثق (403) | نعامله كانتهاء جلسة | تأكيد |

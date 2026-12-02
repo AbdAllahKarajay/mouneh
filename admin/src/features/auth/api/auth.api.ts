@@ -43,6 +43,8 @@ async function loadSession(): Promise<AuthSession> {
   }
 }
 
+let restoring: Promise<AuthSession> | null = null
+
 export const authApi = {
   async login(credentials: LoginCredentials): Promise<AuthSession> {
     const auth = await apiRequest<AuthTokens>({
@@ -56,10 +58,15 @@ export const authApi = {
   },
 
   /** Restores the session from the stored refresh token (dashboard entry); null when there is none. */
-  async restore(): Promise<AuthSession | null> {
-    if (!hasStoredSession()) return null
-    await refreshSession()
-    return loadSession()
+  restore(): Promise<AuthSession | null> {
+    if (!hasStoredSession()) return Promise.resolve(null)
+    // Shared while running, so a double mount (StrictMode) sends one refresh and one GET /me.
+    restoring ??= refreshSession()
+      .then(loadSession)
+      .finally(() => {
+        restoring = null
+      })
+    return restoring
   },
 
   /** Re-reads the profile, e.g. after a 403, so permission changes apply without a new login. */

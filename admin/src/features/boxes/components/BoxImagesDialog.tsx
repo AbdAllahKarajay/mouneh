@@ -5,7 +5,7 @@
  * @props boxId, boxName, onClose.
  * @data useBox for the current images; useBoxImages: POST / DELETE /admin/products/{id}/images.
  * @rules - Upload: POST /admin/uploads/images returns a stable URL, then it is attached with
- *          POST /admin/products/{id}/images. A direct https URL can also be added.
+ *          POST /admin/products/{id}/images. A direct http(s) URL can also be added.
  *        - After each change the box is reloaded from the Backend (no local list editing).
  * @uses Dialog, TextField, Button, FileUploadButton, useBox, useBoxImages
  * @used-by BoxesPage
@@ -22,6 +22,7 @@ import { ErrorState } from "@/shared/components/error-state/ErrorState"
 import { TextField } from "@/shared/components/form-fields/TextField"
 import { LoadingState } from "@/shared/components/loading-state/LoadingState"
 import { toApiError } from "@/shared/lib/api/api-error"
+import { isHttpUrl } from "@/shared/lib/url/http-url"
 
 const L = boxesLabels.images
 
@@ -47,7 +48,8 @@ export function BoxImagesDialog({
       await action()
       return true
     } catch (caught) {
-      setError(toApiError(caught).message)
+      const apiError = toApiError(caught)
+      setError(apiError.fieldErrors.image_url ?? apiError.message)
       return false
     } finally {
       setPending(false)
@@ -56,7 +58,7 @@ export function BoxImagesDialog({
 
   async function add() {
     const value = url.trim()
-    if (!/^https:\/\/\S+$/.test(value)) {
+    if (!isHttpUrl(value)) {
       setError(L.urlInvalid)
       return
     }
@@ -105,8 +107,13 @@ export function BoxImagesDialog({
           }}
         />
         <div className="flex items-end gap-2">
-          <TextField label={L.url} dir="ltr" className="flex-1" value={url} disabled={pending} onChange={(e) => setUrl(e.target.value)} />
-          <Button type="button" disabled={pending} onClick={add}>
+          <TextField label={L.url} dir="ltr" className="flex-1" value={url}
+            disabled={pending}
+            onChange={(e) => {
+              setUrl(e.target.value)
+              setError(null)
+            }} />
+          <Button type="button" disabled={pending || !url.trim()} onClick={add}>
             <PlusIcon />
             {L.add}
           </Button>

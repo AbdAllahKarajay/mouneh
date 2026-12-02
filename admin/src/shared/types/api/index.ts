@@ -7,7 +7,7 @@
  *        - Features import from "@/shared/types/api", never from schema.d.ts directly.
  *        - Only feature API services use these raw shapes; components receive feature models.
  * @used-by api-client, feature API services (features/<feature>/api/*)
- * @spec docs/api/swagger.yaml (OpenAPI 3.0.3, v3.0.0)
+ * @spec docs/api/swagger.yaml (OpenAPI 3.0.3, v3.3.4)
  */
 import type { components, operations, paths } from "./schema"
 

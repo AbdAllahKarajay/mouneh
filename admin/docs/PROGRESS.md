@@ -846,3 +846,11 @@
 - **Docs:** `BACKEND_ANSWERS_R2.md` (نسخة الرد)، `BACKEND_OPEN_ITEMS.md` (ما طُبّق + المفتوح)، الخطة (الإصدار، §6، ADM-64/72/74، §12.0)، CLAUDE.md.
 - **Validation:** Type Check ✅، Build ✅، Lint: الخطأ الوحيد القديم.
 - **Manual Testing (معاينة):** الصناديق: أعمدة بلا «رسالة صوتية»، القائمة «تعديل / الصور»، النموذج بأربعة أقسام بلا الرسالة؛ الطلب #1020: «سبب الإلغاء أو الرفض».
+
+---
+
+## ADM-API — ربط الباك (2026-12-02)
+- Swagger 3.3.0 ← 3.3.4: لا تغيير في المسارات أو الصلاحيات؛ Types معاد توليدها.
+- أُضيف: `shared/lib/query`، `shared/lib/url`، `shared/lib/reference`، `useListParams`، `useListQuery`، `useAppMutation`، `useSearchInput`، `endpoint-sources.ts`.
+- حُذفت بيانات المعاينة لكل الميزات عدا الرئيسية. أُصلح `package-lock.json` (كان `react-is` ناقصاً على main).
+- التحقق: type-check وbuild ناجحان؛ lint فيه الخطأ القديم وحده؛ تجربة متصفح على خادم وهمي مؤقت. **لم تُجرَّب على الباك الحقيقي.**

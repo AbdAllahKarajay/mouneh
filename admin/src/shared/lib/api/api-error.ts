@@ -11,7 +11,7 @@
  * @uses shared/types/api (ErrorResponse)
  * @used-by api-client.ts, feature hooks, ConfirmDialog (via Error.message)
  */
-import { isAxiosError } from "axios"
+import { isAxiosError, isCancel } from "axios"
 
 import { sharedLabels } from "@/shared/labels"
 import type { ApiSchema } from "@/shared/types/api"
@@ -20,6 +20,7 @@ type ErrorResponse = ApiSchema<"ErrorResponse">
 
 export type ApiErrorKind =
   | "not_configured"
+  | "not_ready"
   | "network"
   | "timeout"
   | "unauthorized"
@@ -91,6 +92,9 @@ function toFieldErrors(details: ErrorResponse["error"]["details"]): Record<strin
 
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error
+
+  // An aborted request is never shown to the user.
+  if (isCancel(error)) return new ApiError("unknown")
 
   if (isAxiosError(error)) {
     if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {

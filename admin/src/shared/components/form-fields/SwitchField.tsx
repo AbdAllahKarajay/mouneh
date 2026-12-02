@@ -10,6 +10,7 @@ import { useId } from "react"
 
 import { Switch } from "@/components/ui/switch"
 import { FormField, type FormFieldBaseProps } from "@/shared/components/form-fields/FormField"
+import { useFieldError } from "@/shared/components/form-fields/server-errors"
 
 type SwitchFieldProps = FormFieldBaseProps & {
   id?: string
@@ -21,14 +22,16 @@ type SwitchFieldProps = FormFieldBaseProps & {
 export function SwitchField({
   label,
   description,
-  error,
+  error: localError,
   required,
+  apiField,
   id,
   checked,
   onCheckedChange,
   disabled,
 }: SwitchFieldProps) {
   const autoId = useId()
+  const error = useFieldError(apiField, localError)
   const fieldId = id ?? autoId
   return (
     <FormField

@@ -6,10 +6,12 @@
  *        - Refresh token (30 days, rotates on every refresh): localStorage (Farah, 2026-11-29, Q19)
  *          so the session survives reloads. Every storage access is guarded (private mode,
  *          blocked storage) and the app keeps working without it.
+ *        - localStorage is re-read on every use: another tab may have rotated the token, and
+ *          reusing an old one makes the Backend revoke the whole token family.
  *        - Only api-client.ts uses this module. Features and components never read tokens.
  * @used-by api-client.ts
  */
-const REFRESH_TOKEN_KEY = "mouneh.admin.refresh_token"
+export const REFRESH_TOKEN_KEY = "mouneh.admin.refresh_token"
 
 let accessToken: string | null = null
 
@@ -32,9 +34,20 @@ function writeStorage(value: string | null) {
 
 let refreshToken: string | null = readStorage()
 
+const storageWorks = (() => {
+  try {
+    const probe = `${REFRESH_TOKEN_KEY}.probe`
+    window.localStorage.setItem(probe, "1")
+    window.localStorage.removeItem(probe)
+    return true
+  } catch {
+    return false
+  }
+})()
+
 export const tokenStore = {
   getAccessToken: () => accessToken,
-  getRefreshToken: () => refreshToken,
+  getRefreshToken: () => (storageWorks ? readStorage() : refreshToken),
   setTokens(tokens: { access_token: string; refresh_token: string }) {
     accessToken = tokens.access_token
     refreshToken = tokens.refresh_token

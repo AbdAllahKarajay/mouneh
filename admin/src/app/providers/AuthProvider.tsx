@@ -10,6 +10,7 @@
  *          which clears the session → RequireAuth sends to login.
  *        - Permissions come from GET /me: read on dashboard entry (restore / login) and re-read
  *          after any 403 (ADR-026), one reload at a time.
+ *        - The query cache is cleared on login, logout, an ended session and a changed user.
  *        - Lives in app/ (composition root) so shared code never imports a feature.
  * @uses authApi, getDevPreviewSession, AuthReactContext, AccessReactContext, setUnauthorizedHandler
  * @used-by AppRoot
@@ -20,7 +21,12 @@ import { useLocation, useNavigate } from "react-router-dom"
 import { getDevPreviewSession } from "@/app/providers/dev-preview-session"
 import { ROUTES } from "@/app/router/paths"
 import { authApi } from "@/features/auth/api/auth.api"
-import { setForbiddenHandler, setUnauthorizedHandler } from "@/shared/lib/api/api-client"
+import {
+  forgetSession,
+  setForbiddenHandler,
+  setUnauthorizedHandler,
+  setUserChangedHandler,
+} from "@/shared/lib/api/api-client"
 import { toApiError, type ApiError } from "@/shared/lib/api/api-error"
 import { AccessReactContext } from "@/shared/lib/auth/access-context"
 import {
@@ -28,6 +34,8 @@ import {
   type AuthContextValue,
   type LoginCredentials,
 } from "@/shared/lib/auth/auth-context"
+import { REFRESH_TOKEN_KEY } from "@/shared/lib/api/token-store"
+import { resetCache } from "@/shared/lib/query/query-client"
 import type { AccessContext } from "@/shared/types/access"
 import type { AuthSession, AuthStatus } from "@/shared/types/auth"
 
@@ -66,11 +74,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Any authenticated request returning 401 ends the session.
   useEffect(() => {
-    setUnauthorizedHandler(() => {
+    const end = () => {
       setSession(null)
       setStatus("anonymous")
+      resetCache()
+    }
+    setUnauthorizedHandler(end)
+    // Signing out in another tab removes the stored token: this tab follows.
+    const onStorage = (event: StorageEvent) => {
+      if (isDevPreview || event.key !== REFRESH_TOKEN_KEY || event.newValue !== null) return
+      forgetSession()
+      end()
+    }
+    window.addEventListener("storage", onStorage)
+    return () => {
+      setUnauthorizedHandler(null)
+      window.removeEventListener("storage", onStorage)
+    }
+  }, [isDevPreview])
+
+  // Another tab signed in as someone else: drop the old user's data and read the new profile.
+  useEffect(() => {
+    setUserChangedHandler(() => {
+      resetCache()
+      void authApi
+        .reload()
+        .then(setSession)
+        .catch(() => {
+          setSession(null)
+          setStatus("anonymous")
+        })
     })
-    return () => setUnauthorizedHandler(null)
+    return () => setUserChangedHandler(null)
   }, [])
 
   // A 403 may mean the admin's permissions changed: re-read the profile (one reload at a time).
@@ -95,6 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (credentials: LoginCredentials) => {
       // Dev preview: re-enter the preview session without calling the API.
       const next = devPreview ?? (await authApi.login(credentials))
+      resetCache()
       setSession(next)
       setStatus("authenticated")
       setSessionError(null)
@@ -108,6 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setSession(null)
       setStatus("anonymous")
+      resetCache()
       navigate(ROUTES.login, { replace: true })
     }
   }, [isDevPreview, navigate])

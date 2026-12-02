@@ -7,11 +7,12 @@
  * @data onConfirm is the caller's mutation (feature hook → API service). It may return a Promise.
  * @rules - Shows a pending state while onConfirm runs and cannot be dismissed meanwhile.
  *        - Closes only after onConfirm resolves; on rejection shows the error and stays open.
+ *        - 422 on `reason` is shown under the reason box. Double confirm is blocked.
  *        - Never assumes success and never performs the operation itself.
  * @uses AlertDialog, Field, Textarea, Spinner
  * @used-by feature actions (e.g. order reject / cancel)
  */
-import { useId, useState, type ReactNode } from "react"
+import { useId, useRef, useState, type ReactNode } from "react"
 
 import {
   AlertDialog,
@@ -27,6 +28,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { sharedLabels } from "@/shared/labels"
+import { toApiError } from "@/shared/lib/api/api-error"
 
 type ConfirmDialogProps = {
   open: boolean
@@ -42,11 +44,6 @@ type ConfirmDialogProps = {
     required?: boolean
   }
   onConfirm: (reason?: string) => void | Promise<void>
-}
-
-function toMessage(error: unknown): string {
-  if (error instanceof Error && error.message) return error.message
-  return sharedLabels.confirm.errorFallback
 }
 
 export function ConfirmDialog({
@@ -65,6 +62,7 @@ export function ConfirmDialog({
   const [reasonError, setReasonError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isPending, setIsPending] = useState(false)
+  const submitting = useRef(false)
 
   function reset() {
     setReasonText("")
@@ -84,6 +82,8 @@ export function ConfirmDialog({
       setReasonError(sharedLabels.confirm.reasonRequired)
       return
     }
+    if (submitting.current) return
+    submitting.current = true
     setReasonError(null)
     setSubmitError(null)
     setIsPending(true)
@@ -94,7 +94,11 @@ export function ConfirmDialog({
       onOpenChange(false)
     } catch (error) {
       setIsPending(false)
-      setSubmitError(toMessage(error))
+      const apiError = toApiError(error)
+      setReasonError(apiError.fieldErrors.reason ?? null)
+      setSubmitError(apiError.message)
+    } finally {
+      submitting.current = false
     }
   }
 

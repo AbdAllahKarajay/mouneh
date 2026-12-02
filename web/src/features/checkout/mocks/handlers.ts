@@ -14,6 +14,7 @@
  */
 import { delay, http, HttpResponse } from "msw"
 import { MOCK_PRODUCTS } from "@/mocks/data/products"
+import { mockAddresses as addresses } from "@/shared/address/mock-data"
 import { addDays, today } from "@/shared/lib/format"
 import type {
   Address,
@@ -50,11 +51,6 @@ const periods: DeliveryPeriod[] = [
 const methods: PaymentMethod[] = [
   { id: "cash", name: "الدفع عند الاستلام", type: "cash_on_delivery", is_active: true },
   { id: "electronic", name: "الدفع الإلكتروني", type: "electronic", is_active: true },
-]
-const stamp = "2026-11-01T10:00:00Z"
-const addresses: Address[] = [
-  { id: "1", delivery_zone_id: "1", city: "دمشق", street: "شارع الجلاء", access_details: "بناء 7", phone: "+963944123456", is_default: true, created_at: stamp, updated_at: stamp },
-  { id: "2", delivery_zone_id: "2", city: "دمشق", street: "شارع الشهداء", phone: "+963944123456", is_default: false, created_at: stamp, updated_at: stamp },
 ]
 const payments = new Map<string, { transaction: PaymentTransaction; polls: number; fails: boolean }>()
 const orders = new Map<string, { total: number; fails: boolean }>()

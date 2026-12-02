@@ -10,6 +10,7 @@
  */
 import type { RawOrder, RawOrderSummary } from "@/features/orders/types/order-api.types"
 import type { OrderDetails, OrderListItem } from "@/features/orders/types/order.types"
+import type { ApiSchema } from "@/shared/types/api"
 
 function fullName(user: RawOrderSummary["customer"]): string | null {
   if (!user) return null
@@ -115,7 +116,8 @@ export function toOrderDetails(raw: RawOrder): OrderDetails {
       changed_by: entry.changed_by ?? null,
       note: entry.note ?? null,
     })),
-    payment_transactions: raw.payment_transactions.map((tx) => ({
+    // v3.3.4: AdminOrder overrides the customer item shape, so the generated allOf type is an intersection.
+    payment_transactions: (raw.payment_transactions as ApiSchema<"PaymentTransaction">[]).map((tx) => ({
       id: tx.id,
       amount: tx.amount,
       status: tx.status,

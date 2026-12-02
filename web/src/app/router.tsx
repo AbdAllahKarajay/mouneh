@@ -19,6 +19,12 @@ import { ForgotPasswordPage } from "@/features/auth/pages/ForgotPasswordPage" //
 import { RequireAuth } from "@/shared/auth/RequireAuth" // Part B (E4)
 import { CartPage } from "@/features/cart/pages/CartPage" // Part B (E4)
 import { CheckoutPage } from "@/features/checkout/pages/CheckoutPage" // Part B (E4)
+import { AccountLayout } from "@/features/account/components/AccountLayout" // Part B (E4)
+import { ProfilePage } from "@/features/account/pages/ProfilePage" // Part B (E4)
+import { AddressesPage } from "@/features/account/pages/AddressesPage" // Part B (E4)
+import { OrdersPage } from "@/features/orders/pages/OrdersPage" // Part B (E4)
+import { OrderDetailsPage } from "@/features/orders/pages/OrderDetailsPage" // Part B (E4)
+import { NotificationsPage } from "@/features/notifications/pages/NotificationsPage" // Part B (E4)
 import { PlaceholderPage } from "@/components/shared/PlaceholderPage" // Part B (E4)
 
 export const router = createBrowserRouter([
@@ -43,9 +49,18 @@ export const router = createBrowserRouter([
         element: <RequireAuth />, // Part B (E4)
         children: [
           { path: "checkout", element: <CheckoutPage /> },
-          { path: "account", element: <PlaceholderPage title="حسابي" /> },
-          { path: "account/orders", element: <PlaceholderPage title="طلباتي" /> },
-          { path: "account/notifications", element: <PlaceholderPage title="الإشعارات" /> },
+          {
+            path: "account",
+            element: <AccountLayout />,
+            children: [
+              { index: true, element: <ProfilePage /> },
+              { path: "addresses", element: <AddressesPage /> },
+              { path: "orders", element: <OrdersPage /> },
+              { path: "orders/:orderId", element: <OrderDetailsPage /> },
+              { path: "notifications", element: <NotificationsPage /> },
+              { path: "subscriptions", element: <PlaceholderPage title="اشتراكاتي" /> }, // Part A page later
+            ],
+          },
         ],
       },
     ],

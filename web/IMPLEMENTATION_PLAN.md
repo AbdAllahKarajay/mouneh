@@ -325,6 +325,7 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 | التاريخ | المهمة | الفرع | ملاحظات |
 |---|---|---|---|
 | 2026-12-01 | المرحلة 0–1: الفرع + الخطة + CLAUDE.md + ENDPOINTS.md | `feat/web-b-auth` | نُسخت المراجع إلى `web/docs/` (concept، swagger v3.3.0، reference-admin). |
+| 2026-12-02 | حارس الزوار `GuestOnly` | `feat/web-b-auth` | المسجّل دخوله لا يصل `/login` و`/register` ← `?redirect=` أو الرئيسية. `/forgot-password` متاح للكل. حارس Checkout (`RequireAuth`) يأتي مع WB-04. |
 | 2026-12-02 | Swagger **v3.3.4** + تصميم Auth الجديد + الباك المحلي | `feat/web-b-auth` | Auth بلا تغيير بالعقد. الباك الحقيقي: تسجيل 202، OTP خاطئ 400، إعادة إرسال، دخول 401، 429، استعادة 202 ✅. مسارات النجاح وrefresh/logout جُرّبت على الـ mock فقط (الباك لا يُظهر الرمز — `docs/backend-auth-findings.md`). |
 | 2026-12-01 | ف12 محسوم: صفحات الـ Auth بدون Header/Footer | `feat/web-b-auth` | المسارات الثلاثة خارج `MainLayout` (E4). ملخص الشغل: `docs/part-b-auth-summary.md`. |
 | 2026-12-01 | WB-03 ✅ | `feat/web-b-auth` | tsc ✅ · lint ملفات B ✅ · build ✅. E4: سطر `/forgot-password`. أُصلح: التمرير عند تغيير الخطوة (autofocus كان يخفي البطاقة تحت الـ header). |

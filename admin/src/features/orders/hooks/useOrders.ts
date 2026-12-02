@@ -1,23 +1,44 @@
 /**
  * @hook useOrders
  * @feature orders
- * @purpose Unified orders list data and query state for a given OrdersQuery.
- * @data Uses ordersApi.list through useApiQuery.
+ * @purpose The orders table: URL state (filters, sort, page, limit) + its request, and prefetch of
+ *          one order's details when a row gets attention.
+ * @data ordersApi.list / ordersApi.details (GET /admin/orders, /admin/orders/{id}).
  * @rules No UI logic; no local filtering, sorting or paging (all server-side).
- * @uses ordersApi, useApiQuery
- * @used-by OrdersPage (and filtered views in ADM-22)
+ * @uses useOrdersQueryParams, useListQuery, queryKeys
+ * @used-by OrdersPage
  */
+import { useQueryClient } from "@tanstack/react-query"
 import { useCallback } from "react"
 
 import { ordersApi } from "@/features/orders/api/orders.api"
-import type { OrdersQuery } from "@/features/orders/types/order-api.types"
-import { useApiQuery } from "@/shared/hooks/useApiQuery"
+import { ORDERS_DEFAULTS, useOrdersQueryParams } from "@/features/orders/hooks/useOrdersQueryParams"
+import { useListQuery } from "@/shared/hooks/useListQuery"
+import { QUERY_POLICY } from "@/shared/lib/query/query-config"
+import { queryKeys } from "@/shared/lib/query/query-keys"
 
-export function useOrders(query: OrdersQuery) {
-  const key = JSON.stringify(query)
-  const fetcher = useCallback(
-    (signal: AbortSignal) => ordersApi.list(JSON.parse(key) as OrdersQuery, signal),
-    [key]
+export function useOrders() {
+  const url = useOrdersQueryParams()
+  const list = useListQuery({
+    params: url.query,
+    defaults: ORDERS_DEFAULTS,
+    key: queryKeys.orders.list,
+    fetchPage: ordersApi.list,
+    policy: QUERY_POLICY.list,
+    correctPage: url.correctPage,
+  })
+
+  const client = useQueryClient()
+  const prefetchDetails = useCallback(
+    (orderId: string) =>
+      void client.prefetchQuery({
+        queryKey: queryKeys.orders.detail(orderId),
+        queryFn: ({ signal }) => ordersApi.details(orderId, signal),
+        ...QUERY_POLICY.orderDetail,
+        retry: false,
+      }),
+    [client]
   )
-  return useApiQuery(key, fetcher)
+
+  return { ...url, list, prefetchDetails }
 }

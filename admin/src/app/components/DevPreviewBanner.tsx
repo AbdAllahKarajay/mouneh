@@ -1,21 +1,23 @@
 /**
  * @component DevPreviewBanner
  * @feature app
- * @purpose Always-visible notice while the DEV-ONLY preview session and/or the TEMPORARY
- *          preview data are active.
+ * @purpose Always-visible notice while the DEV-ONLY preview session and/or a
+ *          mocked endpoint is active.
  * @rules Renders nothing for real sessions with real data, and in production builds.
- * @uses useAuth, PREVIEW_DATA_ENABLED
+ * @uses useAuth, ENDPOINT_SOURCES
  * @used-by DashboardLayout
  */
 import { FlaskConicalIcon } from "lucide-react"
 
 import { appLabels } from "@/app/labels"
-import { PREVIEW_DATA_ENABLED } from "@/preview/preview-mode"
 import { useAuth } from "@/shared/hooks/useAuth"
+import { ENDPOINT_SOURCES } from "@/shared/lib/api/endpoint-sources"
+
+const hasMocks = import.meta.env.DEV && Object.values(ENDPOINT_SOURCES).includes("mock")
 
 export function DevPreviewBanner() {
   const { isDevPreview } = useAuth()
-  if (!isDevPreview && !PREVIEW_DATA_ENABLED) return null
+  if (!isDevPreview && !hasMocks) return null
 
   return (
     <div
@@ -31,7 +33,7 @@ export function DevPreviewBanner() {
             {appLabels.devPreview.description}
           </p>
         )}
-        {PREVIEW_DATA_ENABLED && <p>{appLabels.devPreview.dataNotice}</p>}
+        {hasMocks && <p>{appLabels.devPreview.dataNotice}</p>}
       </div>
     </div>
   )

@@ -4,7 +4,7 @@
  * @purpose Shows only the actions valid for the order and runs them with confirmation:
  *          approve, reject (reason required), advance to the next status, cancel (reason
  *          required), shipment, mark cash paid, delivery note, refund.
- * @props order (from the Backend), onChanged (reload the order after a success).
+ * @props order (from the Backend).
  * @data Options from status-flow.getOrderActions; mutations through useOrderActions → ordersApi.
  * @rules - No free status dropdown; one explicit next step only.
  *        - Permissions (Swagger x-required-permission): approve/reject → orders.accept_reject;
@@ -57,9 +57,9 @@ type Open =
   | { kind: "advance"; to: AdvanceStatus }
   | null
 
-export function OrderActionsBar({ order, onChanged }: { order: OrderDetails; onChanged: () => void }) {
+export function OrderActionsBar({ order }: { order: OrderDetails }) {
   const { can } = usePermission()
-  const actions = useOrderActions(order.id, onChanged)
+  const actions = useOrderActions(order.id)
   const [open, setOpen] = useState<Open>(null)
   const close = () => setOpen(null)
 

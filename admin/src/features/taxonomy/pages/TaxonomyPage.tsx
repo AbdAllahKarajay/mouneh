@@ -19,7 +19,7 @@ import { PERMISSIONS } from "@/app/config/permissions-config"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { CategoryFormDialog, SeasonFormDialog } from "@/features/taxonomy/components/TaxonomyFormDialogs"
-import { TAXONOMY_PAGE_SIZE, useCategories, useSeasons } from "@/features/taxonomy/hooks/useTaxonomy"
+import { TAXONOMY_PAGE_SIZE, useCategoriesList, useSeasonsList } from "@/features/taxonomy/hooks/useTaxonomy"
 import { categoryStatusLabels, seasonStatusLabels, taxonomyLabels } from "@/features/taxonomy/labels"
 import type { Category, Season, SeasonStatus } from "@/features/taxonomy/types/taxonomy.types"
 import { DataTable } from "@/shared/components/data-table/DataTable"
@@ -55,8 +55,8 @@ function ListCard({ title, icon, action, children }: { title: string; icon: Reac
 export function TaxonomyPage() {
   const { can } = usePermission()
   const canEdit = can(PERMISSIONS.productsCreateEdit)
-  const categories = useCategories()
-  const seasons = useSeasons()
+  const categories = useCategoriesList()
+  const seasons = useSeasonsList()
   const [dialog, setDialog] = useState<Dialog>(null)
 
   const categoryColumns = useMemo(
@@ -149,8 +149,9 @@ export function TaxonomyPage() {
             columns={categoryColumns}
             data={categories.rows}
             getRowId={(category) => category.id}
-            isLoading={categories.isLoading && !categories.data}
-            error={categories.error ? { description: categories.error.message } : null}
+            isLoading={categories.isLoading}
+            isFetching={categories.isFetching}
+            error={categories.error}
             onRetry={categories.refetch}
             isRetrying={categories.isRetrying}
             emptyIcon={TagsIcon}
@@ -171,8 +172,9 @@ export function TaxonomyPage() {
             columns={seasonColumns}
             data={seasons.rows}
             getRowId={(season) => season.id}
-            isLoading={seasons.isLoading && !seasons.data}
-            error={seasons.error ? { description: seasons.error.message } : null}
+            isLoading={seasons.isLoading}
+            isFetching={seasons.isFetching}
+            error={seasons.error}
             onRetry={seasons.refetch}
             isRetrying={seasons.isRetrying}
             emptyIcon={CalendarRangeIcon}
@@ -187,10 +189,10 @@ export function TaxonomyPage() {
       </div>
 
       {dialog?.kind === "category" && (
-        <CategoryFormDialog item={dialog.item} onClose={() => setDialog(null)} onSaved={categories.refetch} />
+        <CategoryFormDialog item={dialog.item} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === "season" && (
-        <SeasonFormDialog item={dialog.item} onClose={() => setDialog(null)} onSaved={seasons.refetch} />
+        <SeasonFormDialog item={dialog.item} onClose={() => setDialog(null)} />
       )}
     </div>
   )

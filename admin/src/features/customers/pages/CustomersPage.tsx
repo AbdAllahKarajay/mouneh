@@ -16,12 +16,13 @@ import { Link, useNavigate } from "react-router-dom"
 
 import { customerDetailsPath } from "@/app/router/paths"
 import { AccountStatusBadge } from "@/features/customers/components/AccountStatusBadge"
-import { CUSTOMERS_PAGE_SIZE, useCustomers } from "@/features/customers/hooks/useCustomers"
+import { useCustomers } from "@/features/customers/hooks/useCustomers"
 import { customersLabels } from "@/features/customers/labels"
 import type { CustomerListItem } from "@/features/customers/types/customer.types"
 import { DataTable } from "@/shared/components/data-table/DataTable"
 import { DataTableRowActions } from "@/shared/components/data-table/DataTableRowActions"
 import { createDataTableColumnHelper } from "@/shared/components/data-table/data-table-features"
+import { PAGE_SIZES } from "@/shared/hooks/useListParams"
 import { formatDateTime } from "@/shared/lib/format/date"
 
 const L = customersLabels.list
@@ -77,17 +78,26 @@ export function CustomersPage() {
         columns={columns}
         data={list.data?.data ?? []}
         getRowId={(customer) => customer.id}
-        isLoading={list.isLoading && !list.data}
-        error={list.error ? { description: list.error.message } : null}
+        onRowIntent={(customer) => list.prefetchProfile(customer.id)}
+        isLoading={list.isLoading}
+        isFetching={list.isFetching}
+        error={list.error}
         onRetry={list.refetch}
         isRetrying={list.isRetrying}
         emptyIcon={list.hasSearch ? SearchXIcon : ContactRoundIcon}
         emptyTitle={list.hasSearch ? L.emptySearchTitle : L.emptyTitle}
         emptyDescription={list.hasSearch ? L.emptySearchDescription : undefined}
-        search={{ value: list.search, onChange: list.setSearch, placeholder: L.searchPlaceholder }}
+        search={{ ...list.search, placeholder: L.searchPlaceholder }}
         pagination={
           list.data
-            ? { page: list.data.meta.page, pageSize: CUSTOMERS_PAGE_SIZE, total: list.data.meta.total, onPageChange: list.setPage }
+            ? {
+                page: list.query.page,
+                pageSize: list.query.limit,
+                total: list.data.meta.total,
+                onPageChange: list.setPage,
+                onPageSizeChange: list.setLimit,
+                pageSizeOptions: PAGE_SIZES,
+              }
             : undefined
         }
       />

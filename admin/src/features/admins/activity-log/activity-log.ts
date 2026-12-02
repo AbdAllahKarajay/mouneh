@@ -9,12 +9,8 @@
  *          are open on the Backend (M-15, §12 Q21): names come from the admins list, and unknown
  *          action / entity values are shown as sent.
  * @uses apiRequest
- * @preview TODO: Replace with real API integration — while VITE_PREVIEW_DATA is on (dev only)
- *          the raw transport comes from src/preview/.
  * @used-by ActivityLogPage
  */
-import { activityLogPreviewTransport } from "@/preview/sources/activity-log.preview"
-import { PREVIEW_DATA_ENABLED } from "@/preview/preview-mode"
 import { apiRequest } from "@/shared/lib/api/api-client"
 import type { ApiQuery, ApiSchema } from "@/shared/types/api"
 
@@ -23,15 +19,10 @@ export type ActivityLogQuery = NonNullable<ApiQuery<"superListActivityLogs">> & 
 
 const ACTIVITY_LOG_ENDPOINT = "/super-admin/activity-logs"
 
-const activityLogHttpTransport = {
+const transport = {
   list: (query: ActivityLogQuery, signal?: AbortSignal) =>
     apiRequest<ApiSchema<"ActivityLogPage">>({ method: "GET", url: ACTIVITY_LOG_ENDPOINT, params: query, signal }),
 }
-
-export type ActivityLogTransport = typeof activityLogHttpTransport
-
-// TODO: Replace with real API integration — the preview branch is dev-only (src/preview/).
-const transport: ActivityLogTransport = PREVIEW_DATA_ENABLED ? activityLogPreviewTransport : activityLogHttpTransport
 
 export const activityLogApi = { list: transport.list }
 

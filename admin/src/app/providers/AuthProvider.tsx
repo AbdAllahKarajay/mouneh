@@ -96,10 +96,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Another tab signed in as someone else: drop the old user's data and read the new profile.
   useEffect(() => {
     setUserChangedHandler(() => {
+      // "loading" unmounts every page, so nothing of the previous user stays on screen.
+      setStatus("loading")
+      setSession(null)
       resetCache()
       void authApi
         .reload()
-        .then(setSession)
+        .then((next) => {
+          setSession(next)
+          setStatus("authenticated")
+        })
         .catch(() => {
           setSession(null)
           setStatus("anonymous")

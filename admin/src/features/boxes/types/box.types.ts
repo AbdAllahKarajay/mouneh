@@ -75,10 +75,6 @@ export type Box = {
 /** A product of the box's grandma that can go inside the box. */
 export type ContentProductOption = { id: string; name: string; shippable: boolean }
 
-export type Option = { id: string; name: string }
-
-export type CategoryOption = Option & { allows_shipping: boolean }
-
 export type VoiceMessage = {
   id: string
   grandma_id: string

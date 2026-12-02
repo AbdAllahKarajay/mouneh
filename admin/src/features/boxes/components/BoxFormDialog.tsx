@@ -4,8 +4,8 @@
  * @purpose Add / edit a box (concept §18): grandma, category, season, name, description, price,
  *          sale unit, storage, publish status, fulfillment (lead time / stock), scheduling,
  *          sales channels incl. shipping eligibility, contents with quantities.
- * @props boxId (null = add), onClose, onSaved.
- * @data Loads the box (edit) and lookups through boxes hooks; saves with boxesApi.save
+ * @props boxId (null = add), onClose.
+ * @data Loads the box (edit) and lookups through boxes hooks; saves with useSaveBox
  *       (POST / PUT /admin/products with `box`).
  * @rules - Guides the Swagger rules; the Backend enforces them (422 / 409):
  *          made_to_order ⇒ lead time ≥ 1, scheduling on, no stock; ready ⇒ stock required;
@@ -20,11 +20,10 @@
  * @used-by BoxesPage
  */
 import { PlusIcon, Trash2Icon } from "lucide-react"
-import { useCallback, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
-import { boxesApi } from "@/features/boxes/api/boxes.api"
-import { useBoxLookups, useGrandmaContent } from "@/features/boxes/hooks/useBoxes"
+import { useBox, useBoxLookups, useGrandmaContent, useSaveBox } from "@/features/boxes/hooks/useBoxes"
 import { boxesLabels, fulfillmentLabels, productStatusLabels } from "@/features/boxes/labels"
 import type { Box, BoxContentItem, FulfillmentType, ProductInput, ProductStatus } from "@/features/boxes/types/box.types"
 import { ErrorState } from "@/shared/components/error-state/ErrorState"
@@ -35,7 +34,6 @@ import { SwitchField } from "@/shared/components/form-fields/SwitchField"
 import { TextareaField } from "@/shared/components/form-fields/TextareaField"
 import { TextField } from "@/shared/components/form-fields/TextField"
 import { LoadingState } from "@/shared/components/loading-state/LoadingState"
-import { useApiQuery } from "@/shared/hooks/useApiQuery"
 
 const F = boxesLabels.form
 const E = F.errors
@@ -77,7 +75,7 @@ function toValues(box: Box): Values {
   }
 }
 
-const isMoney = (value: string) => value !== "" && Number(value) >= 0 && Math.round(Number(value) * 100) === Number(value) * 100
+const isMoney = (value: string) => value !== "" && Number(value) >= 0 && Math.abs(Math.round(Number(value) * 100) - Number(value) * 100) < 1e-6
 
 function validate(v: Values): Record<string, string> {
   const errors: Record<string, string> = {}
@@ -134,24 +132,26 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-export function BoxFormDialog({ boxId, onClose, onSaved }: { boxId: string | null; onClose: () => void; onSaved: () => void }) {
-  const fetcher = useCallback((signal: AbortSignal) => boxesApi.get(boxId ?? "", signal), [boxId])
-  const box = useApiQuery(boxId ? `box:${boxId}` : null, fetcher)
+export function BoxFormDialog({ boxId, onClose }: { boxId: string | null; onClose: () => void }) {
+  const box = useBox(boxId, { alwaysFresh: true })
+  // Lookups start together with the box (no waterfall); BoxForm reads the same cached queries.
+  useBoxLookups()
 
-  if (boxId && !box.data) {
+  if (boxId && (!box.data)) {
     return (
       <FormDialog title={F.editTitle} onClose={onClose} onSubmit={() => false} submitDisabled>
-        {box.error ? <ErrorState description={box.error.message} onRetry={box.refetch} /> : <LoadingState className="min-h-32" />}
+        {box.error ? <ErrorState kind={box.error.kind} description={box.error.message} onRetry={box.refetch} /> : <LoadingState className="min-h-32" />}
       </FormDialog>
     )
   }
-  return <BoxForm boxId={boxId} initial={box.data ? toValues(box.data) : EMPTY} onClose={onClose} onSaved={onSaved} />
+  return <BoxForm boxId={boxId} initial={box.data ? toValues(box.data) : EMPTY} onClose={onClose} />
 }
 
-function BoxForm({ boxId, initial, onClose, onSaved }: { boxId: string | null; initial: Values; onClose: () => void; onSaved: () => void }) {
+function BoxForm({ boxId, initial, onClose }: { boxId: string | null; initial: Values; onClose: () => void }) {
   const [v, setV] = useState<Values>(initial)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const lookups = useBoxLookups()
+  const save = useSaveBox(boxId)
   const products = useGrandmaContent(v.grandma_id || null)
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setV((current) => ({ ...current, [key]: value }))
@@ -183,14 +183,14 @@ function BoxForm({ boxId, initial, onClose, onSaved }: { boxId: string | null; i
         const next = validate(v)
         setErrors(next)
         if (Object.keys(next).length > 0) return false
-        await boxesApi.save(boxId, toInput({ ...v, channels: { ...v.channels, shipping: v.channels.shipping && !shippingBlocked } }))
-        onSaved()
+        await save.run(toInput({ ...v, channels: { ...v.channels, shipping: v.channels.shipping && !shippingBlocked } }))
       }}
     >
       <Section title={F.sections.basics}>
         <div className="grid gap-3 sm:grid-cols-2">
           <SelectField
             label={F.grandma}
+            apiField="grandma_id"
             required
             options={options(lookups.grandmas.data)}
             value={v.grandma_id || undefined}
@@ -206,6 +206,7 @@ function BoxForm({ boxId, initial, onClose, onSaved }: { boxId: string | null; i
           />
           <SelectField
             label={F.category}
+            apiField="category_id"
             required
             options={options(lookups.categories.data)}
             value={v.category_id || undefined}
@@ -214,21 +215,23 @@ function BoxForm({ boxId, initial, onClose, onSaved }: { boxId: string | null; i
           />
           <SelectField
             label={F.season}
+            apiField="season_id"
             options={[{ value: NONE, label: F.noSeason }, ...options(lookups.seasons.data)]}
             value={v.season_id ?? NONE}
             onValueChange={(value) => set("season_id", value === NONE ? null : value)}
           />
-          <TextField label={F.name} required maxLength={200} value={v.name} error={errors.name} onChange={(e) => set("name", e.target.value)} />
+          <TextField label={F.name} apiField="name" required maxLength={200} value={v.name} error={errors.name} onChange={(e) => set("name", e.target.value)} />
         </div>
-        <TextareaField label={F.descriptionField} value={v.description} onChange={(e) => set("description", e.target.value)} />
+        <TextareaField label={F.descriptionField} apiField="description" value={v.description} onChange={(e) => set("description", e.target.value)} />
       </Section>
 
       <Section title={F.sections.sale}>
         <div className="grid gap-3 sm:grid-cols-3">
-          <NumberField label={F.price} required min={0} step={0.01} value={v.price} error={errors.price} onChange={(e) => set("price", e.target.value)} />
-          <TextField label={F.saleUnit} required maxLength={50} value={v.sale_unit} error={errors.saleUnit} onChange={(e) => set("sale_unit", e.target.value)} />
+          <NumberField label={F.price} apiField="price" required min={0} step={0.01} value={v.price} error={errors.price} onChange={(e) => set("price", e.target.value)} />
+          <TextField label={F.saleUnit} apiField="sale_unit" required maxLength={50} value={v.sale_unit} error={errors.saleUnit} onChange={(e) => set("sale_unit", e.target.value)} />
           <SelectField
             label={F.status}
+            apiField="status"
             required
             options={(Object.keys(productStatusLabels) as ProductStatus[]).map((value) => ({ value, label: productStatusLabels[value] }))}
             value={v.status}
@@ -236,6 +239,7 @@ function BoxForm({ boxId, initial, onClose, onSaved }: { boxId: string | null; i
           />
           <SelectField
             label={F.fulfillment}
+            apiField="fulfillment_type"
             required
             options={(Object.keys(fulfillmentLabels) as FulfillmentType[]).map((value) => ({ value, label: fulfillmentLabels[value] }))}
             value={v.fulfillment_type}
@@ -243,6 +247,7 @@ function BoxForm({ boxId, initial, onClose, onSaved }: { boxId: string | null; i
           />
           <NumberField
             label={F.leadTime}
+            apiField="lead_time_days"
             required={madeToOrder}
             min={1}
             step={1}
@@ -251,12 +256,13 @@ function BoxForm({ boxId, initial, onClose, onSaved }: { boxId: string | null; i
             onChange={(e) => set("lead_time_days", e.target.value)}
           />
           {!madeToOrder && (
-            <NumberField label={F.stock} required min={0} value={v.stock} error={errors.stock} onChange={(e) => set("stock", e.target.value)} />
+            <NumberField label={F.stock} apiField="stock" required min={0} value={v.stock} error={errors.stock} onChange={(e) => set("stock", e.target.value)} />
           )}
         </div>
-        <TextField label={F.storage} maxLength={500} value={v.storage_method} onChange={(e) => set("storage_method", e.target.value)} />
+        <TextField label={F.storage} apiField="storage_method" maxLength={500} value={v.storage_method} onChange={(e) => set("storage_method", e.target.value)} />
         <SwitchField
           label={F.allowScheduling}
+            apiField="allow_scheduling"
           description={madeToOrder ? F.madeToOrderScheduling : undefined}
           checked={madeToOrder || v.allow_scheduling}
           disabled={madeToOrder}
@@ -270,6 +276,7 @@ function BoxForm({ boxId, initial, onClose, onSaved }: { boxId: string | null; i
             <SwitchField
               key={channel}
               label={boxesLabels.channels[channel]}
+              apiField={`channels.${channel}`}
               checked={channel === "shipping" ? v.channels.shipping && !shippingBlocked : v.channels[channel]}
               disabled={channel === "shipping" && shippingBlocked}
               onCheckedChange={(checked) => set("channels", { ...v.channels, [channel]: checked })}

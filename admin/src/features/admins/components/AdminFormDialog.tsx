@@ -3,19 +3,18 @@
  * @feature admins
  * @purpose Add an admin (first / last name, phone, initial password + confirmation, permissions)
  *          or edit an existing admin's name / phone, with an optional password reset.
- * @props admin (null = create), onClose, onSaved.
+ * @props admin (null = create), onClose.
  * @data POST /super-admin/admins (permission_ids from the catalogue) or PATCH /super-admin/admins/{id}.
  * @rules - Validates the Swagger limits (validateAdminForm); the Backend validates for real.
  *        - Passwords are sent once and never shown again. The account is created active.
  *        - Permission changes for existing admins use EditPermissionsDialog.
- * @uses FormDialog, TextField, PermissionPicker, usePermissionCatalog, adminsApi
+ * @uses FormDialog, TextField, PermissionPicker, usePermissionCatalog, useSaveAdmin
  * @used-by AdminsPage
  */
 import { useState } from "react"
 
 import { PERMISSION_CATALOG } from "@/app/config/permission-catalog"
-import { adminsApi } from "@/features/admins/api/admins.api"
-import { usePermissionCatalog } from "@/features/admins/hooks/useAdmins"
+import { usePermissionCatalog, useSaveAdmin } from "@/features/admins/hooks/useAdmins"
 import { adminsLabels as L } from "@/features/admins/labels"
 import type { Admin, AdminFormValues } from "@/features/admins/types/admin.types"
 import { validateAdminForm, type AdminFormErrors } from "@/features/admins/validation/admin.schema"
@@ -26,9 +25,10 @@ import { ApiError } from "@/shared/lib/api/api-error"
 
 const f = L.form
 
-export function AdminFormDialog({ admin, onClose, onSaved }: { admin: Admin | null; onClose: () => void; onSaved: () => void }) {
+export function AdminFormDialog({ admin, onClose }: { admin: Admin | null; onClose: () => void }) {
   const isCreate = admin === null
   const catalog = usePermissionCatalog()
+  const save = useSaveAdmin()
   const [values, setValues] = useState<AdminFormValues>({
     first_name: admin?.first_name ?? "",
     last_name: admin?.last_name ?? "",
@@ -55,11 +55,10 @@ export function AdminFormDialog({ admin, onClose, onSaved }: { admin: Admin | nu
     if (admin === null) {
       const permissionIds = catalog.toIds(permissions)
       if (!permissionIds) throw new ApiError("unknown", { message: catalog.error ? f.catalogueError : f.catalogueMismatch })
-      await adminsApi.create({ ...identity, password: values.password, permission_ids: permissionIds })
+      await save.run({ id: null, body: { ...identity, password: values.password, permission_ids: permissionIds } })
     } else {
-      await adminsApi.update(admin.id, values.password ? { ...identity, password: values.password } : identity)
+      await save.run({ id: admin.id, body: values.password ? { ...identity, password: values.password } : identity })
     }
-    onSaved()
   }
 
   return (
@@ -72,10 +71,11 @@ export function AdminFormDialog({ admin, onClose, onSaved }: { admin: Admin | nu
       submitDisabled={isCreate && catalog.isLoading}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label={f.firstName} required maxLength={100} autoComplete="off" value={values.first_name} error={errors.first_name} onChange={set("first_name")} />
-        <TextField label={f.lastName} required maxLength={100} autoComplete="off" value={values.last_name} error={errors.last_name} onChange={set("last_name")} />
+        <TextField label={f.firstName} apiField="first_name" required maxLength={100} autoComplete="off" value={values.first_name} error={errors.first_name} onChange={set("first_name")} />
+        <TextField label={f.lastName} apiField="last_name" required maxLength={100} autoComplete="off" value={values.last_name} error={errors.last_name} onChange={set("last_name")} />
         <TextField
           label={f.phone}
+          apiField="phone"
           description={f.phoneHint}
           required
           type="tel"
@@ -90,6 +90,7 @@ export function AdminFormDialog({ admin, onClose, onSaved }: { admin: Admin | nu
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           label={isCreate ? f.password : f.newPassword}
+          apiField="password"
           description={isCreate ? f.passwordHint : f.newPasswordHint}
           required={isCreate}
           type="password"

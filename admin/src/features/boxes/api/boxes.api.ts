@@ -1,11 +1,10 @@
 /**
  * @service boxesApi
  * @feature boxes
- * @purpose Boxes (products with a `box` part), their images, the lookups the box form needs
- *          (grandmas, categories, seasons, the grandma's products), and grandma voice messages.
+ * @purpose Boxes (products with a `box` part), their images, the products a box
+ *          may contain, and grandma voice messages.
  * @data Swagger GET/POST /admin/products (is_box=true), GET/PUT /admin/products/{id},
- *       POST/DELETE /admin/products/{id}/images, GET /admin/grandmas, /admin/categories,
- *       /admin/seasons, GET/POST /admin/grandmas/{id}/voice-messages, PUT /admin/voice-messages/{id}.
+ *       POST/DELETE /admin/products/{id}/images, GET/POST /admin/grandmas/{id}/voice-messages, PUT /admin/voice-messages/{id}.
  * @rules - No UI logic; components never see raw responses.
  *        - Files go through POST /admin/uploads/images|audio (multipart, S3) which return a stable
  *          URL; that URL is then saved as `image_url` / `audio_url` (Swagger v3.1.0, ADR-026).
@@ -14,17 +13,13 @@
  *        - Business rules (made-to-order, stock, shipping of contents, voice message of the same
  *          grandma) are enforced by the Backend (422 / 409); the form only guides.
  * @uses apiRequest
- * @preview TODO: Replace with real API integration — while VITE_PREVIEW_DATA is on (dev only)
- *          the raw transport comes from src/preview/ (reads only).
  * @used-by boxes hooks, BoxFormDialog, BoxImagesDialog, VoiceMessageFormDialog
  */
 import type {
   Box,
   BoxListItem,
   BoxesQuery,
-  CategoryOption,
   ContentProductOption,
-  Option,
   ProductInput,
   RawProduct,
   RawProductPage,
@@ -32,8 +27,6 @@ import type {
   VoiceMessage,
   VoiceMessageInput,
 } from "@/features/boxes/types/box.types"
-import { boxesPreviewTransport } from "@/preview/sources/boxes.preview"
-import { PREVIEW_DATA_ENABLED } from "@/preview/preview-mode"
 import { apiRequest } from "@/shared/lib/api/api-client"
 import type { ApiSchema } from "@/shared/types/api"
 import type { PaginatedResponse } from "@/shared/types/pagination"
@@ -45,9 +38,6 @@ const E = {
   product: (productId: string) => `/admin/products/${id(productId)}`,
   images: (productId: string) => `/admin/products/${id(productId)}/images`,
   image: (productId: string, imageId: string) => `/admin/products/${id(productId)}/images/${id(imageId)}`,
-  grandmas: "/admin/grandmas",
-  categories: "/admin/categories",
-  seasons: "/admin/seasons",
   voiceMessages: (grandmaId: string) => `/admin/grandmas/${id(grandmaId)}/voice-messages`,
   voiceMessage: (messageId: string) => `/admin/voice-messages/${id(messageId)}`,
   uploadImage: "/admin/uploads/images",
@@ -62,7 +52,7 @@ const fileForm = (file: File) => {
 
 const LOOKUP = { page: 1, limit: 100 }
 
-const boxesHttpTransport = {
+const transport = {
   list: (query: BoxesQuery & { is_box: true }, signal?: AbortSignal) =>
     apiRequest<RawProductPage>({ method: "GET", url: E.products, params: query, signal }),
   grandmaProducts: (grandmaId: string, signal?: AbortSignal) =>
@@ -73,10 +63,6 @@ const boxesHttpTransport = {
   addImage: (productId: string, imageUrl: string) =>
     apiRequest<ApiSchema<"ProductImage">>({ method: "POST", url: E.images(productId), data: { image_url: imageUrl } }),
   removeImage: (productId: string, imageId: string) => apiRequest<void>({ method: "DELETE", url: E.image(productId, imageId) }),
-  grandmas: (signal?: AbortSignal) =>
-    apiRequest<ApiSchema<"GrandmaAdminPage">>({ method: "GET", url: E.grandmas, params: LOOKUP, signal }),
-  categories: (signal?: AbortSignal) => apiRequest<ApiSchema<"CategoryAdmin">[]>({ method: "GET", url: E.categories, signal }),
-  seasons: (signal?: AbortSignal) => apiRequest<ApiSchema<"SeasonAdmin">[]>({ method: "GET", url: E.seasons, signal }),
   voiceMessages: (grandmaId: string, signal?: AbortSignal) =>
     apiRequest<RawVoiceMessage[]>({ method: "GET", url: E.voiceMessages(grandmaId), signal }),
   createVoiceMessage: (grandmaId: string, body: VoiceMessageInput) =>
@@ -88,11 +74,6 @@ const boxesHttpTransport = {
   uploadAudio: (file: File) =>
     apiRequest<ApiSchema<"MediaUploadResult">>({ method: "POST", url: E.uploadAudio, data: fileForm(file) }),
 }
-
-export type BoxesTransport = typeof boxesHttpTransport
-
-// TODO: Replace with real API integration — the preview branch is dev-only (src/preview/).
-const transport: BoxesTransport = PREVIEW_DATA_ENABLED ? boxesPreviewTransport : boxesHttpTransport
 
 function toListItem(raw: RawProduct): BoxListItem {
   return {
@@ -161,15 +142,6 @@ export const boxesApi = {
   addImage: (boxId: string, imageUrl: string) => transport.addImage(boxId, imageUrl),
   removeImage: (boxId: string, imageId: string) => transport.removeImage(boxId, imageId),
 
-  async grandmas(signal?: AbortSignal): Promise<Option[]> {
-    return (await transport.grandmas(signal)).data.map((g) => ({ id: g.id, name: g.name }))
-  },
-  async categories(signal?: AbortSignal): Promise<CategoryOption[]> {
-    return (await transport.categories(signal)).map((c) => ({ id: c.id, name: c.name, allows_shipping: c.allows_shipping }))
-  },
-  async seasons(signal?: AbortSignal): Promise<Option[]> {
-    return (await transport.seasons(signal)).map((s) => ({ id: s.id, name: s.name }))
-  },
   async grandmaProducts(grandmaId: string, signal?: AbortSignal): Promise<ContentProductOption[]> {
     return (await transport.grandmaProducts(grandmaId, signal)).data.map((p) => ({
       id: p.id,

@@ -7,8 +7,6 @@
  * @rules - No UI logic. No delete (admins are disabled, never deleted).
  *        - Duplicate phone and other rule violations come back as 409 / 422 ApiError.
  * @uses apiRequest
- * @preview TODO: Replace with real API integration — while VITE_PREVIEW_DATA is on (dev only)
- *          the raw transport comes from src/preview/ (in-memory, reset on reload).
  * @used-by useAdmins, usePermissionCatalog, AdminFormDialog, EditPermissionsDialog, AdminsPage,
  *          activity log (admin names)
  */
@@ -22,8 +20,6 @@ import type {
   RawPermission,
   UpdateAdminRequest,
 } from "@/features/admins/types/admin.types"
-import { adminsPreviewTransport } from "@/preview/sources/admins.preview"
-import { PREVIEW_DATA_ENABLED } from "@/preview/preview-mode"
 import { apiRequest } from "@/shared/lib/api/api-client"
 import type { PaginatedResponse } from "@/shared/types/pagination"
 
@@ -36,7 +32,7 @@ const ADMINS_ENDPOINTS = {
   catalogue: "/super-admin/permissions",
 } as const
 
-const adminsHttpTransport = {
+const transport = {
   list: (query: AdminsQuery, signal?: AbortSignal) =>
     apiRequest<RawAdminPage>({ method: "GET", url: ADMINS_ENDPOINTS.list, params: query, signal }),
   create: (body: CreateAdminRequest) => apiRequest<RawAdmin>({ method: "POST", url: ADMINS_ENDPOINTS.list, data: body }),
@@ -47,11 +43,6 @@ const adminsHttpTransport = {
   catalogue: (signal?: AbortSignal) =>
     apiRequest<RawPermission[]>({ method: "GET", url: ADMINS_ENDPOINTS.catalogue, signal }),
 }
-
-export type AdminsTransport = typeof adminsHttpTransport
-
-// TODO: Replace with real API integration — the preview branch is dev-only (src/preview/).
-const transport: AdminsTransport = PREVIEW_DATA_ENABLED ? adminsPreviewTransport : adminsHttpTransport
 
 function toAdmin(raw: RawAdmin): Admin {
   return {

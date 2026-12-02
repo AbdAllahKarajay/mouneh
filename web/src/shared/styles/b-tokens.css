@@ -6,11 +6,12 @@
  * @spec docs/figma-auth-report.md §4
  */
 :root {
-  --b-surface: #fffdf8; /* page cards, input fill */
+  --b-surface: #fffdf8; /* auth page background */
   --b-text-subtle: #766357; /* placeholder, secondary text (Figma "brown 3") */
   --b-text-soft: #5c473e; /* card descriptions (Figma "brown2") */
-  --b-input-text: #000000; /* typed value in inputs */
+  --b-input-text: #000000; /* checkbox border */
+  --b-stroke: #dfceb2; /* input border (Figma "stroke") */
+  --b-overlay: #a09496; /* success popup overlay, used at 49% */
   --b-on-primary: #ffffff; /* text on burgundy buttons */
-  --b-otp-cell: #fafafa; /* OTP digit box fill */
   --b-error-surface: #d28080; /* error message box (Figma forgot-password popup) */
 }

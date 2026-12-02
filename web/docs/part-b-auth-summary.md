@@ -1,5 +1,7 @@
 # ملخص شغل Part B — الأساس + Auth (WB-01 → WB-03)
 
+> ⚠️ **2026-12-02:** تغيّر التصميم (راجعي أعلى `figma-auth-report.md`): `OtpDialog` و`RecoveryLayout` حُذفا، وأُضيف `RegisterOtpStep` و`PasswordChangedDialog`. التجربة الآن على الباك المحلي عبر `.env.local`.
+
 > الفرع: `feat/web-b-auth` (محلي، غير مدفوع) · آخر تحديث: 2026-12-01
 > المراجع: `docs/concept.md` · `docs/api/swagger.yaml` (v3.3.0) · `docs/work-split.pdf` · `docs/figma-auth-report.md`
 

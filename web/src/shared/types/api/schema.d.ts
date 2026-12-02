@@ -574,8 +574,9 @@ export interface paths {
         /**
          * Re-validate the cart and price it (no order is created)
          * @description The cart is in LocalStorage (§5). The backend re-checks products, prices, stock, channel, single grandma, zone,
-         *     country, dates and gift rules. It returns totals, `is_scheduled`, the auto-assigned delivery date and the fee.
-         *     The same rules run again in `POST /orders`.
+         *     country, dates and gift rules. It returns totals, backend-derived `is_scheduled`, the auto-assigned delivery date
+         *     and the fee. `payment_method_id` is not sent on preview. Insufficient stock returns `422 ORDER_VALIDATION_FAILED`
+         *     with `details[].code = OUT_OF_STOCK`. The same rules run again in `POST /orders`.
          */
         post: operations["previewOrder"];
         delete?: never;
@@ -599,7 +600,12 @@ export interface paths {
         put?: never;
         /**
          * Create an order (unified checkout)
-         * @description Cart contents are revalidated and priced by the server. Every order starts `pending` / `unpaid` on creation. Regular orders may be cash or electronic; shipping and event orders must be electronic. Whenever payment succeeds (electronic via webhook, or cash marked `paid`), the order automatically moves to `confirmed` / `paid`. One order row holds every order type.
+         * @description Cart contents are revalidated and priced by the server. Every order starts `pending` / `unpaid` on creation;
+         *     creation does not confirm the order, mark it paid, or insert a `PaymentTransaction`. The same database
+         *     transaction reserves stock when applicable and inserts the initial `OrderStatusHistory` row for `pending`.
+         *     `payment_method_id` is required for every order type. Regular orders may be cash or electronic; shipping and
+         *     event orders must be electronic. Whenever payment succeeds (electronic via webhook, or cash marked `paid`), the
+         *     order automatically moves to `confirmed` / `paid`. One order row holds every order type.
          */
         post: operations["createOrder"];
         delete?: never;
@@ -621,6 +627,7 @@ export interface paths {
          * My order details and timeline
          * @description Items, type details, timeline, reasons, refunds, and the backend-computed `can_cancel` and `cancel_deadline`
          *     (§3.9-ج, §16). Admin-only fields (`delivery_responsible_note`, `grandma_contact`) are omitted.
+         *     Embedded `payment_transactions` and `refunds` omit `gateway_reference` and `recorded_by`, respectively.
          */
         get: operations["getMyOrder"];
         put?: never;
@@ -646,6 +653,7 @@ export interface paths {
          * Cancel my order
          * @description Allowed only while `status = pending` (`can_cancel = true`). Once an order is `confirmed` or later, customers
          *     cannot cancel it (`can_cancel = false`); only an admin may cancel a `confirmed` order. The reason is optional for customers.
+         *     The response `Order` embeds customer-scoped payment and refund items (`gateway_reference` and `recorded_by` omitted).
          */
         post: operations["cancelMyOrder"];
         delete?: never;
@@ -1023,8 +1031,9 @@ export interface paths {
         put?: never;
         /**
          * Record a refund (full or partial)
-         * @description Refunds are made manually and recorded here (spec §11.2, §10.3). `amount` > 0, and the total refunded must not exceed the paid
-         *     amount. When `payment_status` becomes `refunded` after a partial refund is open (C-04).
+         * @description Refunds are made manually and recorded here (spec §11.2, §10.3). `amount` > 0, and the cumulative refunded total must not
+         *     exceed the eligible captured amount. Partial refunds are allowed. `payment_status` stays `paid` after a partial refund and
+         *     becomes `refunded` only when cumulative refunds equal the full eligible amount. There is no `partially_refunded` value (C-04).
          */
         post: operations["adminCreateOrderRefund"];
         delete?: never;
@@ -1886,6 +1895,8 @@ export interface paths {
          *     The batch commits atomically. Published immediately; no moderation, edit or delete route (ADR-029).
          *     Returns 409 ORDER_NOT_DELIVERED before delivery, REVIEW_WINDOW_EXPIRED at/after the deadline,
          *     or REVIEW_ALREADY_EXISTS for repeated items in the batch or items already reviewed. Foreign/missing resources return 404.
+         *     Authenticated non-customers receive 403 FORBIDDEN. Missing delivery history on an owned delivered order
+         *     returns 500 INTERNAL_SERVER_ERROR and leaves the batch unwritten.
          */
         post: operations["createOrderItemReviews"];
         delete?: never;
@@ -1905,7 +1916,7 @@ export interface components {
         Id: string;
         /**
          * Format: double
-         * @description decimal(10,2) in the platform currency.
+         * @description decimal(10,2) in the platform currency. Amounts are rounded round half up to two decimals.
          * @example 45.5
          */
         Money: number;
@@ -2526,6 +2537,23 @@ export interface components {
             created_at: components["schemas"]["Timestamp"];
             updated_at: components["schemas"]["Timestamp"];
         };
+        /**
+         * @description Payment row embedded on customer `Order` responses. Same as `PaymentTransaction` except `gateway_reference`
+         *     (provider idempotency key) is omitted for customers.
+         */
+        CustomerOrderPaymentTransaction: {
+            id: components["schemas"]["Id"];
+            /** @description Set when the target is an order; null when the target is a subscription. */
+            order_id?: components["schemas"]["Id"] | null;
+            /** @description Set when the target is a subscription; null when the target is an order. */
+            subscription_id?: components["schemas"]["Id"] | null;
+            payment_method_id: components["schemas"]["Id"];
+            amount: components["schemas"]["Money"];
+            status: components["schemas"]["PaymentTransactionStatus"];
+            failure_reason?: string | null;
+            created_at: components["schemas"]["Timestamp"];
+            updated_at: components["schemas"]["Timestamp"];
+        };
         /** @description Provide **exactly one** of `order_id` or `subscription_id` (ADR-005). */
         CreatePaymentRequest: {
             /** @description Active electronic method. */
@@ -2558,6 +2586,18 @@ export interface components {
             amount: components["schemas"]["Money"];
             reason?: string | null;
             recorded_by: components["schemas"]["Id"];
+            recorded_at: components["schemas"]["Timestamp"];
+        };
+        /**
+         * @description Refund row embedded on customer `Order` responses. Same as `Refund` except `recorded_by` (admin staff id) is omitted
+         *     for customers.
+         */
+        CustomerOrderRefund: {
+            id: components["schemas"]["Id"];
+            order_id?: components["schemas"]["Id"] | null;
+            subscription_id?: components["schemas"]["Id"] | null;
+            amount: components["schemas"]["Money"];
+            reason?: string | null;
             recorded_at: components["schemas"]["Timestamp"];
         };
         RefundInput: {
@@ -2594,8 +2634,11 @@ export interface components {
             recipient_name: string;
             recipient_phone: components["schemas"]["PhoneNumber"];
             recipient_address: string;
-            /** Format: date */
-            preferred_send_date?: string;
+            /**
+             * Format: date
+             * @description Required for shipping orders. The earliest date the parcel may be dispatched to the carrier.
+             */
+            preferred_send_date: string;
             shipping_notes?: string;
         };
         EventDetailInput: {
@@ -2613,12 +2656,15 @@ export interface components {
             special_notes?: string;
         };
         /**
-         * @description Cart contents sent at checkout. Conditional rules, validated with `422`:
-         *     - `regular`: `address_id` is required unless `is_gift`. `payment_method_id` is required on order creation.
-         *       A scheduled order requires `delivery_date` and `delivery_period_id`.
-         *     - `shipping`: `shipping` is required. `address_id`, delivery fields and `payment_method_id` are rejected.
-         *     - `event`: `event` is required. `is_gift` must be false. `address_id`, delivery fields and `payment_method_id` are rejected.
+         * @description Cart contents sent at checkout preview (`POST /orders/preview`). Conditional rules, validated with `422`
+         *     (`ORDER_VALIDATION_FAILED`):
+         *     - `regular`: `address_id` is required unless `is_gift`. Scheduling requires **both** `delivery_date` and
+         *       `delivery_period_id`, or **neither**. Only one scheduling field returns `SCHEDULING_INCOMPLETE`.
+         *     - `shipping`: `shipping` is required (including `preferred_send_date`). `address_id` and delivery scheduling
+         *       fields are rejected.
+         *     - `event`: `event` is required. `is_gift` must be false. `address_id` and delivery scheduling fields are rejected.
          *     - `is_gift = true` ⇒ `gift` is required.
+         *     - `payment_method_id` is **not** part of preview; it is required on `POST /orders` only (`CreateOrderRequest`).
          */
         CheckoutRequest: {
             order_type: components["schemas"]["OrderType"];
@@ -2635,8 +2681,8 @@ export interface components {
             customer_notes?: string;
         };
         CreateOrderRequest: components["schemas"]["CheckoutRequest"] & {
-            /** @description Required for every order type. Regular orders may be cash or electronic; shipping and event orders must be electronic. Any completed payment automatically moves the order to `confirmed` / `paid`. */
-            payment_method_id?: components["schemas"]["Id"];
+            /** @description Required for every order type on create. Regular orders may be cash or electronic; shipping and event orders must be electronic (`ELECTRONIC_PAYMENT_REQUIRED` otherwise). Payment is started separately via `POST /payments`. */
+            payment_method_id: components["schemas"]["Id"];
             /** @description The total the customer accepted. A mismatch returns `409 PRICE_CHANGED` (§5). */
             expected_total_amount: components["schemas"]["Money"];
         };
@@ -2651,7 +2697,8 @@ export interface components {
         OrderPreview: {
             order_type: components["schemas"]["OrderType"];
             grandma: components["schemas"]["GrandmaRef"];
-            is_scheduled: boolean;
+            /** @description Derived by the server. `true` when both `delivery_date` and `delivery_period_id` were provided. */
+            readonly is_scheduled: boolean;
             /** @description True when an item is made to order. */
             scheduling_required: boolean;
             /** Format: date */
@@ -2664,9 +2711,10 @@ export interface components {
             fee_amount: components["schemas"]["Money"];
             total_amount: components["schemas"]["Money"];
         };
+        /** @description Returned when `expected_total_amount` no longer matches the server total (`409 PRICE_CHANGED`). */
         PriceChangedErrorResponse: components["schemas"]["ErrorResponse"] & {
-            /** @description Present when `error.code = PRICE_CHANGED`. */
-            preview?: components["schemas"]["OrderPreview"];
+            /** @description Fresh pricing and validation outcome for the client to display and retry. */
+            preview: components["schemas"]["OrderPreview"];
         };
         OrderItem: {
             /** @description Existing review for this order item, or null if not yet reviewed. */
@@ -2756,7 +2804,8 @@ export interface components {
         OrderSummary: {
             id: components["schemas"]["Id"];
             order_type: components["schemas"]["OrderType"];
-            is_scheduled: boolean;
+            /** @description Derived by the server from scheduling fields at creation; not a client-provided field. */
+            readonly is_scheduled: boolean;
             is_gift: boolean;
             status: components["schemas"]["OrderStatus"];
             payment_status: components["schemas"]["PaymentStatus"];
@@ -2798,15 +2847,19 @@ export interface components {
             delivery_responsible_note?: string | null;
             /** @description Reason when the order becomes `cancelled` (admin rejection, admin cancellation, or optional customer cancellation). There is no separate `reject_reason` (ADR-028, O2). */
             cancel_reason?: string | null;
+            /** @description `true` only while `status = pending` for customers; admins use separate routes. */
             readonly can_cancel: boolean;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Always `null` in v1. Cancellation eligibility follows order status, not a deadline.
+             */
             readonly cancel_deadline?: string | null;
             shipping?: components["schemas"]["OrderShippingDetail"] | null;
             event?: components["schemas"]["OrderEventDetail"] | null;
             gift?: components["schemas"]["OrderGiftDetail"] | null;
             timeline: components["schemas"]["OrderStatusHistory"][];
-            payment_transactions: components["schemas"]["PaymentTransaction"][];
-            refunds: components["schemas"]["Refund"][];
+            payment_transactions: components["schemas"]["CustomerOrderPaymentTransaction"][];
+            refunds: components["schemas"]["CustomerOrderRefund"][];
             /** @description Admin only (spec §11.2). */
             grandma_contact?: {
                 admin_phone?: components["schemas"]["PhoneNumber"] | null;
@@ -2815,7 +2868,7 @@ export interface components {
             } | null;
             /**
              * Format: date-time
-             * @description First delivered status timestamp plus 7 days; null before delivery. Used with item can_review for the My Orders rating button.
+             * @description First delivered status timestamp plus 7 days. Null before delivery or if delivery history is missing. In either case all item can_review values are false.
              */
             readonly review_deadline?: string | null;
         };
@@ -2828,6 +2881,8 @@ export interface components {
             shipping?: components["schemas"]["AdminOrderShippingDetail"] | null;
             event?: components["schemas"]["AdminOrderEventDetail"] | null;
             gift?: components["schemas"]["AdminOrderGiftDetail"] | null;
+            payment_transactions?: components["schemas"]["PaymentTransaction"][];
+            refunds?: components["schemas"]["Refund"][];
         };
         Review: {
             id: components["schemas"]["Id"];
@@ -3177,7 +3232,7 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description The action is not allowed in the current state (status machine, deadline, or `can_cancel = false`). */
+        /** @description The action is not allowed in the current state (status machine or `can_cancel = false`). */
         InvalidTransition: {
             headers: {
                 [name: string]: unknown;
@@ -3255,10 +3310,12 @@ export interface components {
             };
         };
         /**
-         * @description Checkout validation failed (§5). Possible `details[].code` values: `PRODUCT_NOT_AVAILABLE`, `OUT_OF_STOCK`,
-         *     `CHANNEL_NOT_ALLOWED`, `MULTIPLE_GRANDMAS`, `GRANDMA_UNAVAILABLE`, `ZONE_NOT_SERVED`, `COUNTRY_NOT_SUPPORTED`,
-         *     `DATE_BEFORE_LEAD_TIME`, `SCHEDULING_NOT_ALLOWED`, `SLOT_NOT_AVAILABLE`, `GIFT_NOT_ALLOWED`,
-         *     `CASH_NOT_ALLOWED`, `PAYMENT_METHOD_INACTIVE`.
+         * @description Checkout validation failed (§5). Top-level `error.code` is always `ORDER_VALIDATION_FAILED`.
+         *     Possible `details[].code` values: `PRODUCT_NOT_AVAILABLE`, `OUT_OF_STOCK` (insufficient stock before
+         *     reservation), `CHANNEL_NOT_ALLOWED`, `MULTIPLE_GRANDMAS`, `GRANDMA_UNAVAILABLE`, `ZONE_NOT_SERVED`,
+         *     `COUNTRY_NOT_SUPPORTED`, `DATE_BEFORE_LEAD_TIME`, `SCHEDULING_NOT_ALLOWED`, `SCHEDULING_INCOMPLETE`
+         *     (only one of `delivery_date` and `delivery_period_id`), `SLOT_NOT_AVAILABLE`, `GIFT_NOT_ALLOWED`,
+         *     `CASH_NOT_ALLOWED`, `PAYMENT_METHOD_INACTIVE`, `ELECTRONIC_PAYMENT_REQUIRED`.
          */
         OrderValidationError: {
             headers: {
@@ -4180,7 +4237,12 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Order created. Every order starts `pending` / `unpaid`; upon payment (electronic webhook or cash marked `paid`), it automatically moves to `confirmed` / `paid`. */
+            /**
+             * @description Order created as `pending` / `unpaid` with an initial `timeline` entry for `pending` in the same transaction.
+             *     No `PaymentTransaction` is created. Upon payment (electronic webhook or cash marked `paid`), the order
+             *     automatically moves to `confirmed` / `paid`. Embedded payment and refund items use the customer `Order` shapes
+             *     (`gateway_reference` and `recorded_by` omitted when present).
+             */
             201: {
                 headers: {
                     /** @description URL of the new order. */
@@ -4192,13 +4254,16 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            /** @description `PRICE_CHANGED`, `OUT_OF_STOCK`, or another stock conflict. */
+            /**
+             * @description `PRICE_CHANGED` includes an updated order `preview`. `OUT_OF_STOCK` means a concurrent reservation conflict
+             *     during creation (stock was sufficient at validation). Other business conflicts use their stable codes.
+             */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PriceChangedErrorResponse"];
+                    "application/json": components["schemas"]["PriceChangedErrorResponse"] | components["schemas"]["ErrorResponse"];
                 };
             };
             422: components["responses"]["OrderValidationError"];
@@ -6329,9 +6394,19 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            /** @description The delivered order is missing delivery history. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
 }

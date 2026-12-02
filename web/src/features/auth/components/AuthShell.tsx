@@ -1,33 +1,43 @@
 /**
  * @component AuthShell
  * @feature auth
- * @purpose Two-panel auth card from Figma: form column (start/right in RTL) + burgundy patterned brand panel (end/left).
- * @data Static; renders children in the form column.
- * @rules Full-screen page without Header/Footer (Farah 2026-12-01, ف12): the card is centered in the viewport.
- *        Desktop (lg+) matches Figma (form 655px wide, 111px gap to the panel, 122px to the card edge, top 88px).
- *        Below lg the brand panel is hidden and the form takes the full width (no mobile design yet, ف8).
+ * @purpose Full-screen Figma "Auth" layout (2026-12-02): form column at the start (right in RTL) + patterned brand panel.
+ * @data title, optional description, body (children) and action (button + footer), all inside the 438px form.
+ * @rules - 1440×810 frame: panel 670px, form 438px at 155px from the edge, block 479px high centered vertically.
+ *        - The action block is pinned so the button sits at the same height on every screen; `className` carries the
+ *          per-screen title offset. Below lg the panel is hidden (no mobile design, ف8).
+ *        - No Header/Footer (ف12).
  * @uses b-tokens.css
- * @used-by LoginPage, RegisterPage
- * @spec Figma auth/لوغ ان, auth/إنشاء حساب · docs/figma-auth-report.md §1–2
+ * @used-by LoginPage, RegisterPage, RegisterOtpStep, ForgotPasswordPage
+ * @spec Figma Auth/* · docs/figma-auth-report.md
  */
 import type { ReactNode } from "react"
 import "@/shared/styles/b-tokens.css"
-import { ASSETS } from "@/lib/assets"
-import { AUTH_LABELS } from "../labels"
+import { cn } from "@/lib/utils"
 
-export function AuthShell({ children }: { children: ReactNode }) {
+type AuthShellProps = {
+  title: string
+  /** Title offset of the screen inside the 479px block, e.g. "lg:pt-[18px]". */
+  className?: string
+  children: ReactNode
+  action: ReactNode
+}
+
+export function AuthShell({ title, className, children, action }: AuthShellProps) {
   return (
-    <main className="flex min-h-svh items-center px-4 py-8 lg:px-8 lg:py-10">
-      <div className="mx-auto grid w-full max-w-[1440px] overflow-hidden rounded-[32px] bg-(--b-surface) lg:grid-cols-[minmax(0,888fr)_minmax(0,552fr)]">
-        <div className="px-5 py-10 sm:px-10 lg:ps-[122px] lg:pe-[111px] lg:pt-[88px] lg:pb-[88px]">
-          <div className="mx-auto w-full max-w-[655px] lg:mx-0">{children}</div>
+    <main className="grid min-h-svh bg-(--b-surface) lg:grid-cols-[minmax(0,770fr)_minmax(0,670fr)]">
+      <div className="flex items-center px-5 py-10 lg:ps-[155px] lg:pe-10">
+        <div className={cn("mx-auto flex w-full max-w-[438px] flex-col lg:mx-0 lg:min-h-[479px]", className)}>
+          <h1 className="text-2xl leading-[30px] font-bold text-brand-burgundy">{title}</h1>
+          <div className="mt-[26px]">{children}</div>
+          <div className="mt-auto pt-[26px] lg:min-h-[117px]">{action}</div>
         </div>
-        <div
-          aria-hidden="true"
-          className="hidden items-center justify-center bg-brand-burgundy bg-[url(/images/bg.png)] bg-repeat lg:flex"
-        >
-          <img src={ASSETS.logoLight} alt={AUTH_LABELS.brandAlt} className="w-[70%] max-w-[285px]" />
-        </div>
+      </div>
+      <div
+        aria-hidden="true"
+        className="hidden items-center justify-center bg-brand-burgundy bg-[url(/images/bg.png)] bg-repeat lg:flex"
+      >
+        <img src="/images/logo-mouneh-vertical.png" alt="" width={181} height={236} />
       </div>
     </main>
   )

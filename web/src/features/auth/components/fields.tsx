@@ -1,118 +1,134 @@
 /**
- * @component AuthField, TextInput, PasswordInput, PhoneInput
+ * @component AuthField, TextInput, PasswordInput, PhoneInput, TermsCheckbox
  * @feature auth
- * @purpose The Figma auth form controls: label (Light 24) + 67px input (radius 16, sand border) + field error.
+ * @purpose The Figma auth form controls: label (Light 16) + 40px input (radius 12, 1px --b-stroke) + field error.
  * @data Uncontrolled inputs wired with react-hook-form `register` (ref passed as a prop, React 19).
- * @rules - Focus border brand-orange; invalid border burgundy (aria-invalid). Values Light 20 in --b-input-text.
- *        - PasswordInput: eye toggle at the end side (left in RTL), Figma crossed-eye when hidden.
- *        - PhoneInput: digits typed LTR; `withDialCode` shows the fixed flag + "+963" prefix (Sign up design).
- * @uses b-tokens.css, lucide Eye/EyeOff
- * @used-by LoginPage, RegisterPage, ForgotPasswordPage (compact card style via boxClassName)
- * @spec Figma auth (Input 655×67, label→input gap 10) · docs/figma-auth-report.md §2
+ * @rules - Focus border brand-orange; invalid border burgundy (no focus/error design yet, ف5).
+ *        - PasswordInput: eye toggle at the end side (left in RTL). PhoneInput: digits typed LTR, no visible dial code
+ *          (lib/phone adds +963).
+ *        - TermsCheckbox: must be checked to register (swagger accept_terms).
+ * @uses b-tokens.css, lucide
+ * @used-by LoginPage, RegisterPage, ForgotPasswordPage
+ * @spec Figma Auth (Frame 1984079899/900) · docs/figma-auth-report.md
  */
 import { useId, useState, type ComponentProps, type ReactNode } from "react"
-import { Eye, EyeOff } from "lucide-react"
+import { Check, Eye, EyeOff } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { AUTH_LABELS } from "../labels"
 
 const inputBox =
-  "h-[67px] w-full rounded-[16px] border-[1.5px] border-brand-sand bg-(--b-surface) transition-colors focus-within:border-brand-orange has-aria-invalid:border-brand-burgundy"
+  "h-10 w-full rounded-[12px] border border-(--b-stroke) transition-colors focus-within:border-brand-orange has-aria-invalid:border-brand-burgundy"
 const inputText =
-  "text-xl leading-none font-light text-(--b-input-text) outline-none placeholder:text-(--b-text-subtle) disabled:opacity-60"
+  "size-full rounded-[12px] bg-transparent px-3 text-base leading-none font-light text-(--b-text-subtle) outline-none"
+
+function FieldError({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <p id={id} role="alert" className="text-sm leading-none font-light text-brand-burgundy">
+      {children}
+    </p>
+  )
+}
 
 type FieldProps = {
   label: string
   error?: string
-  className?: string
-  labelClassName?: string
   children: (ids: { inputId: string; errorId: string }) => ReactNode
 }
 
-export function AuthField({ label, error, className, labelClassName, children }: FieldProps) {
+export function AuthField({ label, error, children }: FieldProps) {
   const inputId = useId()
   const errorId = `${inputId}-error`
   return (
-    <div className={cn("flex flex-col gap-2.5", className)}>
-      <label htmlFor={inputId} className={cn("text-2xl leading-none font-light text-brand-ink", labelClassName)}>
+    <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <label htmlFor={inputId} className="text-base leading-5 font-light text-brand-ink">
         {label}
       </label>
       {children({ inputId, errorId })}
-      {error && (
-        <p id={errorId} role="alert" className="text-base leading-none font-light text-brand-burgundy">
-          {error}
-        </p>
-      )}
+      {error && <FieldError id={errorId}>{error}</FieldError>}
     </div>
   )
 }
 
-/** boxClassName overrides the input box, e.g. the compact 52px card style of the recovery pages. */
-type InputProps = ComponentProps<"input"> & { invalid?: boolean; errorId?: string; boxClassName?: string }
+type InputProps = ComponentProps<"input"> & { invalid?: boolean; errorId?: string }
 
-export function TextInput({ className, invalid, errorId, boxClassName, ...props }: InputProps) {
+export function TextInput({ className, invalid, errorId, ...props }: InputProps) {
   return (
-    <div className={cn(inputBox, boxClassName)}>
+    <div className={inputBox}>
       <input
         aria-invalid={invalid || undefined}
         aria-describedby={invalid ? errorId : undefined}
-        className={cn(inputText, "size-full rounded-[16px] bg-transparent px-7", className)}
+        className={cn(inputText, className)}
         {...props}
       />
     </div>
   )
 }
 
-export function PasswordInput({ className, invalid, errorId, boxClassName, ...props }: InputProps) {
+export function PhoneInput({ className, ...props }: InputProps) {
+  return (
+    <TextInput
+      type="tel"
+      inputMode="tel"
+      dir="ltr"
+      autoComplete="tel"
+      className={cn("text-end", className)}
+      {...props}
+    />
+  )
+}
+
+export function PasswordInput({ className, invalid, errorId, ...props }: InputProps) {
   const [visible, setVisible] = useState(false)
   const Icon = visible ? Eye : EyeOff
   return (
-    <div className={cn(inputBox, "relative", boxClassName)}>
+    <div className={cn(inputBox, "relative")}>
       <input
         type={visible ? "text" : "password"}
         autoComplete="current-password"
         aria-invalid={invalid || undefined}
         aria-describedby={invalid ? errorId : undefined}
-        className={cn(inputText, "size-full rounded-[16px] bg-transparent ps-7 pe-[70px]", className)}
+        className={cn(inputText, "pe-11", className)}
         {...props}
       />
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? AUTH_LABELS.fields.hidePassword : AUTH_LABELS.fields.showPassword}
-        className="absolute end-[23px] top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-brand-burgundy outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+        className="absolute end-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-brand-burgundy outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
       >
-        <Icon className="size-6" />
+        <Icon className="size-4" />
       </button>
     </div>
   )
 }
 
-type PhoneInputProps = InputProps & { withDialCode?: boolean }
+type TermsCheckboxProps = ComponentProps<"input"> & { error?: string; children: ReactNode }
 
-export function PhoneInput({ className, invalid, errorId, withDialCode, boxClassName, ...props }: PhoneInputProps) {
+export function TermsCheckbox({ error, children, ...props }: TermsCheckboxProps) {
+  const id = useId()
   return (
-    <div className={cn(inputBox, "flex items-center gap-3 ps-7 pe-7", boxClassName)}>
-      {withDialCode && (
-        <>
-          <span className="flex shrink-0 items-center gap-2">
-            <img src="/images/flag-syria.svg" alt={AUTH_LABELS.fields.countryName} className="h-4 w-6 rounded-[2px]" />
-            <span dir="ltr" className="text-xl leading-none font-light text-(--b-text-subtle)">
-              {AUTH_LABELS.fields.countryCode}
-            </span>
-          </span>
-          <span aria-hidden="true" className="h-[34px] w-px shrink-0 bg-(--b-text-subtle)" />
-        </>
-      )}
-      <input
-        type="tel"
-        inputMode="tel"
-        dir="ltr"
-        autoComplete="tel"
-        aria-invalid={invalid || undefined}
-        aria-describedby={invalid ? errorId : undefined}
-        className={cn(inputText, "h-full min-w-0 flex-1 bg-transparent text-end", className)}
-        {...props}
-      />
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2.5">
+        <span className="relative grid size-[18px] shrink-0 place-items-center">
+          <input
+            id={id}
+            type="checkbox"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
+            className="peer size-full cursor-pointer appearance-none rounded-[2px] border-2 border-(--b-input-text) outline-none checked:border-brand-burgundy checked:bg-brand-burgundy focus-visible:ring-2 focus-visible:ring-brand-orange aria-invalid:border-brand-burgundy"
+            {...props}
+          />
+          <Check
+            aria-hidden="true"
+            strokeWidth={3}
+            className="pointer-events-none absolute size-3.5 text-(--b-on-primary) opacity-0 peer-checked:opacity-100"
+          />
+        </span>
+        <label htmlFor={id} className="text-base leading-5 font-light text-brand-ink">
+          {children}
+        </label>
+      </div>
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </div>
   )
 }

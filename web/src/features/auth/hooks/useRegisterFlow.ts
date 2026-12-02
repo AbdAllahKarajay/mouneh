@@ -1,10 +1,10 @@
 /**
  * @hook useRegisterFlow
  * @feature auth
- * @purpose Sign-up flow: form → POST /auth/register (OTP sent) → OTP dialog → verify → session → back to the saved page.
+ * @purpose Sign-up flow: form → POST /auth/register (OTP sent) → OTP screen → verify → session → back to the saved page.
  * @data react-hook-form + zod (registerSchema) · authApi.register / verifyRegistrationOtp · useAuth().startSession
- * @returns form, onSubmit, isSubmitting, formError, otp { open, setOpen, verify, resend, verifying, resending }
- * @rules - accept_terms is sent as true: pressing "إنشاء حساب" under the terms sentence is the consent (ف1, no checkbox in Figma).
+ * @returns form, onSubmit, isSubmitting, formError, otp { open, verify, resend, verifying, resending }
+ * @rules - The terms checkbox must be checked (swagger accept_terms). Figma has one password field: confirm_password is sent equal.
  *        - Phone sent as +963XXXXXXXXX (ف2). Resend = POST /auth/register again with the same body (ف3).
  *        - 409 (phone already registered) and other non-field errors → formError.
  *        - startSession also moves the guest cart into the new account (س14).
@@ -21,7 +21,7 @@ import { applyApiError } from "../lib/form-errors"
 import { toApiPhone } from "../lib/phone"
 import { registerSchema, type RegisterValues } from "../schemas"
 
-const FIELDS = ["first_name", "last_name", "phone", "password", "confirm_password"] as const
+const FIELDS = ["first_name", "last_name", "phone", "password", "accept_terms"] as const
 
 export function useRegisterFlow() {
   const { startSession } = useAuth()
@@ -35,7 +35,7 @@ export function useRegisterFlow() {
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { first_name: "", last_name: "", phone: "", password: "", confirm_password: "" },
+    defaultValues: { first_name: "", last_name: "", phone: "", password: "", accept_terms: false },
   })
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -45,7 +45,7 @@ export function useRegisterFlow() {
       last_name: values.last_name.trim(),
       phone: toApiPhone(values.phone),
       password: values.password,
-      confirm_password: values.confirm_password,
+      confirm_password: values.password,
       accept_terms: true,
     }
     try {
@@ -85,6 +85,6 @@ export function useRegisterFlow() {
     onSubmit,
     isSubmitting: form.formState.isSubmitting,
     formError,
-    otp: { open: otpOpen, setOpen: setOtpOpen, verify, resend, verifying, resending },
+    otp: { open: otpOpen, verify, resend, verifying, resending },
   }
 }

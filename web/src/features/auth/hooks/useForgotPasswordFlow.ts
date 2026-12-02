@@ -8,7 +8,7 @@
  * @rules - Phone sent as +963XXXXXXXXX (ف2). forgot always answers 202 (no "not registered" message, ف4).
  *        - Resend = forgotPassword again; enabled after the 45 s countdown, or after Retry-After on 429 (ف13).
  *        - Figma has one password field: confirm_password is sent equal to password (ف11).
- *        - INVALID_RESET_TOKEN on reset → message; the customer restarts with "تغيير الرقم" / from step 1.
+ *        - 400 on reset = reset token invalid/expired (10 min) → back to step 1 with the message.
  * @used-by ForgotPasswordPage
  * @spec concept.md §3.8 · swagger /auth/password/forgot, /verify-otp, /reset · docs/figma-auth-report.md §5
  */
@@ -17,8 +17,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { toApiError } from "@/shared/api"
 import { authApi } from "@/shared/auth"
-import { AUTH_LABELS } from "../labels"
-import { applyApiError } from "../lib/form-errors"
+import { applyApiError, userMessage } from "../lib/form-errors"
 import { toApiPhone } from "../lib/phone"
 import { newPasswordSchema, otpSchema, phoneOnlySchema, type NewPasswordValues, type PhoneOnlyValues } from "../schemas"
 import { useCountdown } from "./useCountdown"
@@ -26,11 +25,6 @@ import { useCountdown } from "./useCountdown"
 export type ForgotStep = "phone" | "code" | "password" | "done"
 
 const RESEND_SECONDS = 45
-
-function messageOf(err: unknown) {
-  const e = toApiError(err)
-  return e.isRateLimited ? AUTH_LABELS.rateLimited(e.retryAfterSeconds) : e.message
-}
 
 export function useForgotPasswordFlow() {
   const [step, setStep] = useState<ForgotStep>("phone")
@@ -83,7 +77,7 @@ export function useForgotPasswordFlow() {
       setResetToken(reset_token)
       goTo("password")
     } catch (err) {
-      setFormError(messageOf(err))
+      setFormError(userMessage(err))
       setCode("")
     } finally {
       setVerifying(false)
@@ -99,7 +93,7 @@ export function useForgotPasswordFlow() {
       await authApi.forgotPassword({ phone })
       startCountdownFrom()
     } catch (err) {
-      setFormError(messageOf(err))
+      setFormError(userMessage(err))
       if (toApiError(err).isRateLimited) startCountdownFrom(err)
     } finally {
       setResending(false)
@@ -117,6 +111,10 @@ export function useForgotPasswordFlow() {
       await authApi.resetPassword({ reset_token: resetToken, password, confirm_password: password })
       goTo("done")
     } catch (err) {
+      if (toApiError(err).status === 400) {
+        passwordForm.reset()
+        goTo("phone")
+      }
       setFormError(applyApiError(err, ["password"], passwordForm.setError))
     }
   })

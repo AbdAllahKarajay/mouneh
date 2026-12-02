@@ -83,7 +83,7 @@ export const authHandlers = [
     if (details.length) return validation(details)
     const account = authMockDb.findAccount(phone)
     if (!account || account.password !== str(b.password))
-      return error(401, "INVALID_CREDENTIALS", "رقم الهاتف أو كلمة المرور غير صحيحة.")
+      return error(401, "UNAUTHORIZED", "رقم الهاتف أو كلمة المرور غير صحيحة.")
     if (account.user.status === "disabled") return error(403, "ACCOUNT_DISABLED", "هذا الحساب معطّل.")
     return HttpResponse.json(authMockDb.issueTokens(account.user))
   }),
@@ -123,7 +123,7 @@ export const authHandlers = [
     if (str(b.password).length < 8)
       return validation([{ field: "password", code: "min_length", message: "كلمة المرور 8 أحرف على الأقل." }])
     const phone = authMockDb.takeResetToken(str(b.reset_token))
-    if (!phone) return error(400, "INVALID_RESET_TOKEN", "انتهت صلاحية طلب الاستعادة. ابدأ من جديد.")
+    if (!phone) return error(400, "BAD_REQUEST", "رمز إعادة تعيين كلمة المرور غير صالح")
     authMockDb.setPassword(phone, str(b.password))
     return new HttpResponse(null, { status: 204 })
   }),

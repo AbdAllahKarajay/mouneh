@@ -5,6 +5,7 @@
  * @data Fed by AuthResponse from login, registration OTP verification and token refresh.
  * @rules - Registers itself as the api-client session adapter on import (configureSession).
  *        - startSession also hands the guest cart over to the account (س14, cart-store.adoptGuestCart).
+ *        - Other tabs' changes (login, logout, rotated tokens) are picked up through the storage event.
  *        - endSession clears tokens only; the account's saved cart stays in the browser for next login.
  * @used-by useAuth, api-client (via adapter)
  * @spec swagger AuthResponse, POST /auth/refresh (ADR-008: access 15 min, refresh 30 days rotating)
@@ -45,6 +46,11 @@ export const useAuthStore = create<AuthState>()(
 configureSession({
   getAccessToken: () => useAuthStore.getState().accessToken,
   getRefreshToken: () => useAuthStore.getState().refreshToken,
+  syncFromStorage: () => useAuthStore.persist.rehydrate(),
   onRefreshed: (auth) => useAuthStore.getState().updateTokens(auth),
   onExpired: () => useAuthStore.getState().endSession(),
+})
+
+window.addEventListener("storage", (event) => {
+  if (event.key === "mouneh.auth") void useAuthStore.persist.rehydrate()
 })

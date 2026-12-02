@@ -83,7 +83,8 @@ export function toApiError(err: unknown): ApiError {
     if (!response) {
       return new ApiError({ status: 0, code: "NETWORK_ERROR", message: NETWORK_MESSAGE })
     }
-    const retryHeader = response.headers?.["retry-after"]
+    // Nest's named throttler sends "Retry-After-auth" instead of the Swagger "Retry-After".
+    const retryHeader = response.headers?.["retry-after"] ?? response.headers?.["retry-after-auth"]
     const retryAfterSeconds = retryHeader ? Number(retryHeader) || undefined : undefined
     const body: unknown = response.data
     if (isErrorResponse(body)) {

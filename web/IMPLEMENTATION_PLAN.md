@@ -1,10 +1,10 @@
 # IMPLEMENTATION_PLAN.md
 # مونة الجدّات — Part B · الموقع (web/)
 
-> المرجع التنفيذي لعمل Part B داخل `web/`. أُنشئ **2026-12-01** من `docs/concept.md` و`docs/api/swagger.yaml` (OpenAPI 3.0.3، **v3.3.0** — النسخة المعتمدة) وتقسيم العمل `docs/work-split.pdf` (النسخة المحدّثة، 2026-11-28). القالب: `docs/reference-admin/` (قالب فقط، ليس محتوى).
+> المرجع التنفيذي لعمل Part B داخل `web/`. أُنشئ **2026-12-01** من `docs/concept.md` و`docs/api/swagger.yaml` (OpenAPI 3.0.3، **v3.3.4** — النسخة المعتمدة) وتقسيم العمل `docs/work-split.pdf` (النسخة المحدّثة، 2026-11-28). القالب: `docs/reference-admin/` (قالب فقط، ليس محتوى).
 >
 > **أولوية المصادر عند التعارض:** `concept.md` > تقسيم العمل (الملكية) > Swagger (شكل الـ API والحقول والـ Endpoints) > هذه الخطة. **الشكل من Figma.**
-> **قرارات Farah (2026-12-01):** Swagger v3.3.0 هو المرجع الوحيد · التصميم من Figma · **الدفع الإلكتروني الناجح يحوّل الطلب تلقائياً إلى `confirmed`/`paid` (نتبع الـ Swagger)** · أي تعديل على ملفات A يُعرض على Farah أولاً، وفقط ما يحتاجه Part B فعلاً.
+> **قرارات Farah (2026-12-01):** Swagger v3.3.4 هو المرجع الوحيد · التصميم من Figma · **الدفع الإلكتروني الناجح يحوّل الطلب تلقائياً إلى `confirmed`/`paid` (نتبع الـ Swagger)** · أي تعديل على ملفات A يُعرض على Farah أولاً، وفقط ما يحتاجه Part B فعلاً.
 > **أي تعارض لا يُحل ذاتياً:** يُكتب في §12 ويُرفع لـ Farah.
 
 ---
@@ -325,6 +325,7 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 | التاريخ | المهمة | الفرع | ملاحظات |
 |---|---|---|---|
 | 2026-12-01 | المرحلة 0–1: الفرع + الخطة + CLAUDE.md + ENDPOINTS.md | `feat/web-b-auth` | نُسخت المراجع إلى `web/docs/` (concept، swagger v3.3.0، reference-admin). |
+| 2026-12-02 | Swagger **v3.3.4** + تصميم Auth الجديد + الباك المحلي | `feat/web-b-auth` | Auth بلا تغيير بالعقد. الباك الحقيقي: تسجيل 202، OTP خاطئ 400، إعادة إرسال، دخول 401، 429، استعادة 202 ✅. مسارات النجاح وrefresh/logout جُرّبت على الـ mock فقط (الباك لا يُظهر الرمز — `docs/backend-auth-findings.md`). |
 | 2026-12-01 | ف12 محسوم: صفحات الـ Auth بدون Header/Footer | `feat/web-b-auth` | المسارات الثلاثة خارج `MainLayout` (E4). ملخص الشغل: `docs/part-b-auth-summary.md`. |
 | 2026-12-01 | WB-03 ✅ | `feat/web-b-auth` | tsc ✅ · lint ملفات B ✅ · build ✅. E4: سطر `/forgot-password`. أُصلح: التمرير عند تغيير الخطوة (autofocus كان يخفي البطاقة تحت الـ header). |
 | 2026-12-01 | WB-02 ✅ | `feat/web-b-auth` | tsc ✅ · lint ملفات B ✅ · build ✅. جُرّب في Chrome على `localhost:5173` بالـ mock. ملاحظة: متصفح Claude المدمج لا يسجّل Service Worker الخاص بـ MSW فيبقى الموقع فارغاً هناك (ليس خللاً في الكود). أُصلح أثناء التجربة: حقل OTP كان يفقد التركيز بعد رمز خاطئ. |

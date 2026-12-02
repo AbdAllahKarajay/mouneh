@@ -1,20 +1,20 @@
 /**
  * @page RegisterPage
  * @feature auth
- * @purpose Figma "إنشاء حساب" (light version): names, phone (+963), password, confirm, terms sentence → OTP dialog.
+ * @purpose Figma "إنشاء حساب": names, phone, password, terms checkbox → OTP screen (same route).
  * @data useRegisterFlow (POST /auth/register → POST /auth/register/verify-otp → session).
- * @rules No address at sign-up (concept §3.8). Terms are accepted by submitting (ف1). Keeps ?redirect= on the login link.
- *        Spacing from Figma: names side by side (314 each), fields 25, form→button 35, button→footer 15.
- * @uses AuthShell, AuthField, TextInput, PhoneInput, PasswordInput, SubmitButton, FormAlert, OtpDialog
+ * @rules No confirm-password field in Figma (confirm_password is sent equal, ف14). No address at sign-up (concept §3.8).
+ *        Keeps ?redirect= on the login link.
+ * @uses AuthShell, AuthField, TextInput, PhoneInput, PasswordInput, TermsCheckbox, RegisterOtpStep
  * @used-by router (/register)
- * @spec Figma auth/إنشاء حساب · docs/figma-auth-report.md · swagger RegisterRequest
+ * @spec Figma Auth/إنشاء حساب, Auth/OTP · docs/figma-auth-report.md · swagger RegisterRequest
  */
 import { Link, useLocation } from "react-router-dom"
 import { AUTH_PATHS } from "@/shared/auth"
 import { AuthShell } from "../components/AuthShell"
-import { AuthField, PasswordInput, PhoneInput, TextInput } from "../components/fields"
+import { AuthField, PasswordInput, PhoneInput, TermsCheckbox, TextInput } from "../components/fields"
 import { FormAlert, SubmitButton } from "../components/feedback"
-import { OtpDialog } from "../components/OtpDialog"
+import { RegisterOtpStep } from "../components/RegisterOtpStep"
 import { useRegisterFlow } from "../hooks/useRegisterFlow"
 import { AUTH_LABELS, TERMS_PATH } from "../labels"
 
@@ -26,83 +26,23 @@ export function RegisterPage() {
   const { search } = useLocation()
   const errors = form.formState.errors
 
+  if (otp.open) {
+    return (
+      <RegisterOtpStep
+        onVerify={otp.verify}
+        onResend={otp.resend}
+        verifying={otp.verifying}
+        resending={otp.resending}
+      />
+    )
+  }
+
   return (
-    <AuthShell>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-9">
-        <h1 className="text-4xl leading-[45px] font-bold text-brand-burgundy">{L.title}</h1>
-
-        <div className="flex flex-col gap-[35px]">
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-[25px]">
-              <div className="grid gap-[25px] sm:grid-cols-2 sm:gap-[27px]">
-                <AuthField label={F.firstName} error={errors.first_name?.message}>
-                  {({ inputId, errorId }) => (
-                    <TextInput
-                      id={inputId}
-                      errorId={errorId}
-                      invalid={!!errors.first_name}
-                      autoComplete="given-name"
-                      {...form.register("first_name")}
-                    />
-                  )}
-                </AuthField>
-                <AuthField label={F.lastName} error={errors.last_name?.message}>
-                  {({ inputId, errorId }) => (
-                    <TextInput
-                      id={inputId}
-                      errorId={errorId}
-                      invalid={!!errors.last_name}
-                      autoComplete="family-name"
-                      {...form.register("last_name")}
-                    />
-                  )}
-                </AuthField>
-              </div>
-              <AuthField label={F.phone} error={errors.phone?.message}>
-                {({ inputId, errorId }) => (
-                  <PhoneInput
-                    id={inputId}
-                    errorId={errorId}
-                    invalid={!!errors.phone}
-                    withDialCode
-                    autoComplete="tel-national"
-                    {...form.register("phone")}
-                  />
-                )}
-              </AuthField>
-              <AuthField label={F.password} error={errors.password?.message}>
-                {({ inputId, errorId }) => (
-                  <PasswordInput
-                    id={inputId}
-                    errorId={errorId}
-                    invalid={!!errors.password}
-                    autoComplete="new-password"
-                    {...form.register("password")}
-                  />
-                )}
-              </AuthField>
-              <AuthField label={F.confirmPassword} error={errors.confirm_password?.message}>
-                {({ inputId, errorId }) => (
-                  <PasswordInput
-                    id={inputId}
-                    errorId={errorId}
-                    invalid={!!errors.confirm_password}
-                    autoComplete="new-password"
-                    {...form.register("confirm_password")}
-                  />
-                )}
-              </AuthField>
-            </div>
-            <p className="text-2xl leading-[30px] font-light text-brand-ink">
-              {L.termsPrefix}
-              <Link to={TERMS_PATH} className="underline underline-offset-4 hover:text-brand-burgundy">
-                {L.termsLink}
-              </Link>
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-[15px]">
-            {formError && <FormAlert>{formError}</FormAlert>}
+    <form onSubmit={onSubmit} noValidate>
+      <AuthShell
+        title={L.title}
+        action={
+          <div className="flex flex-col gap-[26px]">
             <SubmitButton loading={isSubmitting}>{L.submit}</SubmitButton>
             <p className="text-center text-xl leading-[25px] font-bold text-brand-ink">
               {L.haveAccount}{" "}
@@ -111,17 +51,58 @@ export function RegisterPage() {
               </Link>
             </p>
           </div>
+        }
+      >
+        <div className="flex flex-col gap-[26px]">
+          <div className="flex gap-4">
+            <AuthField label={F.firstName} error={errors.first_name?.message}>
+              {({ inputId, errorId }) => (
+                <TextInput
+                  id={inputId}
+                  errorId={errorId}
+                  invalid={!!errors.first_name}
+                  autoComplete="given-name"
+                  {...form.register("first_name")}
+                />
+              )}
+            </AuthField>
+            <AuthField label={F.lastName} error={errors.last_name?.message}>
+              {({ inputId, errorId }) => (
+                <TextInput
+                  id={inputId}
+                  errorId={errorId}
+                  invalid={!!errors.last_name}
+                  autoComplete="family-name"
+                  {...form.register("last_name")}
+                />
+              )}
+            </AuthField>
+          </div>
+          <AuthField label={F.phone} error={errors.phone?.message}>
+            {({ inputId, errorId }) => (
+              <PhoneInput id={inputId} errorId={errorId} invalid={!!errors.phone} {...form.register("phone")} />
+            )}
+          </AuthField>
+          <AuthField label={F.password} error={errors.password?.message}>
+            {({ inputId, errorId }) => (
+              <PasswordInput
+                id={inputId}
+                errorId={errorId}
+                invalid={!!errors.password}
+                autoComplete="new-password"
+                {...form.register("password")}
+              />
+            )}
+          </AuthField>
+          <TermsCheckbox error={errors.accept_terms?.message} {...form.register("accept_terms")}>
+            {L.termsPrefix}
+            <Link to={TERMS_PATH} target="_blank" className="underline hover:text-brand-burgundy">
+              {L.termsLink}
+            </Link>
+          </TermsCheckbox>
+          {formError && <FormAlert>{formError}</FormAlert>}
         </div>
-      </form>
-
-      <OtpDialog
-        open={otp.open}
-        onOpenChange={otp.setOpen}
-        onVerify={otp.verify}
-        onResend={otp.resend}
-        verifying={otp.verifying}
-        resending={otp.resending}
-      />
-    </AuthShell>
+      </AuthShell>
+    </form>
   )
 }

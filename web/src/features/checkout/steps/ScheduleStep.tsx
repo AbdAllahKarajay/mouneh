@@ -101,7 +101,7 @@ function SlotPicker({ items, scheduling, value, busy, onSubmit, availability }: 
 
       {scheduled && dates.length > 0 && (
         <>
-          <div role="radiogroup" aria-label={L.days} className="-mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pt-0.5 pb-2">
+          <div role="radiogroup" aria-label={L.days} className="-mx-1 flex snap-x gap-2.5 overflow-x-auto [scrollbar-color:var(--b-stroke)_transparent] [scrollbar-width:thin] px-1 pt-0.5 pb-2">
             {daysToShow(availability).map((day) => (
               <DayButton
                 key={day}

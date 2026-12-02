@@ -73,7 +73,7 @@ Foundation الموقع، Layout، Header/Footer، ProductCard، الصفحة ا
 | E4 | `src/app/router.tsx` | إضافة أسطر مسارات B (`/login`، `/register`، …) | صفحات B | ✅ 2026-12-01 (login، register) |
 | E7 | `src/index.css` | نقل متغيرات `b-tokens.css` إلى `:root`/`@theme` | توكنات Figma الناقصة (ف6) | ⬜ اقتراح — يحتاج موافقة Farah/A |
 | E5 | `src/components/ui/` | إضافة مكونات shadcn لازمة فقط (مثل `label`, `checkbox`) عبر CLI إن احتاجها Figma | عناصر الفورم | ⬜ يُحدَّد بعد Figma |
-| E6 | `src/layouts/Navbar.tsx` | وضع `<HeaderActions />` مكان زر السلة (لاحقاً، WB-07) | عقد #3 (الأصل أن تترك A الـ slot) | ⬜ لاحقاً |
+| E6 | `src/layouts/Navbar.tsx` | `<HeaderActions />` مكان زر السلة + سطر import، وحذف import `ShoppingCart` | عقد #3، طلب Farah | ✅ 2026-12-03 |
 
 **لا أعدّل:** `src/api/client.ts` و`src/api/schema.d.ts` (تبقى لـ A؛ client B منفصل في `src/shared/`)، `components.json`، `index.css`، `web/docs/swagger.yaml` القديم (v3.0.0 — يُبلَّغ A أنه قديم).
 
@@ -235,18 +235,18 @@ MSW handlers لكل Feature في `features/<feature>/mocks/` (قاعدة الت�
 `/forgot-password`: 4 خطوات في صفحة واحدة (`ForgotPasswordPage` + `useForgotPasswordFlow` + `RecoveryLayout` + `OtpCodeInput` مشترك مع popup التسجيل). عدّاد 45 ث، إعادة الإرسال بعده، «تغيير الرقم» يعيد للخطوة 1، `confirm_password` = `password` (ف11)، بلا رسالة «الرقم غير مسجّل» (ف4).
 **جُرّب في Chrome (mock):** الهاتف → الرمز → كلمة قصيرة (خطأ) → كلمة صحيحة → النجاح → الدخول بكلمة المرور الجديدة ✅؛ «تغيير الرقم» ✅؛ إعادة الإرسال معطّلة أثناء العدّ ✅. لم يُنتظر انتهاء العدّاد لتجربة إعادة الإرسال فعلياً، ولم يُجرَّب 429.
 ### WB-04 — الجلسة الكاملة ⬜
-refresh/logout، `RequireAuth` + return-to للزائر (concept §3.8)، إعادة المحاولة بعد الدخول.
+refresh/logout، `RequireAuth` + return-to للزائر (✅ `shared/auth/RequireAuth` 2026-12-03) (concept §3.8)، إعادة المحاولة بعد الدخول.
 
 ## Stage 3 — السلة
 
-### WB-05 — منطق السلة ⬜
+### WB-05 — منطق السلة 🟨 (المنطق ونافذة دمج السلتين ✅؛ `CartConflictDialog` وربط أزرار A بـ `addItem` باقيان)
 LocalStorage لكل حساب، نوع طلب واحد + جدة واحدة + أهلية القناة، `CartConflictDialog` (احتفاظ/إفراغ) دون تغيير قبل اختيار العميل.
-### WB-06 — صفحة السلة ⬜
+### WB-06 — صفحة السلة ✅ (2026-12-03، `/cart`)
 صور، اسم الجدة، السعر والوحدة، الكمية، حذف، المجموع، نوع الطلب وعلامة «مجدول».
 
 ## Stage 4 — الحساب والهيدر
 
-### WB-07 — HeaderActions ⬜ (⛔ حتى slot من A)
+### WB-07 — HeaderActions 🟨 (أزرار تنقل بسيطة ✅ بطلب Farah؛ قائمة الحساب وعدد الإشعارات باقيان)
 السلة (عدّاد)، الجرس (عدد غير المقروء)، قائمة الحساب (حسابي، طلباتي، الإشعارات، خروج) / دخول للزائر.
 ### WB-08 — الملف الشخصي ⬜
 الاسم، تغيير الهاتف بـ OTP، تغيير كلمة المرور.
@@ -255,12 +255,12 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 
 ## Stage 5 — Checkout الموحد
 
-### WB-10 — هيكل Checkout + preview + PRICE_CHANGED ⬜
-### WB-11 — عادي ومجدول (عنوان، أقرب موعد/اختيار موعد من `/delivery/availability`، نقدي/إلكتروني) ⬜
-### WB-12 — شحن خارجي (`ShippingDetailInput`) ⬜
-### WB-13 — مناسبة (`EventDetailInput`) ⬜
-### WB-14 — الهدية (`GiftDetailInput`، عادي/مجدول/شحن فقط) ⬜
-### WB-15 — الدفع الإلكتروني (redirect، عقد #8) + صفحة العودة ⬜ (س7)
+### WB-10 — هيكل Checkout + preview + PRICE_CHANGED ✅ (2026-12-03، mock)
+### WB-11 — عادي ومجدول (عنوان، أقرب موعد/اختيار موعد من `/delivery/availability`، نقدي/إلكتروني) ✅ (2026-12-03، mock)
+### WB-12 — شحن خارجي (`ShippingDetailInput`) ✅ (2026-12-03، mock)
+### WB-13 — مناسبة (`EventDetailInput`) ✅ (2026-12-03، mock)
+### WB-14 — الهدية (`GiftDetailInput`، عادي/مجدول/شحن فقط) ✅ (2026-12-03، mock)
+### WB-15 — الدفع الإلكتروني (redirect، عقد #8) + صفحة العودة 🟨 (`POST /payments` + متابعة الحالة ✅؛ redirect وصفحة العودة ينتظران س7)
 
 ## Stage 6 — طلباتي والإشعارات
 
@@ -298,6 +298,17 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 | س12 | خيارات التغليف للهدية: التقسيم (عقد #10) يجعل `PackagingOption` نوعاً تكتبه B، لكن الـ Swagger بلا كيان ولا Endpoint، و`wrapping_type` نص حر (M-10). ماذا نعرض في Checkout؟ (لا يمنع قبل WB-14) | concept §7 + التقسيم ↔ Swagger |
 | س13 | صيغة الهاتف — انظر ف2 في `docs/figma-auth-report.md`. | Swagger ↔ Figma |
 | ~~س14~~ | ✅ **محسوم (Farah، 2026-12-01): سلة الزائر.** الزائر يضيف للسلة بلا حساب (LocalStorage بمفتاح `guest`)، ويُطلب الدخول/التسجيل عند Checkout. قواعد منع الخلط تُطبَّق على الزائر أيضاً. بعد الدخول: سلة الحساب فارغة → تنتقل سلة الزائر؛ متوافقتان → دمج؛ متعارضتان → يُسأل العميل أي سلة يحتفظ بها. يخالف concept §3.8/§5 بقرار صريح. **يُبلَّغ A:** لا `requireLogin()` عند «أضف للسلة»، ويبقى عند «اشترك الآن». | concept ↔ UI/UX |
+| ك1 | Figma «اسم العنوان» (البيت/العمل): لا حقل في `AddressInput`. حُذف ويُعرض اسم المنطقة عنواناً للبطاقة. | Figma ↔ Swagger |
+| ك2 | Figma checkbox «حفظ العنوان واستخدامه لاحقاً»: الطلب يحتاج `address_id` فالحفظ إلزامي. حُذف. | Figma ↔ Swagger |
+| ك3 | Figma وconcept: الدفع في الخطوة 4 قبل إنشاء الطلب؛ Swagger: `POST /payments` يحتاج `order_id`. المنفَّذ: الخطوة 4 اختيار والزر «تابع»، والدفع بعد «تأكيد الطلب». نص الملاحظة الخضراء عُدّل. | Figma + concept ↔ Swagger |
+| ك4 | Popup «تم تأكيد طلبك» للنقدي بينما الطلب `pending`/`unpaid`. النص كما في Figma للنقدي وللمدفوع؛ وللإلكتروني غير المدفوع «استلمنا طلبك» (غير مصمم). | Figma ↔ Swagger |
+| ك5 | عنوان مستلم الهدية وعنوان المناسبة حقل واحد في Figma؛ Swagger يطلب المنطقة والعنوان. أُضيف select للمنطقة. | Figma ↔ Swagger |
+| ك6 | **الباك يرفض الهدية على الشحن** (`GIFT_NOT_ALLOWED`، `order-checkout.service.ts`)، وconcept §7 وSwagger وFigma يسمحون. | الباك ↔ concept |
+| ك7 | بلد الشحن يُختار في صفحة الشحن (A) ويُحفظ مع السلة (concept §9.2)؛ غير موجود بعد. يُختار في الخطوة 1. | concept ↔ A |
+| ك8 | «موعد التسليم» في السلة (Figma) يظهر بعد اختياره في Checkout؛ لا اختيار له في السلة. مقبول؟ | Figma |
+| ك9 | العنوان مطلوب في الخطوة 1 حتى للهدية التي تستخدم عنوان المستلم (ترتيب Figma). هل تُقدَّم الهدية؟ | Figma ↔ Swagger |
+| ك10 | أزرار «أضف إلى السلة/اطلب للشحن/للمناسبات» عند A غير مربوطة بـ `useCart().addItem`. مؤقتاً للتطوير فقط: `/cart?demo=regular\|scheduled\|shipping\|event`. | عقد #1 |
+| ك11 | Popup «الموعد غير متاح»: زر Figma «اختيار عنوان آخر» (خطأ نسخ) → «اختيار موعد آخر». قيم «520,000» و«افتح الآن» أخطاء نصية. | Figma |
 | ف1–ف13 | تعارضات تصميم الـ auth مع Swagger/concept/التوكنات: `docs/figma-auth-report.md` §6 (أهمها ف1 الشروط بلا checkbox، ف2 صيغة الهاتف، ف5 حالات الخطأ غير مصممة، ف6 ألوان بلا توكن). | Figma |
 
 ---
@@ -324,6 +335,7 @@ CRUD + افتراضي + المنطقة من `/delivery-zones` + حد 5.
 
 | التاريخ | المهمة | الفرع | ملاحظات |
 |---|---|---|---|
+| 2026-12-03 | السلة + Checkout (عادي/مجدول، شحن، مناسبة) + أزرار الهيدر | `feat/web-b-cart-checkout` | tsc ✅ · lint لملفات B ✅ · build ✅. جُرّبت المسارات الثلاثة حتى النهاية على الـ mock (Chrome headless) بعرض 1440 و1280 و768 و375 بلا تجاوز أفقي. **لم يُجرَّب** preview/order على الباك الحقيقي (يحتاج حساب عميل). E3/E4/E6. أُنقل `feedback.tsx` و`phone.ts` إلى `src/shared/`. |
 | 2026-12-01 | المرحلة 0–1: الفرع + الخطة + CLAUDE.md + ENDPOINTS.md | `feat/web-b-auth` | نُسخت المراجع إلى `web/docs/` (concept، swagger v3.3.0، reference-admin). |
 | 2026-12-02 | حارس الزوار `GuestOnly` | `feat/web-b-auth` | المسجّل دخوله لا يصل `/login` و`/register` ← `?redirect=` أو الرئيسية. `/forgot-password` متاح للكل. حارس Checkout (`RequireAuth`) يأتي مع WB-04. |
 | 2026-12-02 | Swagger **v3.3.4** + تصميم Auth الجديد + الباك المحلي | `feat/web-b-auth` | Auth بلا تغيير بالعقد. الباك الحقيقي: تسجيل 202، OTP خاطئ 400، إعادة إرسال، دخول 401، 429، استعادة 202 ✅. مسارات النجاح وrefresh/logout جُرّبت على الـ mock فقط (الباك لا يُظهر الرمز — `docs/backend-auth-findings.md`). |

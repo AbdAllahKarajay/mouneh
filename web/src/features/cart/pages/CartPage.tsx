@@ -37,7 +37,7 @@ export function CartPage() {
   const scheduled = cart.orderType === "regular" && (cart.scheduling === "required" || cart.schedule !== undefined)
 
   return (
-    <div className="bg-(--b-surface) pb-12">
+    <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) pb-12">
       <Container className="max-w-[1384px]">
         {cart.items.length === 0 || !cart.orderType ? (
           <EmptyCart />

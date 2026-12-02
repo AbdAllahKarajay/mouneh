@@ -8,12 +8,12 @@
  * @used-by CheckoutPage
  * @spec concept §5 · Figma «إتمام الطلب (عادي + مجدول)»، «إتمام طلب شحن»، «إتمام طلب مناسبة»
  */
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useCart, type CartItem } from "@/shared/cart"
 import { formatDay, formatFullDate, formatMoney, formatPeriod, formatTime } from "@/shared/lib/format"
 import type { Order, OrderType } from "@/shared/types/api"
 import { FormAlert } from "@/shared/ui/feedback"
-import { useAvailability, useCountries, useZones } from "../hooks/queries"
+import { useAddresses, useAvailability, useCountries, useZones } from "../hooks/queries"
 import { useCheckout } from "../hooks/useCheckout"
 import { CHECKOUT_LABELS as L, EVENT_TYPE_LABELS, STEP_TITLES } from "../labels"
 import { longestLeadDays, zoneOf, type CheckoutDraft } from "../lib/checkout-request"
@@ -43,16 +43,19 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
   const zones = useZones()
   const countries = useCountries(orderType === "shipping")
   const availability = useAvailability(items.map((i) => i.productId), orderType !== "shipping")
+  const addresses = useAddresses(orderType === "regular")
+  const [addingAddress, setAddingAddress] = useState(false)
   const leadTime = longestLeadDays(items)
   const openCard = useOpenStepScroll(step)
 
   const findZone = (id?: string) => zones.data?.find((z) => String(z.id) === id)
   const country = countries.data?.find((c) => String(c.id) === draft.shippingInfo?.shipping_country_id)
-  const addressZone = draft.address ? zoneOf(draft.address, zones.data) : undefined
+  const address = draft.address ?? addresses.data?.find((a) => a.is_default) ?? addresses.data?.at(0) ?? null
+  const addressZone = address ? zoneOf(address, zones.data) : undefined
   const giftZone = orderType === "regular" ? findZone(draft.gift?.recipient_delivery_zone_id) : undefined
   const eventZone = findZone(draft.eventInfo?.delivery_zone_id)
   const place = { regular: giftZone ?? addressZone, shipping: country, event: eventZone }[orderType]
-  const { gift, address, shippingInfo, shippingDate, eventInfo, eventDate, paymentMethod } = draft
+  const { gift, shippingInfo, shippingDate, eventInfo, eventDate, paymentMethod } = draft
 
   const slot = draft.schedule
     ? `${formatDay(draft.schedule.date)} · ${formatPeriod(draft.schedule.period)}`
@@ -128,6 +131,8 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
       return number === 1 ? (
         <AddressStep
           selected={address}
+          adding={addingAddress}
+          onAddingChange={setAddingAddress}
           onSelect={(value) => checkout.setDraft({ address: value })}
           onSubmit={(value) => void checkout.submitStep(1, { address: value })}
         />
@@ -172,7 +177,11 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
 
   const titles = STEP_TITLES[orderType]
   const openTitle = (number: number) =>
-    number === 2 && orderType === "regular" && scheduling === "required" ? L.schedule.requiredTitle : titles.open[number - 1]
+    number === 1 && addingAddress
+      ? L.address.addTitle
+      : number === 2 && orderType === "regular" && scheduling === "required"
+        ? L.schedule.requiredTitle
+        : titles.open[number - 1]
   const noGift = orderType === "event"
 
   return (
@@ -191,7 +200,7 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
                   state={state}
                   summary={summaries[number - 1]}
                   fixedNote={number === 3 && noGift && state === "done" ? L.event.noGift : undefined}
-                  onEdit={() => checkout.edit(number)}
+                  onEdit={placed ? undefined : () => checkout.edit(number)}
                 >
                   {checkout.error && <FormAlert className="mb-4">{checkout.error}</FormAlert>}
                   {state === "open" && stepBody(number)}

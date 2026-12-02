@@ -43,12 +43,13 @@
 فوق كل Component/Hook/Page/Service/ملف api/store (صيغة الخطة §13). **يُحدَّث عند كل تعديل، واقرأه بدل قراءة الكود.**
 
 ## الحالة
-- **الفرع:** `feat/web-b-auth`.
+- **الفرع:** `feat/web-b-cart-checkout`.
 - **آخر مهمة:** WB-01 ✅ (2026-12-01): `src/shared/{api,types/api,auth,cart}`. استورد من `@/shared/api`، `@/shared/auth`، `@/shared/cart`، `@/shared/types/api`.
 - **سلة الزائر (س14):** الإضافة بلا حساب؛ الدخول عند Checkout؛ `requireLogin()` للاشتراك والـ Checkout فقط.
-- **WB-02 ✅:** `src/features/auth/` — مكونات الفورم المشتركة في `components/fields.tsx` و`feedback.tsx` (أعد استخدامها). ألوان Figma الناقصة كمتغيرات في `src/shared/styles/b-tokens.css` (`bg-(--b-surface)`…). بيانات الـ mock للتجربة في رأس `features/auth/mocks/auth-mock-db.ts`.
+- **WB-02 ✅:** `src/features/auth/` — مكونات الفورم المشتركة في `components/fields.tsx`، و`SubmitButton/FormAlert` في `shared/ui/feedback.tsx`. ألوان Figma الناقصة كمتغيرات في `src/shared/styles/b-tokens.css` (`bg-(--b-surface)`…). بيانات الـ mock للتجربة في رأس `features/auth/mocks/auth-mock-db.ts`.
 - **تحديث 2026-12-02:** التصميم الجديد للـ Auth أعلى `docs/figma-auth-report.md`؛ الباك المحلي عبر `.env.local` (`VITE_API_BASE_URL=http://localhost:3000/api/v1`، MSW يبقى لصفحات A)؛ ملاحظات الباك `docs/backend-auth-findings.md`. رسائل الأخطاء دائماً عبر `userMessage` (الباك يرسل 422 بالإنجليزية).
 - **WB-03 ✅:** `/forgot-password` (4 خطوات). Auth كاملة (4 نقاط).
-- **التالي:** WB-04 (الجلسة: `RequireAuth` + return-to) ثم WB-05 السلة — فرع جديد من `main` لكل ميزة.
+- **2026-12-03 ✅:** `/cart` و`/checkout` (عادي/مجدول/شحن/مناسبة، نوع الطلب من السلة) و`HeaderActions`. المشترك: `shared/ui/{form,feedback,Popup,SummaryCard}`، `shared/lib/{format,phone}`، `shared/auth/RequireAuth`. مفاتيح تجربة الـ mock في رأس `features/checkout/mocks/handlers.ts`؛ ملء السلة للتطوير: `/cart?demo=regular|scheduled|shipping|event`. الأسئلة ك1–ك11 في الخطة §12.
+- **التالي:** قرارات ك1–ك11، ثم WB-16 طلباتي وWB-08/09 حسابي (`/account*` صفحات مؤقتة الآن).
 - **التجربة:** MSW لا يعمل في متصفح Claude المدمج (Service Worker) — جرّب في Chrome على `localhost:5173`.
 - **lint:** 3 أخطاء قائمة في `components/ui` (ملفات A) — ليست من B.

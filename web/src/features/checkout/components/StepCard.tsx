@@ -69,13 +69,15 @@ export function StepCard({ number, title, openTitle, state, summary, fixedNote, 
       ) : (
         <p className="flex min-w-0 items-center gap-4 ps-[54px] text-base leading-tight font-light text-(--b-text-soft) sm:ps-0">
           <span className="min-w-0 wrap-anywhere">{summary}</span>
-          <button
-            type="button"
-            onClick={onEdit}
-            className="shrink-0 rounded-sm text-lg leading-none font-normal text-brand-burgundy outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand-orange"
-          >
-            {L.edit}
-          </button>
+          {onEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              className="shrink-0 rounded-sm text-lg leading-none font-normal text-brand-burgundy outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand-orange"
+            >
+              {L.edit}
+            </button>
+          )}
         </p>
       )}
     </section>

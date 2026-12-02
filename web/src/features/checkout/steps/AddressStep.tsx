@@ -3,12 +3,11 @@
  * @feature checkout
  * @purpose Regular order, step 1: pick a saved address (zone fee shown) or add a new one.
  * @rules The fee comes from the address zone. An address whose zone is no longer served opens the zone popup on preview.
- *        Picks the default (or first) address until the customer chooses. «اسم العنوان» of Figma has no API field (ك1).
+ *        The default (or first) address is preselected by CheckoutFlow. «اسم العنوان» of Figma has no API field (ك1).
  * @data GET /me/addresses, GET /delivery-zones
  * @used-by CheckoutFlow
  * @spec concept §5-أ · Figma «إتمام الطلب (عادي)»، «إضافة عنوان»
  */
-import { useState } from "react"
 import { CirclePlus } from "lucide-react"
 import { formatMoney } from "@/shared/lib/format"
 import type { Address, DeliveryZone } from "@/shared/types/api"
@@ -21,7 +20,10 @@ import { AddressForm } from "./AddressForm"
 const L = CHECKOUT_LABELS.address
 
 type AddressStepProps = {
+  /** Chosen address, or the default one. */
   selected: Address | null
+  adding: boolean
+  onAddingChange: (adding: boolean) => void
   onSelect: (address: Address) => void
   onSubmit: (address: Address) => void
 }
@@ -38,9 +40,7 @@ export function AddressStep(props: AddressStepProps) {
 
 type PickerProps = AddressStepProps & { addresses: Address[]; zones: DeliveryZone[] }
 
-function AddressPicker({ selected, onSelect, onSubmit, addresses, zones }: PickerProps) {
-  const [adding, setAdding] = useState(false)
-  const current = selected ?? addresses.find((a) => a.is_default) ?? addresses.at(0)
+function AddressPicker({ selected: current, adding, onAddingChange: setAdding, onSelect, onSubmit, addresses, zones }: PickerProps) {
   const zone = current && zoneOf(current, zones)
 
   if (adding) {

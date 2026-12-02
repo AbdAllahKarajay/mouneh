@@ -29,7 +29,7 @@ export function CheckoutPage() {
   if (items.length === 0 || !orderType) return <Navigate to="/cart" replace />
 
   return (
-    <div className="bg-(--b-surface) pb-16">
+    <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) pb-16">
       <Container className="max-w-[1384px]">
         <h1 className="pt-10 pb-8 text-[40px] leading-none font-bold text-brand-burgundy lg:pt-16">{CHECKOUT_LABELS.title}</h1>
         <CheckoutFlow

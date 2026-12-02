@@ -18,8 +18,8 @@ function useAddressesKey() {
   return ["checkout", "addresses", user?.id] as const
 }
 
-export function useAddresses() {
-  return useQuery({ queryKey: useAddressesKey(), queryFn: checkoutApi.addresses })
+export function useAddresses(enabled = true) {
+  return useQuery({ queryKey: useAddressesKey(), queryFn: checkoutApi.addresses, enabled })
 }
 
 export function useAddAddress() {

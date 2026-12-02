@@ -69,6 +69,7 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
       }
       return result
     } catch (err) {
+      setPreview(null)
       report(toCheckoutProblem(err))
       return null
     }

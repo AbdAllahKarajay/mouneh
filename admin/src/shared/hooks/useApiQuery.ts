@@ -1,59 +1,49 @@
 /**
  * @hook useApiQuery
  * @feature shared
- * @purpose Minimal read-query state for feature hooks (no data library approved yet):
- *          loading / error / data, cancellation of stale requests, and refetch.
- * @data Calls the feature's fetcher (feature API service). Fetches nothing by itself.
- * @rules - `key` identifies the request (e.g. serialized query); a new key cancels the old request.
- *        - `null` key disables the query.
- *        - The fetcher must be stable (useCallback) and receive the AbortSignal.
- *        - Errors are normalized ApiError; nothing is faked on failure.
- * @used-by useOrders, useOrderDetails, other feature read hooks
+ * @purpose Read-query state for feature hooks, on top of TanStack Query: normalized ApiError,
+ *          first-load flag, background-fetch flag, refetch.
+ * @data Calls the feature's fetcher (feature API service) with an AbortSignal.
+ * @rules - `queryKey` comes from queryKeys, `policy` from QUERY_POLICY.
+ *        - `keepPrevious`: keep the previous rows visible while a new page / filter loads.
+ *        - Data already shown stays when a background refresh fails (toast from query-client),
+ *          except 401 / 403 / 404 which replace it.
+ * @uses useQuery, query-config
+ * @used-by feature read hooks, useListQuery
  */
-import { useCallback, useEffect, useState } from "react"
+import { keepPreviousData, useQuery, type QueryKey } from "@tanstack/react-query"
 
-import { toApiError, type ApiError } from "@/shared/lib/api/api-error"
+import { toApiError } from "@/shared/lib/api/api-error"
+import type { QueryPolicy } from "@/shared/lib/query/query-config"
 
-type QueryState<T> = {
-  key: string | null
-  data?: T
-  error?: ApiError
+type ApiQueryOptions<T> = {
+  queryKey: QueryKey
+  queryFn: (signal: AbortSignal) => Promise<T>
+  policy: QueryPolicy
+  enabled?: boolean
+  keepPrevious?: boolean
 }
 
-export function useApiQuery<T>(
-  key: string | null,
-  fetcher: (signal: AbortSignal) => Promise<T>,
-  options: {
-    /** Keep showing the last successful data while a newer request (e.g. refetch) runs. */
-    keepPreviousData?: boolean
-  } = {}
-) {
-  const [attempt, setAttempt] = useState(0)
-  const requestKey = key === null ? null : `${key}#${attempt}`
-  const [state, setState] = useState<QueryState<T>>({ key: null })
+export function useApiQuery<T>({ queryKey, queryFn, policy, enabled = true, keepPrevious = false }: ApiQueryOptions<T>) {
+  const query = useQuery<T>({
+    queryKey,
+    queryFn: ({ signal }) => queryFn(signal),
+    ...policy,
+    enabled,
+    ...(keepPrevious ? { placeholderData: keepPreviousData } : {}),
+  })
+  const apiError = query.error ? toApiError(query.error) : null
+  const replacesData = apiError?.kind === "forbidden" || apiError?.kind === "not_found" || apiError?.kind === "unauthorized"
 
-  useEffect(() => {
-    if (requestKey === null) return
-    const controller = new AbortController()
-    fetcher(controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setState({ key: requestKey, data })
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setState({ key: requestKey, error: toApiError(error) })
-      })
-    return () => controller.abort()
-  }, [requestKey, fetcher])
-
-  const refetch = useCallback(() => setAttempt((count) => count + 1), [])
-
-  const isSettled = requestKey !== null && state.key === requestKey
   return {
-    data: isSettled || options.keepPreviousData ? state.data : undefined,
-    error: isSettled ? (state.error ?? null) : null,
-    isLoading: requestKey !== null && !isSettled,
-    /** True while a retry of a previously failed request is running. */
-    isRetrying: requestKey !== null && !isSettled && attempt > 0,
-    refetch,
+    data: query.data,
+    error: apiError && (query.data === undefined || replacesData) ? apiError : null,
+    /** First load only (nothing to show yet). */
+    isLoading: query.isLoading,
+    /** Any request running, including background refreshes and page changes. */
+    isFetching: query.isFetching,
+    isPlaceholderData: query.isPlaceholderData,
+    isRetrying: query.isFetching && query.isError,
+    refetch: () => void query.refetch(),
   }
 }

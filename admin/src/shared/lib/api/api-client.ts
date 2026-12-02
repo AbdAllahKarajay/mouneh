@@ -7,6 +7,8 @@
  *          On 401 the client calls POST /auth/refresh once (one shared request for parallel
  *          failures), stores the rotated tokens and retries the original request once.
  *          If refresh fails the tokens are cleared and the registered 401 handler runs.
+ *        - Tabs take turns refreshing (Web Locks) and re-read the stored token, so a rotated token
+ *          is never reused.
  *        - A 403 calls the registered forbidden handler (the AuthProvider re-reads GET /me).
  *        - Tokens live only here (tokenStore). Feature services never see them.
  *        - The only endpoint paths here are the auth transport ones (refresh / logout);
@@ -28,6 +30,7 @@ const AUTH_TRANSPORT = {
   refresh: "/auth/refresh",
   logout: "/auth/logout",
 } as const
+const REFRESH_LOCK = "mouneh.admin.refresh"
 
 export const apiClient = axios.create({
   baseURL: apiConfig.baseUrl || undefined,
@@ -36,7 +39,7 @@ export const apiClient = axios.create({
 })
 
 apiClient.interceptors.request.use((config) => {
-  const token = tokenStore.getAccessToken()
+  const token = config.url === AUTH_TRANSPORT.refresh ? null : tokenStore.getAccessToken()
   if (token) config.headers.set("Authorization", `Bearer ${token}`)
   return config
 })
@@ -44,6 +47,7 @@ apiClient.interceptors.request.use((config) => {
 type SessionHandler = () => void
 let onUnauthorized: SessionHandler | null = null
 let onForbidden: SessionHandler | null = null
+let onUserChanged: SessionHandler | null = null
 
 /** Registered by the AuthProvider: called when the session can no longer be refreshed. */
 export function setUnauthorizedHandler(handler: SessionHandler | null) {
@@ -55,8 +59,14 @@ export function setForbiddenHandler(handler: SessionHandler | null) {
   onForbidden = handler
 }
 
+/** Registered by the AuthProvider: a refresh returned a different user (signed in from another tab). */
+export function setUserChangedHandler(handler: SessionHandler | null) {
+  onUserChanged = handler
+}
+
 /** Stores the tokens of a successful login (or refresh). */
 export function startSession(auth: AuthTokens) {
+  sessionUserId = auth.user.id
   tokenStore.setTokens(auth)
 }
 
@@ -66,42 +76,74 @@ export function hasStoredSession() {
 }
 
 let refreshInFlight: Promise<AuthTokens> | null = null
+/** User of the running session, to notice another tab signing in as someone else. */
+let sessionUserId: string | null = null
 
-/** Rotates the refresh token. Parallel callers share one request. */
+async function rotateTokens(): Promise<AuthTokens> {
+  // Read inside the lock: another tab may have rotated the token while this one waited.
+  const refreshToken = tokenStore.getRefreshToken()
+  if (!refreshToken) throw new ApiError("unauthorized")
+  try {
+    const { data } = await apiClient.post<AuthTokens>(AUTH_TRANSPORT.refresh, { refresh_token: refreshToken })
+    tokenStore.setTokens(data)
+    const changed = sessionUserId !== null && sessionUserId !== data.user.id
+    sessionUserId = data.user.id
+    if (changed) onUserChanged?.()
+    return data
+  } catch (error) {
+    const apiError = toApiError(error)
+    // Only an auth rejection ends the session; network errors keep the stored token.
+    if (isSessionRejected(apiError)) clearSession()
+    throw apiError
+  }
+}
+
+function isSessionRejected({ kind }: ApiError) {
+  return kind === "unauthorized" || kind === "validation" || kind === "forbidden"
+}
+
+function clearSession() {
+  sessionUserId = null
+  tokenStore.clear()
+}
+
+/** Forgets the session of this tab only (another tab already signed out). */
+export function forgetSession() {
+  clearSession()
+}
+
+/** Rotates the refresh token. Parallel callers share one request; tabs take turns (Web Locks). */
 export function refreshSession(): Promise<AuthTokens> {
   if (!isApiConfigured) return Promise.reject(new ApiError("not_configured"))
-  const refreshToken = tokenStore.getRefreshToken()
-  if (!refreshToken) return Promise.reject(new ApiError("unauthorized"))
-
-  refreshInFlight ??= apiClient
-    .post<AuthTokens>(AUTH_TRANSPORT.refresh, { refresh_token: refreshToken })
-    .then((response) => {
-      tokenStore.setTokens(response.data)
-      return response.data
-    })
-    .catch((error: unknown) => {
-      const apiError = toApiError(error)
-      // Only an auth rejection ends the session; network errors keep the stored token.
-      if (apiError.kind === "unauthorized" || apiError.kind === "validation") tokenStore.clear()
-      throw apiError
-    })
-    .finally(() => {
-      refreshInFlight = null
-    })
+  refreshInFlight ??= (
+    navigator.locks ? navigator.locks.request(REFRESH_LOCK, rotateTokens) : rotateTokens()
+  ).finally(() => {
+    refreshInFlight = null
+  })
   return refreshInFlight
 }
 
 /** Revokes the refresh token on the Backend (best effort) and clears local tokens. */
 export async function endSession() {
-  const refreshToken = tokenStore.getRefreshToken()
+  // A refresh finishing later would store a new session after the logout.
+  await refreshInFlight?.catch(() => undefined)
+  const revoke = async () => {
+    const refreshToken = tokenStore.getRefreshToken()
+    if (refreshToken) await apiClient.post(AUTH_TRANSPORT.logout, { refresh_token: refreshToken })
+  }
   try {
-    if (isApiConfigured && refreshToken) {
-      await apiClient.post(AUTH_TRANSPORT.logout, { refresh_token: refreshToken })
+    if (isApiConfigured) {
+      await revoke().catch(async (error: unknown) => {
+        // The access token had expired: renew once so the refresh token is really revoked.
+        if (toApiError(error).kind !== "unauthorized") throw error
+        await refreshSession()
+        await revoke()
+      })
     }
   } catch {
     // The access token expires on its own within 15 minutes (ADR-008).
   } finally {
-    tokenStore.clear()
+    clearSession()
   }
 }
 
@@ -114,6 +156,7 @@ export async function apiRequest<T>({ skipAuthRedirect, ...config }: ApiRequestO
   if (!isApiConfigured) {
     throw new ApiError("not_configured")
   }
+  const sentToken = tokenStore.getAccessToken()
   try {
     const response = await apiClient.request<T>(config)
     return response.data
@@ -124,10 +167,12 @@ export async function apiRequest<T>({ skipAuthRedirect, ...config }: ApiRequestO
     if (apiError.kind !== "unauthorized" || skipAuthRedirect) throw apiError
 
     try {
-      await refreshSession()
+      // A request that failed after another one already renewed the token only needs a retry.
+      const current = tokenStore.getAccessToken()
+      if (current === null || current === sentToken) await refreshSession()
     } catch (refreshError) {
       const refreshApiError = toApiError(refreshError)
-      if (refreshApiError.kind === "unauthorized" || refreshApiError.kind === "validation") {
+      if (isSessionRejected(refreshApiError)) {
         onUnauthorized?.()
         throw apiError
       }
@@ -140,6 +185,7 @@ export async function apiRequest<T>({ skipAuthRedirect, ...config }: ApiRequestO
     } catch (retryError) {
       if (isCancel(retryError)) throw retryError
       const retryApiError = toApiError(retryError)
+      if (retryApiError.kind === "forbidden") onForbidden?.()
       if (retryApiError.kind === "unauthorized") onUnauthorized?.()
       throw retryApiError
     }

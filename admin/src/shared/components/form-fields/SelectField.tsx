@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { FormField, type FormFieldBaseProps } from "@/shared/components/form-fields/FormField"
+import { useFieldError } from "@/shared/components/form-fields/server-errors"
 import { sharedLabels } from "@/shared/labels"
 
 export type SelectOption = { value: string; label: string; disabled?: boolean }
@@ -33,8 +34,9 @@ type SelectFieldProps = FormFieldBaseProps & {
 export function SelectField({
   label,
   description,
-  error,
+  error: localError,
   required,
+  apiField,
   id,
   options,
   value,
@@ -43,6 +45,7 @@ export function SelectField({
   disabled,
 }: SelectFieldProps) {
   const autoId = useId()
+  const error = useFieldError(apiField, localError)
   const fieldId = id ?? autoId
   return (
     <FormField id={fieldId} label={label} description={description} error={error} required={required}>

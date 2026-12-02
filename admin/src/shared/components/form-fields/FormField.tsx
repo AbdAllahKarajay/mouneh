@@ -22,6 +22,8 @@ export type FormFieldBaseProps = {
   description?: string
   error?: string
   required?: boolean
+  /** Backend field name: shows that field's 422 message (FormDialog provides it). */
+  apiField?: string
 }
 
 export function FormField({
@@ -32,7 +34,7 @@ export function FormField({
   required,
   orientation = "vertical",
   children,
-}: FormFieldBaseProps & {
+}: Omit<FormFieldBaseProps, "apiField"> & {
   id: string
   orientation?: "vertical" | "horizontal"
   children: ReactNode

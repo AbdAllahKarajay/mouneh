@@ -66,6 +66,8 @@ export function LoginPage() {
       navigate(redirectTarget(location.state), { replace: true })
     } catch (error) {
       const apiError = toApiError(error)
+      const { phone, password } = apiError.fieldErrors
+      setFieldErrors({ phone, password })
       setFormError(
         apiError.kind === "unauthorized"
           ? authLabels.invalidCredentials

@@ -7,11 +7,13 @@
  * @rules - Mounted by the caller only while open, so form state starts fresh every time.
  *        - `onSubmit` returns `false` to stay open (e.g. client validation failed);
  *          a thrown error is shown (ApiError message) and the dialog stays open.
+ *        - 422: each field shows its own message (`apiField`); messages of other fields are listed.
+ *        - Double submit is blocked (ref guard, then disabled controls).
  *        - Never assumes success.
  * @uses Dialog, Button, Spinner
  * @used-by AdminFormDialog, AssignRoleDialog, RoleFormDialog, ...
  */
-import { useState, type FormEvent, type ReactNode } from "react"
+import { useCallback, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -24,6 +26,7 @@ import {
 } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
+import { ServerErrorsContext } from "@/shared/components/form-fields/server-errors"
 import { toApiError } from "@/shared/lib/api/api-error"
 import { sharedLabels } from "@/shared/labels"
 
@@ -49,11 +52,28 @@ export function FormDialog({
   wide,
 }: FormDialogProps) {
   const [isPending, setIsPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ message: string; others: string[] } | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({})
+  const submitting = useRef(false)
+  const registered = useRef(new Map<string, number>())
+
+  const register = useCallback((field: string) => {
+    const counts = registered.current
+    counts.set(field, (counts.get(field) ?? 0) + 1)
+    return () => {
+      const left = (counts.get(field) ?? 1) - 1
+      if (left > 0) counts.set(field, left)
+      else counts.delete(field)
+    }
+  }, [])
+  const serverErrors = useMemo(() => ({ fieldErrors, register }), [fieldErrors, register])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (submitting.current) return
+    submitting.current = true
     setError(null)
+    setFieldErrors({})
     setIsPending(true)
     try {
       const result = await onSubmit()
@@ -61,7 +81,16 @@ export function FormDialog({
       if (result !== false) onClose()
     } catch (submitError) {
       setIsPending(false)
-      setError(toApiError(submitError).message)
+      const apiError = toApiError(submitError)
+      setFieldErrors(apiError.fieldErrors)
+      setError({
+        message: apiError.message,
+        others: Object.entries(apiError.fieldErrors)
+          .filter(([field]) => !registered.current.has(field))
+          .map(([, message]) => message),
+      })
+    } finally {
+      submitting.current = false
     }
   }
 
@@ -74,12 +103,15 @@ export function FormDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           <fieldset disabled={isPending} className="flex flex-col gap-4">
-            {children}
+            <ServerErrorsContext value={serverErrors}>{children}</ServerErrorsContext>
           </fieldset>
           {error && (
-            <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {error}
-            </p>
+            <div role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <p>{error.message}</p>
+              {error.others.map((message) => (
+                <p key={message}>{message}</p>
+              ))}
+            </div>
           )}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={isPending} onClick={onClose}>

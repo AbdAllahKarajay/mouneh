@@ -7,15 +7,17 @@
  * @data Rows are provided by the caller from a feature hook; this component fetches nothing.
  * @rules - No business logic (no order statuses, no transitions, no permissions).
  *        - Sorting and pagination are reported to the caller and applied by the Backend.
+ *        - First load: skeleton. Later requests keep the rows and show a thin progress line.
  *        - States: loading → error → empty → rows. Narrow screens scroll inside the table.
  * @uses TanStack Table v9, Table, DataTableToolbar, DataTablePagination,
- *       LoadingState, ErrorState, EmptyState
+ *       Skeleton, ErrorState, EmptyState
  * @used-by feature list pages
  */
 import { FlexRender, useTable, type OnChangeFn, type RowData } from "@tanstack/react-table"
 import { InboxIcon, type LucideIcon } from "lucide-react"
-import type { ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -39,16 +41,21 @@ import {
 } from "@/shared/components/data-table/DataTableToolbar"
 import { EmptyState } from "@/shared/components/empty-state/EmptyState"
 import { ErrorState } from "@/shared/components/error-state/ErrorState"
-import { LoadingState } from "@/shared/components/loading-state/LoadingState"
 import { sharedLabels } from "@/shared/labels"
+import type { ApiErrorKind } from "@/shared/lib/api/api-error"
 
 type DataTableProps<TData extends RowData> = {
   columns: DataTableColumns<TData>
   data: readonly TData[]
   getRowId?: (row: TData) => string
+  /** Pointer rested on (or keyboard focus entered) a row: prefetch its details. */
+  onRowIntent?: (row: TData) => void
 
+  /** First load only: shows skeleton rows. */
   isLoading?: boolean
-  error?: { title?: string; description?: string } | null
+  /** Any running request: a thin progress line above the rows (rows stay visible). */
+  isFetching?: boolean
+  error?: { title?: string; description?: string; message?: string; kind?: ApiErrorKind } | null
   onRetry?: () => void
   isRetrying?: boolean
 
@@ -70,11 +77,17 @@ type DataTableProps<TData extends RowData> = {
   onSortingChange?: OnChangeFn<DataTableSorting>
 }
 
+/** Hover time before a row counts as intent, so moving across the table prefetches nothing. */
+const ROW_INTENT_MS = 150
+const SKELETON_ROWS = 6
+
 export function DataTable<TData extends RowData>({
   columns,
   data,
   getRowId,
+  onRowIntent,
   isLoading = false,
+  isFetching = false,
   error,
   onRetry,
   isRetrying,
@@ -102,15 +115,30 @@ export function DataTable<TData extends RowData>({
   const headerGroups = table.getHeaderGroups()
   const rows = table.getRowModel().rows
 
+  const intentTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(intentTimer.current), [])
+  const cancelIntent = () => window.clearTimeout(intentTimer.current)
+  const startIntent = (row: TData) => {
+    cancelIntent()
+    intentTimer.current = window.setTimeout(() => onRowIntent?.(row), ROW_INTENT_MS)
+  }
+
   let body: ReactNode
   if (isLoading) {
-    body = <LoadingState />
+    body = (
+      <div role="status" aria-label={sharedLabels.states.loading} className="flex flex-col gap-3 p-3">
+        {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+          <Skeleton key={index} className="h-8 w-full" />
+        ))}
+      </div>
+    )
   } else if (error) {
     body = (
       <ErrorState
         bordered={false}
         title={error.title}
-        description={error.description}
+        kind={error.kind}
+        description={error.description ?? error.message}
         onRetry={onRetry}
         isRetrying={isRetrying}
       />
@@ -130,8 +158,15 @@ export function DataTable<TData extends RowData>({
     <div className="flex flex-col gap-4">
       <DataTableToolbar search={search} filters={filters} actions={actions} />
 
-      <div className="overflow-hidden rounded-lg border bg-card">
-        <Table aria-busy={isLoading || undefined}>
+      <div className="relative overflow-hidden rounded-lg border bg-card">
+        {isFetching && !isLoading && (
+          <div
+            role="status"
+            aria-label={sharedLabels.states.updating}
+            className="absolute inset-x-0 top-0 z-10 h-0.5 animate-pulse bg-primary"
+          />
+        )}
+        <Table aria-busy={isLoading || isFetching || undefined}>
           <TableHeader className="bg-muted">
             {headerGroups.map((headerGroup) => (
               <TableRow key={headerGroup.id}>
@@ -146,7 +181,15 @@ export function DataTable<TData extends RowData>({
           {!body && (
             <TableBody>
               {rows.map((row) => (
-                <TableRow key={row.id}>
+                <TableRow
+                  key={row.id}
+                  {...(onRowIntent && {
+                    onMouseEnter: () => startIntent(row.original),
+                    onMouseLeave: cancelIntent,
+                    onFocus: () => startIntent(row.original),
+                    onBlur: cancelIntent,
+                  })}
+                >
                   {row.getAllCells().map((cell) => (
                     <TableCell key={cell.id}>
                       <FlexRender cell={cell} />

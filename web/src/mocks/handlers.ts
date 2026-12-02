@@ -1,7 +1,11 @@
 import { delay, http, HttpResponse } from "msw"
+import type { PathParams } from "msw"
+import type { components } from "@/api/schema"
 import { subscriptionsHandlers } from "@/mocks/subscriptions"
 import { MOCK_PRODUCTS } from "./data/products"
-import { MOCK_GRANDMAS , getMockGrandmaDetail} from "./data/grandmas"
+import { MOCK_GRANDMAS, findMockVoiceMessage, getMockGrandmaDetail } from "./data/grandmas"
+
+type Schemas = components["schemas"]
 
 const productsHandlers = [
   http.get("/api/v1/products", async ({ request }) => {
@@ -45,23 +49,45 @@ const productsHandlers = [
 ]
 
 const grandmasHandlers = [
-  http.get("/api/v1/grandmas", async ({ request }) => {
+  http.get<PathParams, never, Schemas["GrandmaPage"] | Schemas["ErrorResponse"]>("/api/v1/grandmas", async ({ request }) => {
     await delay(300)
     const sp = new URL(request.url).searchParams
 
-    const q = sp.get("q")?.trim() ?? ""
+    const rawQuery = sp.get("q") ?? ""
     const month = sp.get("is_grandma_of_month")
     const page = Number(sp.get("page") ?? 1)
     const limit = Number(sp.get("limit") ?? 20)
+    const details: NonNullable<Schemas["ErrorResponse"]["error"]["details"]> = []
 
+    if (Array.from(rawQuery).length > 100) {
+      details.push({ field: "q", code: "max_length", message: "يجب ألا يتجاوز البحث 100 حرف." })
+    }
+    if (month !== null && month !== "true" && month !== "false") {
+      details.push({ field: "is_grandma_of_month", code: "invalid", message: "اختر قيمة منطقية صالحة." })
+    }
+    if (!Number.isInteger(page) || page < 1) {
+      details.push({ field: "page", code: "invalid", message: "رقم الصفحة يجب أن يكون عددًا صحيحًا موجبًا." })
+    }
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      details.push({ field: "limit", code: "invalid", message: "حجم الصفحة يجب أن يكون بين 1 و100." })
+    }
+    if (details.length) {
+      return HttpResponse.json<Schemas["ErrorResponse"]>(
+        { error: { code: "VALIDATION_ERROR", message: "بعض حقول الطلب غير صالحة.", details } },
+        { status: 422 },
+      )
+    }
+
+    const q = rawQuery.trim()
     const list = MOCK_GRANDMAS.filter(
       (g) =>
+        g.status !== "pending" &&
         (!q || g.name.includes(q)) &&
         (month === null || String(g.is_grandma_of_month) === month)
     )
 
     const start = (page - 1) * limit
-    return HttpResponse.json({
+    return HttpResponse.json<Schemas["GrandmaPage"]>({
       data: list.slice(start, start + limit),
       meta: {
         page,
@@ -71,17 +97,29 @@ const grandmasHandlers = [
       },
     })
   }),
-  
-   http.get("/api/v1/grandmas/:id", async ({ params }) => {
+
+  http.get<{ grandmaId: string }>("/api/v1/grandmas/:grandmaId", async ({ params, request }) => {
     await delay(300)
-    const detail = getMockGrandmaDetail(String(params.id))
+    const detail = getMockGrandmaDetail(params.grandmaId, new URL(request.url).origin)
     if (!detail) {
-      return HttpResponse.json(
-        { error: { code: "NOT_FOUND", message: "Resource not found." } },
-        { status: 404 }
+      return HttpResponse.json<Schemas["ErrorResponse"]>(
+        { error: { code: "NOT_FOUND", message: "الجدّة غير موجودة." } },
+        { status: 404 },
       )
     }
     return HttpResponse.json(detail)
+  }),
+
+  http.get<{ voiceMessageUuid: string }>("/api/v1/voice-messages/:voiceMessageUuid", async ({ params, request }) => {
+    await delay(300)
+    const message = findMockVoiceMessage(params.voiceMessageUuid, new URL(request.url).origin)
+    if (!message) {
+      return HttpResponse.json<Schemas["ErrorResponse"]>(
+        { error: { code: "NOT_FOUND", message: "الرسالة الصوتية غير موجودة." } },
+        { status: 404 },
+      )
+    }
+    return HttpResponse.json(message)
   }),
 ]
 

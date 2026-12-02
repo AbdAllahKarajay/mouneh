@@ -1,6 +1,7 @@
 import type { components } from "@/api/schema"
 
-type ApiGrandma = components["schemas"]["Grandma"]
+type Schemas = components["schemas"]
+type ApiGrandma = Schemas["Grandma"]
 
 const BIO = "الأكل من إيدين تيتة إلو لذة خاصة"
 
@@ -13,7 +14,6 @@ function make(id: string, name: string, month = false): ApiGrandma {
     bio: BIO,
     status: "active",
     is_grandma_of_month: month,
-    avg_rating: 4.9,
   }
 }
 
@@ -26,27 +26,37 @@ export const MOCK_GRANDMAS: ApiGrandma[] = [
   make("6", "تيتة أم محمد"),
 ]
 
-type ApiGrandmaDetail = components["schemas"]["GrandmaDetail"]
+function getMockVoiceMessage(grandma: ApiGrandma, origin: string): Schemas["VoiceMessagePublic"] {
+  const uuid = `00000000-0000-4000-8000-${grandma.id.padStart(12, "0")}`
 
-export function getMockGrandmaDetail(id: string): ApiGrandmaDetail | undefined {
-  const g = MOCK_GRANDMAS.find((item) => item.id === id)
+  return {
+    uuid,
+    audio_url: new URL("/audio/sample.mp3", origin).href,
+    public_url: new URL(`/voice-messages/${uuid}`, origin).href,
+    title: `اسمع ${grandma.name}`,
+    grandma: { id: grandma.id, name: grandma.name },
+  }
+}
+
+export function findMockVoiceMessage(uuid: string, origin: string): Schemas["VoiceMessagePublic"] | undefined {
+  return MOCK_GRANDMAS
+    .filter((grandma) => grandma.status !== "pending")
+    .map((grandma) => getMockVoiceMessage(grandma, origin))
+    .find((message) => message.uuid === uuid.toLowerCase())
+}
+
+export function getMockGrandmaDetail(id: string, origin: string): Schemas["GrandmaDetail"] | undefined {
+  const g = MOCK_GRANDMAS.find((item) => item.id === id && item.status !== "pending")
   if (!g) return undefined
 
   return {
     ...g,
     story: `تستيقظ ${g.name} مع الفجر لتفقد مرطبانات المكدوس ومربى الورد في شرفة بيتها، وتنتظر رسائلها الصوتية مع كل صندوق.`,
     recipes: [
-      { id: `${id}-1`, grandma_id: id, title: "ورق عنب" },
-      { id: `${id}-2`, grandma_id: id, title: "مقلوبة" },
-      { id: `${id}-3`, grandma_id: id, title: "مربى مشمش" },
+      { id: `${id}1`, grandma_id: id, title: "ورق عنب" },
+      { id: `${id}2`, grandma_id: id, title: "مقلوبة" },
+      { id: `${id}3`, grandma_id: id, title: "مربى مشمش" },
     ],
-    voice_messages: [
-      {
-        uuid: `00000000-0000-4000-8000-00000000000${id}`,
-        audio_url: "/audio/sample.mp3",
-        title: `اسمع ${g.name}`,
-        grandma: { id: g.id, name: g.name },
-      },
-    ],
+    voice_messages: [getMockVoiceMessage(g, origin)],
   }
 }

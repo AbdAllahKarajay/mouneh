@@ -10,12 +10,14 @@ export function toGrandmaDetail(g: ApiGrandmaDetail): GrandmaDetail {
     id: g.id,
     name: g.name,
     image: g.image_url ?? undefined,
-    rating: g.avg_rating ?? null,
+    rating: null,
     story: g.story ?? g.bio ?? undefined,
-    audio: voice
-      ? { title: voice.title ?? `اسمع ${g.name}`, src: voice.audio_url }
-      : undefined,
+    audio: voice && {
+      uuid: voice.uuid,
+      title: voice.title ?? `اسمع ${g.name}`,
+      src: voice.audio_url,
+      publicUrl: voice.public_url,
+    },
     recipes: g.recipes.map((r) => ({ id: r.id, title: r.title })),
-    // TODO: productsCount / reviewsCount عند إضافتهم بالـ API
   }
 }

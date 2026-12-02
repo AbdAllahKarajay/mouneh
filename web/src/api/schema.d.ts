@@ -165,7 +165,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get my profile */
+        /**
+         * Get my profile
+         * @description Admin profiles include the assigned permission keys. Super Admin has all admin capabilities by role.
+         *     Authorization reads current assignments on each request; a permission change applies to the next request.
+         *     Clients should refresh this profile on dashboard entry and after a 403 (ADR-026).
+         */
         get: operations["getMyProfile"];
         put?: never;
         post?: never;
@@ -405,7 +410,7 @@ export interface paths {
         };
         /**
          * Grandma page
-         * @description Story, bio, recipes, active voice messages and computed rating (§3.3). Products come from `GET /products?grandma_id=`.
+         * @description Story, bio, recipes and active voice messages (§3.3). Products come from `GET /products?grandma_id=`.
          */
         get: operations["getGrandma"];
         put?: never;
@@ -1177,6 +1182,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/voice-messages/{voiceMessageId}/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                voiceMessageId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download a printable QR image for a voice message
+         * @description Encodes VoiceMessage.public_url, which contains the immutable UUID rather than the audio URL.
+         *     The same QR may be printed for every physical unit of a box product linked to this message.
+         *     The image is generated on demand and is not stored in the database (ADR-026).
+         */
+        get: operations["adminDownloadVoiceMessageQr"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/uploads/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a product image
+         * @description Stores the image in Amazon S3 in production and returns a stable URL for ProductImageInput.image_url.
+         *     Accepts JPEG, PNG, or WebP up to 5 MiB. The server checks actual file content and size and chooses the storage name (ADR-026).
+         */
+        post: operations["adminUploadProductImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/uploads/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a grandma voice recording
+         * @description Stores the recording in Amazon S3 in production and returns a stable URL for VoiceMessageInput.audio_url.
+         *     Accepts MP3 or M4A up to 20 MiB. The server checks actual file content and size and chooses the storage name (ADR-026).
+         */
+        post: operations["adminUploadGrandmaAudio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/categories": {
         parameters: {
             query?: never;
@@ -1794,7 +1865,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/orders/{orderId}/review": {
+    "/orders/{orderId}/reviews": {
         parameters: {
             query?: never;
             header?: never;
@@ -1806,10 +1877,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Review a delivered order
-         * @description One review per delivered order (ADR-018). Rating 1-5, optional comment. Published immediately, no moderation, edit or delete route (spec §30, §37).
+         * Review selected products in a delivered order
+         * @description Submit one or more selected unreviewed order items; reviewing all products is optional.
+         *     Remaining items may be submitted later within the same window. Each item can be reviewed once.
+         *     The caller must own the delivered order, and every submitted item must belong to it.
+         *     The window ends exactly 7 x 24 hours after the first delivered status-history timestamp.
+         *     Server time must be strictly before review_deadline. Each rating is 1-5 with an optional comment.
+         *     The batch commits atomically. Published immediately; no moderation, edit or delete route (ADR-029).
+         *     Returns 409 ORDER_NOT_DELIVERED before delivery, REVIEW_WINDOW_EXPIRED at/after the deadline,
+         *     or REVIEW_ALREADY_EXISTS for repeated items in the batch or items already reviewed. Foreign/missing resources return 404.
          */
-        post: operations["createOrderReview"];
+        post: operations["createOrderItemReviews"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1914,6 +1992,11 @@ export interface components {
         CancellationRequestStatus: "pending" | "approved" | "rejected";
         /** @enum {string} */
         VoiceMessageStatus: "active" | "inactive";
+        /**
+         * @description One of the official function-level permission keys (ADR-019).
+         * @enum {string}
+         */
+        PermissionKey: "dashboard.view_stats" | "dashboard.view_attention_orders" | "dashboard.view_upcoming_deliveries" | "orders.view" | "orders.accept_reject" | "orders.update_status" | "orders.cancel" | "orders.manage_payment_shipping" | "products.view" | "products.create_edit" | "products.manage_price_stock" | "products.manage_availability_publish" | "grandmas.view" | "grandmas.create_edit" | "grandmas.change_status" | "grandmas.set_of_month" | "subscriptions.view" | "subscriptions.manage_plans" | "subscriptions.view_deliveries" | "subscriptions.update_delivery_status" | "customers.view" | "customers.view_addresses" | "customers.view_orders_subscriptions" | "reports.orders_sales" | "reports.subscriptions" | "reports.grandma_dues";
         /** @enum {string} */
         NotificationStatus: "unread" | "read";
         /** @enum {string} */
@@ -2003,6 +2086,19 @@ export interface components {
             status: components["schemas"]["UserStatus"];
             created_at: components["schemas"]["Timestamp"];
             updated_at: components["schemas"]["Timestamp"];
+        };
+        MyProfile: components["schemas"]["User"] & {
+            /**
+             * @description Required for role `admin`: assigned permission keys from the official catalogue.
+             *     Omitted for `customer` and `super_admin`; super_admin bypasses permission-key checks by role.
+             * @example [
+             *       "orders.view",
+             *       "orders.accept_reject",
+             *       "products.view",
+             *       "products.manage_price_stock"
+             *     ]
+             */
+            permissions?: components["schemas"]["PermissionKey"][];
         };
         UserPage: {
             data: components["schemas"]["User"][];
@@ -2113,10 +2209,13 @@ export interface components {
             created_at?: components["schemas"]["Timestamp"];
             updated_at?: components["schemas"]["Timestamp"];
         };
-        CategoryAdmin: components["schemas"]["Category"] & Record<string, never>;
+        CategoryAdmin: components["schemas"]["Category"] & {
+            allows_shipping: boolean;
+        };
         CategoryInput: {
             name: string;
             status: components["schemas"]["CategoryStatus"];
+            allows_shipping: boolean;
         };
         Season: {
             id: components["schemas"]["Id"];
@@ -2151,11 +2250,6 @@ export interface components {
             bio?: string | null;
             status: components["schemas"]["GrandmaStatus"];
             is_grandma_of_month: boolean;
-            /**
-             * Format: double
-             * @description Computed from her products' reviews (§3.3). Not stored.
-             */
-            readonly avg_rating?: number | null;
         };
         GrandmaPage: {
             data: components["schemas"]["Grandma"][];
@@ -2213,6 +2307,11 @@ export interface components {
             grandma_id: components["schemas"]["Id"];
             /** Format: uri */
             audio_url: string;
+            /**
+             * Format: uri
+             * @description Stable public website voice page URL containing uuid; this URL is encoded in the printable QR image.
+             */
+            readonly public_url: string;
             title?: string | null;
             status: components["schemas"]["VoiceMessageStatus"];
             created_at?: components["schemas"]["Timestamp"];
@@ -2224,6 +2323,11 @@ export interface components {
             uuid: string;
             /** Format: uri */
             audio_url: string;
+            /**
+             * Format: uri
+             * @description Public voice page URL containing uuid.
+             */
+            readonly public_url: string;
             title?: string | null;
             grandma: components["schemas"]["GrandmaRef"];
         };
@@ -2232,6 +2336,13 @@ export interface components {
             audio_url: string;
             title?: string | null;
             status: components["schemas"]["VoiceMessageStatus"];
+        };
+        MediaUploadResult: {
+            /**
+             * Format: uri
+             * @description Stable media URL to submit as image_url or audio_url; never a temporary signed upload URL.
+             */
+            url: string;
         };
         ProductImage: {
             id: components["schemas"]["Id"];
@@ -2272,7 +2383,7 @@ export interface components {
             readonly availability: components["schemas"]["AvailabilityLabel"];
             /**
              * Format: double
-             * @description Derived from delivered orders that contain this product (ADR-018). Not stored.
+             * @description Average of submitted reviews for this product only (ADR-029). Not stored.
              */
             readonly rating_avg?: number | null;
             images: components["schemas"]["ProductImage"][];
@@ -2558,8 +2669,13 @@ export interface components {
             preview?: components["schemas"]["OrderPreview"];
         };
         OrderItem: {
+            /** @description Existing review for this order item, or null if not yet reviewed. */
+            review?: components["schemas"]["Review"] | null;
+            /** @description True only for an unreviewed item in a delivered order before review_deadline (ADR-029). */
+            readonly can_review?: boolean;
             id: components["schemas"]["Id"];
             product_id: components["schemas"]["Id"];
+            /** @description Product name snapshot at order time (ADR-028, O1). Independent of later catalog renames. */
             product_name: string;
             /** Format: double */
             quantity: number;
@@ -2680,7 +2796,7 @@ export interface components {
             customer_notes?: string | null;
             /** @description Admin only. */
             delivery_responsible_note?: string | null;
-            reject_reason?: string | null;
+            /** @description Reason when the order becomes `cancelled` (admin rejection, admin cancellation, or optional customer cancellation). There is no separate `reject_reason` (ADR-028, O2). */
             cancel_reason?: string | null;
             readonly can_cancel: boolean;
             /** Format: date-time */
@@ -2697,7 +2813,11 @@ export interface components {
                 order_hours_from?: components["schemas"]["TimeOfDay"] | null;
                 order_hours_to?: components["schemas"]["TimeOfDay"] | null;
             } | null;
-            review?: components["schemas"]["Review"] | null;
+            /**
+             * Format: date-time
+             * @description First delivered status timestamp plus 7 days; null before delivery. Used with item can_review for the My Orders rating button.
+             */
+            readonly review_deadline?: string | null;
         };
         AdminOrder: components["schemas"]["Order"] & {
             grandma: components["schemas"]["GrandmaAdminRef"];
@@ -2711,7 +2831,8 @@ export interface components {
         };
         Review: {
             id: components["schemas"]["Id"];
-            order_id: components["schemas"]["Id"];
+            order_item_id: components["schemas"]["Id"];
+            product_id: components["schemas"]["Id"];
             /** @description Stars (1-5). */
             rating: number;
             comment?: string | null;
@@ -2719,21 +2840,25 @@ export interface components {
             created_at: components["schemas"]["Timestamp"];
             updated_at?: components["schemas"]["Timestamp"];
         };
-        ReviewInput: {
-            rating: number;
-            comment?: string;
+        OrderReviewsInput: {
+            /** @description Any nonempty subset of eligible order items; all products need not be reviewed. Repeated order_item_id values are rejected. */
+            reviews: {
+                order_item_id: components["schemas"]["Id"];
+                rating: number;
+                comment?: string;
+            }[];
         };
         SubscriptionPlan: {
             id: components["schemas"]["Id"];
             grandma: components["schemas"]["GrandmaRef"];
             season_id?: components["schemas"]["Id"] | null;
-            /** @description The plan's box product (`box_id`). Whether plans have their own contents is still open (A-02). */
-            box?: components["schemas"]["Product"] | null;
+            /** @description The linked catalog box product (`box_id` → `boxes.product_id`, ADR-027). Plan delivery contents are the box's `box.items`; there is no separate plan-contents table. */
+            box: components["schemas"]["Product"];
             plan_type: components["schemas"]["PlanType"];
             name: string;
             /** Format: uri */
             image_url?: string | null;
-            /** @description Boxes only, excluding delivery fees (ERD v2). */
+            /** @description Plan subscription price, excluding per-delivery zone fees (ERD v2). Independent of the linked box product's catalog price (ADR-027). */
             price: components["schemas"]["Money"];
             duration_days: number;
             deliveries_count: number;
@@ -2743,7 +2868,7 @@ export interface components {
         };
         AdminSubscriptionPlan: components["schemas"]["SubscriptionPlan"] & {
             grandma?: components["schemas"]["GrandmaAdminRef"];
-            box?: components["schemas"]["AdminProduct"] | null;
+            box?: components["schemas"]["AdminProduct"];
         };
         SubscriptionPlanPage: {
             data: components["schemas"]["SubscriptionPlan"][];
@@ -2756,8 +2881,8 @@ export interface components {
         SubscriptionPlanInput: {
             grandma_id: components["schemas"]["Id"];
             season_id?: components["schemas"]["Id"] | null;
-            /** @description A box product of the same grandma. */
-            box_id?: components["schemas"]["Id"] | null;
+            /** @description The catalog box product (`boxes.product_id`) for this grandma. Plan contents follow that box's items (ADR-027). */
+            box_id: components["schemas"]["Id"];
             plan_type: components["schemas"]["PlanType"];
             name: string;
             /** Format: uri */
@@ -2980,6 +3105,24 @@ export interface components {
                  *       }
                  *     }
                  */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Uploaded file exceeds the media-specific size limit. */
+        UploadTooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Uploaded file has an unsupported or mismatched media type. */
+        UnsupportedUploadType: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
@@ -3388,7 +3531,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["User"];
+                    "application/json": components["schemas"]["MyProfile"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -4982,6 +5125,97 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    adminDownloadVoiceMessageQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                voiceMessageId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Printable PNG QR image. */
+            200: {
+                headers: {
+                    /** @description Attachment filename for printing. */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminUploadProductImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Image stored. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaUploadResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["UploadTooLarge"];
+            415: components["responses"]["UnsupportedUploadType"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminUploadGrandmaAudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Audio stored. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaUploadResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["UploadTooLarge"];
+            415: components["responses"]["UnsupportedUploadType"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     adminListCategories: {
         parameters: {
             query?: never;
@@ -6070,7 +6304,7 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
-    createOrderReview: {
+    createOrderItemReviews: {
         parameters: {
             query?: never;
             header?: never;
@@ -6081,7 +6315,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReviewInput"];
+                "application/json": components["schemas"]["OrderReviewsInput"];
             };
         };
         responses: {
@@ -6091,7 +6325,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Review"];
+                    "application/json": components["schemas"]["Review"][];
                 };
             };
             401: components["responses"]["Unauthorized"];

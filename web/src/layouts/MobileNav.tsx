@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet"
 import { ASSETS } from "@/lib/assets"
 import { cn } from "@/lib/utils"
-import { BOXES_LINK, NAV_LINKS, PROMO_NAV_LINKS } from "./NavLinks"
+import { BOXES_LINK, MENU_LINKS, PROMO_NAV_LINKS } from "./NavLinks"
 
 export function MobileNav() {
     const [open, setOpen] = useState(false)
@@ -51,7 +51,7 @@ export function MobileNav() {
 
             <nav aria-label="قائمة الموبايل" className="overflow-y-auto px-4">
             <ul className="flex flex-col gap-1">
-                {NAV_LINKS.map((link) => (
+                {MENU_LINKS.map((link) => (
                 <li key={link.to}>
                     <NavLink
                     to={link.to}

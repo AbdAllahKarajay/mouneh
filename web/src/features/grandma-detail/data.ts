@@ -1,3 +1,4 @@
+import type { components } from "@/api/schema"
 import type { ProductCategory } from "@/features/products/types"
 
 export type GrandmaRecipe = {
@@ -11,9 +12,10 @@ export type GrandmaDetail = {
   image?: string
   rating: number | null
   story?: string
-  audio?: {
+  audio?: Pick<components["schemas"]["VoiceMessagePublic"], "uuid"> & {
     title: string
     src: string
+    publicUrl: components["schemas"]["VoiceMessagePublic"]["public_url"]
     quote?: string
     duration?: string
   }

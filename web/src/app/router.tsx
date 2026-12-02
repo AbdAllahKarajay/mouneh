@@ -7,6 +7,11 @@ import { GrandmasPage } from "@/features/grandmas/GrandmasPage"
 import { GrandmaDetailPage } from "@/features/grandma-detail/GrandmaDetailPage"
 import { MainLayout } from "@/layouts/MainLayout"
 import { SubscriptionsPage } from "@/features/subscriptions/SubscriptionsPage"
+import { SubscriptionDetailPage } from "@/features/subscriptions/SubscriptionDetailPage"
+import { SubscriptionCheckoutPage } from "@/features/subscriptions/SubscriptionCheckoutPage"
+import { SubscriptionPaymentPage } from "@/features/subscriptions/SubscriptionPaymentPage"
+import { ROUTES } from "@/lib/routes"
+import { OccasionsPage } from "@/features/occasions/OccasionsPage"
 import { GuestOnly } from "@/shared/auth/GuestOnly" // Part B (E4)
 import { LoginPage } from "@/features/auth/pages/LoginPage" // Part B (E4)
 import { RegisterPage } from "@/features/auth/pages/RegisterPage" // Part B (E4)
@@ -24,7 +29,11 @@ export const router = createBrowserRouter([
       { path: "grandmas", element: <GrandmasPage /> },
       { path: "grandmas/:grandmaId", element: <GrandmaDetailPage /> },
       { path: "subscriptions", element: <SubscriptionsPage /> },
+      { path: "subscriptions/:planId", element: <SubscriptionDetailPage /> },
+      { path: "subscriptions/:planId/checkout", element: <SubscriptionCheckoutPage /> },
+      { path: ROUTES.subscriptionPayment(":planId"), element: <SubscriptionPaymentPage /> },
       { path: "*", element: <Navigate to="/" replace /> },
+      { path: "events", element: <OccasionsPage /> },
     ],
   },
   // Part B (E4): auth pages are full-screen in Figma — no Header/Footer, so they sit outside MainLayout.

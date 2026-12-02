@@ -6,21 +6,25 @@ export type FeatureItem = {
   id: string
   title: string
   description: string
+  icon?: string
 }
 
 export const FEATURES: readonly FeatureItem[] = [
   {
     id: "real-grandmas",
+    icon: "/images/hands.png",
     title: "بأيدي جدات حقيقيات",
     description: "وصفات تراثية أصيلة 100%",
   },
   {
     id: "voice-message",
+    icon: "/images/voice-note.png",
     title: "رسالة صوتية مع كل صندوق",
     description: "عبر رمز QR مكتوب على البطاقة",
   },
   {
     id: "seasonal",
+    icon: ASSETS.grandmaIcon,
     title: "مونة موسمية طازجة",
     description: "تحضر في وقتها ومكوناتها بلدية",
   },

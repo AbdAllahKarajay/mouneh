@@ -7,6 +7,7 @@ import { PurchasePanel } from "@/components/shared/product-detail/PurchasePanel"
 import { RelatedProducts } from "@/components/shared/product-detail/RelatedProducts"
 import { getRelatedProducts } from "@/components/shared/product-detail/related"
 import { BoxContents } from "./components/BoxContents"
+import { BoxFacts } from "./components/BoxFacts"
 import { findBox } from "./data"
 
 export function BoxDetailPage() {
@@ -16,7 +17,7 @@ export function BoxDetailPage() {
   if (!box) return <Navigate to="/products" replace />
 
   return (
-    <Container className="flex flex-col gap-10 py-8 md:py-10">
+    <Container className="flex max-w-[1440px] flex-col gap-10 py-8 md:py-10">
       <Breadcrumb
         items={[
           { label: "الرئيسية", to: "/" },
@@ -26,9 +27,10 @@ export function BoxDetailPage() {
         ]}
       />
 
-      <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-x-10 lg:gap-y-6">
+      <div className="grid items-start gap-8 lg:grid-cols-[367fr_423fr] lg:gap-x-11 lg:gap-y-6">
         <DetailSummary
           item={box}
+          facts={<BoxFacts facts={box.facts} />}
           className="order-2 lg:col-start-1 lg:row-start-1 lg:row-span-2"
         >
           <PurchasePanel
@@ -40,7 +42,7 @@ export function BoxDetailPage() {
         </DetailSummary>
 
         <div className="order-1 lg:col-start-2 lg:row-start-1">
-          <ProductGallery images={box.images} />
+          <ProductGallery images={box.images} layout="box" />
         </div>
 
         <div className="order-3 lg:col-start-2 lg:row-start-2">

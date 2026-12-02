@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom"
+import { cn } from "@/lib/utils"
 
 export type Crumb = { label: string; to?: string }
 
-export function Breadcrumb({ items }: { items: readonly Crumb[] }) {
+export function Breadcrumb({ items, className }: { items: readonly Crumb[]; className?: string }) {
   return (
     <nav aria-label="مسار التنقل">
-      <ol className="flex flex-wrap items-center gap-1.5 text-base leading-none font-normal text-[#766452]">
+      <ol className={cn("flex flex-wrap items-center gap-1.5 text-base leading-none font-normal text-[#766452]", className)}>
         {items.map((item, index) => {
           const isLast = index === items.length - 1
           return (

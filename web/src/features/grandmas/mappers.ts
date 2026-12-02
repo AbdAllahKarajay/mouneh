@@ -8,7 +8,7 @@ export function toCardData(g: ApiGrandma): GrandmaCardData {
     id: g.id,
     name: g.name,
     description: g.bio ?? g.story ?? "",
-    rating: g.avg_rating ?? null,
+    rating: null,
     image: g.image_url ?? undefined,
   }
 }

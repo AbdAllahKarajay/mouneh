@@ -1,27 +1,28 @@
 import { Container } from "@/components/shared/Container"
-import { ASSETS } from "@/lib/assets"
 import { FEATURES } from "../data"
 
 export function FeaturesStrip() {
     return (
-        <section aria-label="مميزات مونة" className="bg-brand-sand py-8">
-        <Container>
-            <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <section aria-label="مميزات مونة" className="bg-brand-sand py-8 xl:py-11">
+        <Container className="max-w-328.75">
+            <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[1fr_1fr_1fr_1.12fr] xl:gap-8 min-[1400px]:gap-12">
             {FEATURES.map((feature) => (
-                <li key={feature.id} className="flex items-center gap-3">
-                <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-white p-2">
+                <li key={feature.id} className="flex items-start gap-3 xl:gap-5">
+                <div aria-hidden="true" className="flex h-14.25 w-14.75 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-brand-sand bg-neutral-50">
+                    {feature.icon && (
                     <img
-                    src={ASSETS.grandmaIcon}
+                    src={feature.icon}
                     alt=""
                     loading="lazy"
-                    className="size-full object-contain"
+                    className={feature.id === "seasonal" ? "w-22 max-w-none shrink-0" : "size-8.25 object-contain"}
                     />
+                    )}
                 </div>
-                <div>
-                    <h3 className="text-[15px] leading-6 font-bold text-brand-ink">
+                <div className="space-y-0.5 min-[1400px]:whitespace-nowrap">
+                    <h3 className="text-base leading-6.25 font-light text-brand-ink xl:text-xl">
                     {feature.title}
                     </h3>
-                    <p className="text-sm leading-6 text-brand-ink/75">
+                    <p className="text-sm leading-5 font-light text-[#5c473e] xl:text-base">
                     {feature.description}
                     </p>
                 </div>

@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
 import { http } from "@/api/client"
 import type { components } from "@/api/schema"
+import { listGrandmas } from "@/features/grandmas/api"
 import { toCardData as toGrandmaCard } from "@/features/grandmas/mappers"
 import { toCardData as toProductCard } from "@/features/products/mappers"
 import { toGrandmaOfMonth, toSeasonBox } from "./mappers"
 
 type ProductPage = components["schemas"]["ProductPage"]
-type GrandmaPage = components["schemas"]["GrandmaPage"]
 
 export function useBestSellers() {
   return useQuery({
@@ -23,23 +23,15 @@ export function useBestSellers() {
 export function useHomeGrandmas() {
   return useQuery({
     queryKey: ["home", "grandmas"],
-    queryFn: async () => {
-      const { data } = await http.get<GrandmaPage>("/grandmas", {
-        params: { limit: 4 },
-      })
-      return data.data.map(toGrandmaCard)
-    },
+    queryFn: async ({ signal }) => (await listGrandmas({ limit: 4 }, signal)).data.map(toGrandmaCard),
   })
 }
 
 export function useGrandmaOfTheMonth() {
   return useQuery({
     queryKey: ["home", "grandma-of-month"],
-    queryFn: async () => {
-      const { data } = await http.get<GrandmaPage>("/grandmas", {
-        params: { is_grandma_of_month: true, limit: 1 },
-      })
-      const grandma = data.data[0]
+    queryFn: async ({ signal }) => {
+      const { data: [grandma] } = await listGrandmas({ is_grandma_of_month: true, limit: 1 }, signal)
       return grandma ? toGrandmaOfMonth(grandma) : null
     },
   })

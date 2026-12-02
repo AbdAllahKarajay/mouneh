@@ -1,10 +1,16 @@
 import { Info } from "lucide-react"
 import { Container } from "@/components/shared/Container"
 import { ASSETS } from "@/lib/assets"
-import { SubscriptionCard } from "./components/SubscriptionCard"
-import { SUBSCRIPTION_SECTIONS } from "./data"
+import { SubscriptionCard } from "@/features/subscriptions/components/SubscriptionCard"
+import { SUBSCRIPTION_SECTIONS } from "@/features/subscriptions/data"
+import { useSubscriptionPlans } from "@/features/subscriptions/api"
+import { SubscriptionLoading } from "@/features/subscriptions/components/SubscriptionLoading"
 
 export function SubscriptionsPage() {
+  const { data: plans, isPending, refetch } = useSubscriptionPlans()
+
+  if (!plans) return <SubscriptionLoading pending={isPending} retry={() => refetch()} />
+
   return (
     <div className="min-h-full bg-[#fffdf8]">
       <Container className="flex max-w-[1324px] flex-col gap-8 pt-6 pb-9 md:gap-12 md:pb-[52px]">
@@ -48,12 +54,10 @@ export function SubscriptionsPage() {
               <p className="text-lg leading-[22px] font-light text-[#5c473e]">{section.description}</p>
             </header>
             <div className="grid gap-7 sm:grid-cols-2 md:grid-cols-3">
-              {section.plans.map((plan) => (
+              {plans.filter((plan) => plan.type === section.id).map((plan) => (
                 <SubscriptionCard
                   key={plan.id}
-                  name={plan.name}
-                  deliveries={section.deliveries}
-                  price={section.price}
+                  plan={plan}
                 />
               ))}
             </div>

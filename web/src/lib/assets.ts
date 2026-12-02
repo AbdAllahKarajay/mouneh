@@ -4,10 +4,12 @@ export const ASSETS = {
   subscriptionHero: "/images/boxes-mouneh.jpg",
   subscriptionDecoration: "/images/hero-subscribe.png",
   subscriptionBox: "/images/boxes-subscribe.jpg",
+  subscriptionSteps: "/images/done-sup-img.jpg",
   heroPantry: "/images/hero-pantry.webp",
   grandmaIcon: "/images/grandma-icon.png",
 
   hospitalityTable: "/images/hospitality-table.png",
+  occasions: "/images/occasions.png",
   shippingDots: "/images/shipping-dots.png",
   shippingRoutes: "/images/shipping-routes.png",
 

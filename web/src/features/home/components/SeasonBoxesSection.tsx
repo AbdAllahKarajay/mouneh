@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { SectionTitle } from "@/components/shared/SectionTitle"
 import { StatusMessage } from "@/components/shared/StatusMessage"
@@ -11,15 +12,15 @@ export function SeasonBoxesSection() {
 
     return (
         <section aria-labelledby="season-boxes-title">
-        <Container>
-            <SectionTitle
-            id="season-boxes-title"
-            className="text-brand-burgundy"
-            >
-            صناديق الموسم
-            </SectionTitle>
+        <Container className="max-w-[1356px]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+                <SectionTitle id="season-boxes-title" className="xl:leading-10">صناديق الموسم</SectionTitle>
+                <Link to="/products?category=boxes" className="text-lg font-normal text-[#5c473e] hover:underline xl:me-3 xl:text-[22px]">
+                    جميع الصناديق
+                </Link>
+            </div>
 
-            <div className="mt-6">
+            <div className="mt-6 xl:mt-[35px]">
             {isPending ? (
                 <StatusMessage>جاري تحميل الصناديق...</StatusMessage>
             ) : isError ? (
@@ -27,7 +28,7 @@ export function SeasonBoxesSection() {
                 صار خطأ أثناء تحميل الصناديق.
                 </StatusMessage>
             ) : (
-                <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:min-h-[396px]">
                 {boxes.map((box) => (
                     <li key={box.id}>
                     <BoxCard box={box} />

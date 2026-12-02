@@ -17,11 +17,11 @@ export function ProductsPage() {
   } = useProductFilters()
 
   return (
-    <Container className="flex flex-col gap-6 py-8 md:py-10">
+    <Container className="flex max-w-341.5 flex-col gap-6 py-8 md:py-10">
       <ProductsBanner />
       <ProductSearch value={query} onChange={setQuery} />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[280px_1fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[268px_minmax(0,1fr)]">
         <ProductFilters
           value={draft}
           onChange={updateDraft}
@@ -49,7 +49,7 @@ export function ProductsPage() {
               <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {products.map((product) => (
                   <li key={product.id}>
-                    <ProductCard product={product} />
+                    <ProductCard product={product} variant="catalog" />
                   </li>
                 ))}
               </ul>

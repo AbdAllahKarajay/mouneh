@@ -142,7 +142,7 @@ export function PurchasePanel({
         </div>
 
         {note && (
-          <p className="mt-4 rounded-lg bg-brand-sand px-3 py-2.5 text-xs leading-5 text-brand-ink/75">
+          <p className="mt-4 rounded-lg bg-brand-sand px-3 py-2.5 text-right font-[Tahoma,sans-serif] text-[13px]/[22.75px] font-normal tracking-normal text-[#665547]">
             {note}
           </p>
         )}

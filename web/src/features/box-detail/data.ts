@@ -9,10 +9,15 @@ export type BoxItem = {
   id: string
   name: string
   quantity: string
-  image: string
+  image?: string
 }
 
-export type BoxDetail = DetailSummaryData & {
+export type BoxFact = DetailSummaryData["facts"][number] & {
+  kind: "preparation" | "scheduling" | "storage"
+}
+
+export type BoxDetail = Omit<DetailSummaryData, "facts"> & {
+  facts: readonly BoxFact[]
   id: string
   shortName: string
   category: { label: string; href: string }
@@ -41,9 +46,9 @@ export const BOX_DETAILS: Record<string, BoxDetail> = {
     description:
       "صندوق مختار بعناية من أشهر منتجات المونة الشامية التقليدية، بنكهات أصيلة من مطبخ جداتنا.",
     facts: [
-      { label: "مدة التحضير", value: "جاهز للطلب مباشر" },
-      { label: "الجدولة", value: "متاحة" },
-      { label: "التخزين", value: "حسب تعليمات كل منتج" },
+      { kind: "preparation", label: "مدة التحضير", value: "جاهز للطلب مباشر" },
+      { kind: "scheduling", label: "الجدولة", value: "متاحة" },
+      { kind: "storage", label: "التخزين", value: "حسب تعليمات كل منتج" },
     ],
     channels: { regular: true, shipping: true, events: false },
     images: [

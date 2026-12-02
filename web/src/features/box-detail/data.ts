@@ -9,7 +9,7 @@ export type BoxItem = {
   id: string
   name: string
   quantity: string
-  image: string
+  image?: string
 }
 
 export type BoxFact = DetailSummaryData["facts"][number] & {

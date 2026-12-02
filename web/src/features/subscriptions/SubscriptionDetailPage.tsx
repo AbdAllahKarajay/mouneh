@@ -6,9 +6,10 @@ import { Breadcrumb } from "@/components/shared/product-detail/Breadcrumb"
 import { Button } from "@/components/ui/button"
 import { formatPrice } from "@/components/shared/product-detail/detail"
 import { BoxContents } from "@/features/box-detail/components/BoxContents"
-import { BOX_DETAILS } from "@/features/box-detail/data"
 import { ROUTES } from "@/lib/routes"
-import { SUBSCRIPTION_PLANS } from "@/features/subscriptions/data"
+import { isNotFound } from "@/features/grandma-detail/api"
+import { useSubscriptionPlan } from "@/features/subscriptions/api"
+import { SubscriptionLoading } from "@/features/subscriptions/components/SubscriptionLoading"
 import type { SubscriptionPlanView } from "@/features/subscriptions/types"
 
 const benefits = [
@@ -18,33 +19,29 @@ const benefits = [
   "طعم شامي أصيل",
 ]
 export function SubscriptionDetailPage() {
-  const { planId } = useParams()
-  const plan = SUBSCRIPTION_PLANS.find((item) => item.id === planId)
+  const { planId = "" } = useParams()
+  const { data: plan, error, isPending, refetch } = useSubscriptionPlan(planId)
 
-  if (!plan) return <Navigate to={ROUTES.subscriptions} replace />
+  if (!planId || isNotFound(error)) return <Navigate to={ROUTES.subscriptions} replace />
+  if (!plan) return <SubscriptionLoading pending={isPending} retry={() => refetch()} />
 
   return <SubscriptionDetailPageContent key={plan.id} plan={plan} />
 }
 
 function SubscriptionDetailPageContent({ plan }: { plan: SubscriptionPlanView }) {
-  const box = BOX_DETAILS[plan.boxId]
-  const [images, setImages] = useState(() => [
-    { src: plan.coverImage!, alt: plan.name },
-    box.images[2], box.images[1], box.images[3],
-  ])
-  const [mainImage, ...thumbnails] = images
+  const [imageOrder, setImageOrder] = useState<number[]>()
+  const order = imageOrder?.length === plan.gallery.length ? imageOrder : plan.gallery.map((_, index) => index)
+  const [mainImage, ...thumbnails] = order.map((index) => plan.gallery[index])
   const facts = [
     { icon: CalendarDays, label: "مدة الاشتراك", value: plan.duration },
     { icon: Package, label: "عدد التسليمات", value: plan.deliveriesLabel },
   ]
 
   function selectImage(index: number) {
-    setImages((current) => {
-      const next = [...current]
-      next[0] = current[index]
-      next[index] = current[0]
-      return next
-    })
+    const next = [...order]
+    next[0] = order[index]
+    next[index] = order[0]
+    setImageOrder(next)
   }
 
   return (
@@ -65,7 +62,7 @@ function SubscriptionDetailPageContent({ plan }: { plan: SubscriptionPlanView })
               {plan.name}
             </h1>
             <div className="mt-2 flex items-center gap-3 text-2xl leading-none font-bold text-[#5c473e]">
-              <img src={plan.grandma.avatar} alt="" className="size-[58px] rounded-full border border-[#dfceb2] object-cover" />
+              {plan.grandma.avatar && <img src={plan.grandma.avatar} alt="" className="size-[58px] rounded-full border border-[#dfceb2] object-cover" />}
               <p>من مطبخ تيتة {plan.grandma.name}</p>
             </div>
             <p className="mt-1 text-[32px] leading-none font-bold text-brand-burgundy">{formatPrice(plan.price)}</p>
@@ -90,9 +87,9 @@ function SubscriptionDetailPageContent({ plan }: { plan: SubscriptionPlanView })
             </Button>
           </section>
 
-          <div className="grid gap-4">
+          {mainImage && <div className="grid gap-4">
             <img src={mainImage.src} alt={mainImage.alt} fetchPriority="high" className="aspect-4/3 w-full rounded-xl object-cover" />
-            <ul className="grid grid-cols-3 gap-3.5">
+            {thumbnails.length > 0 && <ul className="grid grid-cols-3 gap-3.5">
               {thumbnails.map((image, index) => (
                 <li key={index}>
                   <button
@@ -105,12 +102,12 @@ function SubscriptionDetailPageContent({ plan }: { plan: SubscriptionPlanView })
                   </button>
                 </li>
               ))}
-            </ul>
-          </div>
+            </ul>}
+          </div>}
         </div>
 
         <div className="mt-8 grid gap-5 lg:mt-11 lg:grid-cols-[minmax(0,1fr)_284px]">
-          <BoxContents items={box.contents} layout="subscription" />
+          {plan.contents.length > 0 && <BoxContents items={plan.contents} layout="subscription" />}
           <aside aria-labelledby="subscription-benefits-title" className="relative isolate min-h-[350px] overflow-hidden rounded-[18px] border border-[#dfceb2] bg-brand-cream px-7 pt-[17px] pb-[126px]">
             <h2 id="subscription-benefits-title" className="text-2xl leading-none font-bold text-brand-burgundy">مزايا الاشتراك</h2>
             <ul className="mt-5 grid gap-5 text-lg leading-tight font-light text-[#5c473e]">

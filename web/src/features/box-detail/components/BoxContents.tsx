@@ -35,12 +35,14 @@ export function BoxContents({ items, layout = "box" }: BoxContentsProps) {
               subscription && "py-[7px]"
             )}
           >
-            <img
-              src={item.image}
-              alt=""
-              loading="lazy"
-              className={cn("shrink-0 rounded-md object-cover", subscription ? "h-[41px] w-16" : "h-8 w-11")}
-            />
+            {item.image && (
+              <img
+                src={item.image}
+                alt=""
+                loading="lazy"
+                className={cn("shrink-0 rounded-md object-cover", subscription ? "h-[41px] w-16" : "h-8 w-11")}
+              />
+            )}
             <span className={cn("flex-1 font-cocon font-bold text-[#382B24]", subscription ? "text-base" : "text-[11.8px] leading-[27.2px]")}>
               {item.name}
             </span>

@@ -10,7 +10,7 @@ export function SubscriptionSummary({ plan }: { plan: SubscriptionPlanView }) {
   const shipping = plan.deliveriesCount * DELIVERY_FEE_PER_DELIVERY
   const facts = [
     { icon: CalendarDays, label: "مدة الاشتراك", value: plan.duration },
-    { icon: Package, label: "عدد التسليمات", value: `${plan.deliveriesCount} تسليمات` },
+    { icon: Package, label: "عدد التسليمات", value: plan.deliveriesQuantity },
     { icon: Truck, label: "دورية التسليم", value: plan.cadence },
   ]
 
@@ -22,11 +22,11 @@ export function SubscriptionSummary({ plan }: { plan: SubscriptionPlanView }) {
       </h2>
       <div className="space-y-[18px] p-[22px]">
         <div className="flex items-center gap-[18px]">
-          <img src={plan.coverImage} alt="" className="aspect-[145/121] w-[34%] rounded-[10px] object-cover" />
+          {plan.coverImage && <img src={plan.coverImage} alt="" className="aspect-[145/121] w-[34%] rounded-[10px] object-cover" />}
           <div className="min-w-0 space-y-2">
             <h3 className="text-2xl leading-none font-bold">{plan.name}</h3>
             <p className="flex items-center gap-2 text-base leading-none font-light">
-              <img src={plan.grandma.avatar} alt="" className="size-7 shrink-0 rounded-full object-cover" />
+              {plan.grandma.avatar && <img src={plan.grandma.avatar} alt="" className="size-7 shrink-0 rounded-full object-cover" />}
               من مطبخ تيتة {plan.grandma.name}
             </p>
             <p className="w-fit rounded-full bg-[#e5ead4] px-3 py-[5px] text-base leading-none text-brand-olive">{plan.badge}</p>
@@ -44,7 +44,7 @@ export function SubscriptionSummary({ plan }: { plan: SubscriptionPlanView }) {
           <div className="flex justify-between gap-2"><dt>سعر الاشتراك</dt><dd>{formatPrice(plan.price)}</dd></div>
           <div className="flex justify-between gap-2"><dt>رسوم التوصيل</dt><dd>{formatPrice(shipping)}</dd></div>
         </dl>
-        <p dir="rtl" className={`${hintClass} text-end`}>{plan.deliveriesCount} تسليمات × {formatPrice(DELIVERY_FEE_PER_DELIVERY)} لكل تسليمة</p>
+        <p dir="rtl" className={`${hintClass} text-end`}>{plan.deliveriesQuantity} × {formatPrice(DELIVERY_FEE_PER_DELIVERY)} لكل تسليمة</p>
         <div className="flex min-h-[55px] items-center justify-between gap-2 rounded-[10px] bg-brand-olive/10 p-[15px] text-xl leading-tight font-bold text-brand-burgundy">
           <span>المبلغ الإجمالي</span>
           <span>{formatPrice(plan.price + shipping)}</span>

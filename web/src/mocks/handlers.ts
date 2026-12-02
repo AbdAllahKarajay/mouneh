@@ -1,4 +1,5 @@
 import { delay, http, HttpResponse } from "msw"
+import { subscriptionsHandlers } from "@/mocks/subscriptions"
 import { MOCK_PRODUCTS } from "./data/products"
 import { MOCK_GRANDMAS , getMockGrandmaDetail} from "./data/grandmas"
 
@@ -89,6 +90,7 @@ export const handlers = [
     HttpResponse.json({ status: "ok", message: "MSW is working!" })
   ),
   ...productsHandlers,
- ...grandmasHandlers,
+  ...grandmasHandlers,
+  ...subscriptionsHandlers,
 ]
 

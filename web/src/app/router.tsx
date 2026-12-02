@@ -16,6 +16,10 @@ import { GuestOnly } from "@/shared/auth/GuestOnly" // Part B (E4)
 import { LoginPage } from "@/features/auth/pages/LoginPage" // Part B (E4)
 import { RegisterPage } from "@/features/auth/pages/RegisterPage" // Part B (E4)
 import { ForgotPasswordPage } from "@/features/auth/pages/ForgotPasswordPage" // Part B (E4)
+import { RequireAuth } from "@/shared/auth/RequireAuth" // Part B (E4)
+import { CartPage } from "@/features/cart/pages/CartPage" // Part B (E4)
+import { CheckoutPage } from "@/features/checkout/pages/CheckoutPage" // Part B (E4)
+import { PlaceholderPage } from "@/components/shared/PlaceholderPage" // Part B (E4)
 
 export const router = createBrowserRouter([
   {
@@ -34,6 +38,16 @@ export const router = createBrowserRouter([
       { path: ROUTES.subscriptionPayment(":planId"), element: <SubscriptionPaymentPage /> },
       { path: "*", element: <Navigate to="/" replace /> },
       { path: "events", element: <OccasionsPage /> },
+      { path: "cart", element: <CartPage /> }, // Part B (E4)
+      {
+        element: <RequireAuth />, // Part B (E4)
+        children: [
+          { path: "checkout", element: <CheckoutPage /> },
+          { path: "account", element: <PlaceholderPage title="حسابي" /> },
+          { path: "account/orders", element: <PlaceholderPage title="طلباتي" /> },
+          { path: "account/notifications", element: <PlaceholderPage title="الإشعارات" /> },
+        ],
+      },
     ],
   },
   // Part B (E4): auth pages are full-screen in Figma — no Header/Footer, so they sit outside MainLayout.

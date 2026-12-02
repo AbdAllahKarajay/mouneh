@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
 import { http } from "@/api/client"
 import type { components } from "@/api/schema"
@@ -6,6 +6,13 @@ import { isNotFound } from "@/features/grandma-detail/api"
 import { toSubscriptionPlanView } from "@/features/subscriptions/mappers"
 
 type Schemas = components["schemas"]
+type SubscriptionCheckout = {
+  subscription: Schemas["Subscription"]
+  transaction?: Schemas["PaymentTransaction"]
+}
+
+const subscriptionCheckoutKey = (subscriptionId: string) => ["subscription-checkout", subscriptionId] as const
+export const subscriptionPaymentKey = (subscriptionId: string) => ["subscription-payment", subscriptionId] as const
 
 export function useSubscriptionPlans() {
   return useQuery({
@@ -40,24 +47,55 @@ export function usePaymentMethods() {
 }
 
 export function useCreateSubscription() {
+  const queryClient = useQueryClient()
   return useMutation({
+    retry: false,
     mutationFn: async (request: Schemas["CreateSubscriptionRequest"]) => {
       const { data } = await http.post<Schemas["Subscription"]>("/subscriptions", request)
       return data
     },
+    onSuccess: (subscription) => {
+      if (subscription.status === "pending_payment") {
+        queryClient.setQueryData<SubscriptionCheckout>(subscriptionCheckoutKey(subscription.id), { subscription })
+      }
+    },
   })
 }
 
-export function useInitiatePayment() {
+export function usePendingSubscription(subscriptionId: string) {
+  return useQuery<SubscriptionCheckout>({
+    queryKey: subscriptionCheckoutKey(subscriptionId),
+    queryFn: skipToken,
+  })
+}
+
+export function useInitiatePayment(subscriptionId: string) {
+  const queryClient = useQueryClient()
   return useMutation({
+    mutationKey: subscriptionPaymentKey(subscriptionId),
+    retry: false,
     mutationFn: async (request: Schemas["CreatePaymentRequest"]) => {
       const { data } = await http.post<Schemas["PaymentInitiation"]>("/payments", request)
       return data
+    },
+    onSuccess: ({ transaction }) => {
+      queryClient.setQueryData<SubscriptionCheckout>(subscriptionCheckoutKey(subscriptionId), (checkout) =>
+        checkout && { ...checkout, transaction },
+      )
     },
   })
 }
 
 export function getSubscriptionErrorMessage(error: unknown) {
-  const message = isAxiosError<Schemas["ErrorResponse"]>(error) ? error.response?.data?.error?.message : undefined
-  return message && /\p{Script=Arabic}/u.test(message) ? message : "حدث خطأ. جرّب مرة ثانية."
+  const response = isAxiosError<Schemas["ErrorResponse"]>(error) ? error.response : undefined
+  const message = response?.data?.error?.message
+  if (message && /\p{Script=Arabic}/u.test(message)) return message
+
+  switch (response?.status) {
+    case 401: return "سجّل الدخول للمتابعة."
+    case 404: return "تعذّر العثور على الاشتراك أو الخطة."
+    case 409: return "لا يمكن متابعة العملية في الحالة الحالية للاشتراك."
+    case 422: return "تحقّق من البيانات وحاول مرة ثانية."
+    default: return "حدث خطأ. جرّب مرة ثانية."
+  }
 }

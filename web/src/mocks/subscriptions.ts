@@ -119,6 +119,7 @@ export const subscriptionsHandlers = [
       status: "pending_payment",
       start_date: body.start_date,
       payment_method: method ?? null,
+      payment_deadline: new Date(Date.parse(now) + 24 * 60 * 60 * 1000).toISOString(),
       subtotal: plan.price,
       fee_amount: fee,
       total_price: plan.price + fee,
@@ -137,12 +138,21 @@ export const subscriptionsHandlers = [
     }
     const subscription = subscriptions.get(body.subscription_id)
     if (!subscription) return error(404, "NOT_FOUND", "الاشتراك غير موجود.")
-    const method = paymentMethods.find((item) => item.id === body.payment_method_id)
+    if (subscription.status !== "pending_payment") {
+      return error(409, "INVALID_TRANSITION", "الاشتراك غير متاح للدفع حالياً.")
+    }
+    if (subscription.payment_deadline && Date.parse(subscription.payment_deadline) <= Date.now()) {
+      return error(409, "INVALID_TRANSITION", "انتهت مهلة الدفع لهذا الاشتراك.")
+    }
+    const method = paymentMethods.find((item) => item.id === body.payment_method_id && item.type === "electronic" && item.is_active)
     if (!method) return error(422, "VALIDATION_ERROR", "طريقة الدفع غير متاحة.")
 
-    const key = subscription.id + ":" + method.id
+    const existing = payments.get(subscription.id)
+    if (existing && existing.payment_method_id !== method.id) {
+      return error(409, "INVALID_TRANSITION", "توجد معاملة دفع لهذا الاشتراك بالفعل.")
+    }
     const now = new Date().toISOString()
-    const transaction: Schemas["PaymentTransaction"] = payments.get(key) ?? {
+    const transaction: Schemas["PaymentTransaction"] = existing ?? {
       id: crypto.randomUUID(),
       subscription_id: subscription.id,
       payment_method_id: method.id,
@@ -151,7 +161,7 @@ export const subscriptionsHandlers = [
       created_at: now,
       updated_at: now,
     }
-    payments.set(key, transaction)
+    payments.set(subscription.id, transaction)
     return HttpResponse.json<Schemas["PaymentInitiation"]>({ transaction }, { status: 201 })
   }),
 ]

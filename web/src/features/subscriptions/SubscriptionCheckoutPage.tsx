@@ -1,19 +1,21 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import type { FormEvent } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import type { components } from "@/api/schema"
 import { CalendarDays, CreditCard, MapPin } from "lucide-react"
-import { Link, Navigate, useParams } from "react-router-dom"
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { Breadcrumb } from "@/components/shared/product-detail/Breadcrumb"
 import { SubscriptionSummary } from "@/features/subscriptions/components/SubscriptionSummary"
 import { Button } from "@/components/ui/button"
 import { ROUTES } from "@/lib/routes"
 import { isNotFound } from "@/features/grandma-detail/api"
-import { getSubscriptionErrorMessage, useCreateSubscription, useInitiatePayment, usePaymentMethods, useSubscriptionPlan } from "@/features/subscriptions/api"
+import { getSubscriptionErrorMessage, useCreateSubscription, usePaymentMethods, useSubscriptionPlan } from "@/features/subscriptions/api"
 import { SubscriptionLoading } from "@/features/subscriptions/components/SubscriptionLoading"
-import { CHECKOUT_STEPS, EXAMPLE_ADDRESSES, todayInDamascus } from "@/features/subscriptions/data"
+import { SubscriptionStepper } from "@/features/subscriptions/components/SubscriptionStepper"
+import { EXAMPLE_ADDRESSES, todayInDamascus } from "@/features/subscriptions/data"
 import type { SubscriptionPlanView } from "@/features/subscriptions/types"
 
 const cardClass = "min-w-0 rounded-2xl border border-[#dfceb2] bg-brand-cream px-[22px] py-5"
@@ -39,22 +41,22 @@ export function SubscriptionCheckoutPage() {
 const checkoutSchema = z.object({
   startDate: z.iso.date({ error: "اختر تاريخ بداية الاشتراك." })
     .refine((date) => date >= todayInDamascus(), "لا يمكن أن يكون تاريخ البداية في الماضي."),
-  addressId: z.string().min(1, "اختر عنوان التوصيل."),
+  addressId: z.string().refine((id) => EXAMPLE_ADDRESSES.some((address) => address.id === id), "اختر عنوان توصيل صالحاً."),
   paymentMethodId: z.string().min(1, "اختر طريقة الدفع."),
 })
 
 type PaymentMethod = components["schemas"]["PaymentMethod"]
-type PaymentRequest = components["schemas"]["CreatePaymentRequest"]
 
 function SubscriptionCheckoutPageContent({ plan, paymentMethods }: {
   plan: SubscriptionPlanView
   paymentMethods: PaymentMethod[]
 }) {
-  const [paymentRequest, setPaymentRequest] = useState<PaymentRequest>()
+  const navigate = useNavigate()
+  const submittingRef = useRef(false)
+  const [transitionError, setTransitionError] = useState("")
   const createSubscription = useCreateSubscription()
-  const initiatePayment = useInitiatePayment()
   const today = todayInDamascus()
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<z.infer<typeof checkoutSchema>>({
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<z.infer<typeof checkoutSchema>>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
       startDate: today,
@@ -62,29 +64,47 @@ function SubscriptionCheckoutPageContent({ plan, paymentMethods }: {
       paymentMethodId: paymentMethods[0]?.id ?? "",
     },
   })
-  const submitting = isSubmitting || initiatePayment.isPending
-  const completed = initiatePayment.isSuccess
-  const error = initiatePayment.error ?? createSubscription.error
+  const submitting = isSubmitting || createSubscription.isPending
+  const error = transitionError || (createSubscription.error && getSubscriptionErrorMessage(createSubscription.error))
 
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [])
 
-  const submit = handleSubmit(async ({ startDate, addressId, paymentMethodId }) => {
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (submittingRef.current) return
+    submittingRef.current = true
+    let navigating = false
     try {
-      const subscription = await createSubscription.mutateAsync({
-        plan_id: plan.id,
-        start_date: startDate,
-        address_id: addressId,
-        payment_method_id: paymentMethodId,
-      })
-      const request = { subscription_id: subscription.id, payment_method_id: paymentMethodId }
-      setPaymentRequest(request)
-      await initiatePayment.mutateAsync(request)
-    } catch {
-      // The mutation exposes the error for the form to display.
+      await handleSubmit(async ({ startDate, addressId, paymentMethodId }) => {
+        setTransitionError("")
+        if (!paymentMethods.some((method) => method.id === paymentMethodId && method.type === "electronic" && method.is_active)) {
+          setError("paymentMethodId", { message: "اختر طريقة دفع إلكترونية متاحة." })
+          return
+        }
+
+        const subscription = await createSubscription.mutateAsync({
+          plan_id: plan.id,
+          start_date: startDate,
+          address_id: addressId,
+          payment_method_id: paymentMethodId,
+        })
+        if (!subscription.id || subscription.plan.id !== plan.id || subscription.status !== "pending_payment") {
+          setTransitionError("الاشتراك غير متاح للدفع حالياً.")
+          return
+        }
+
+        void navigate(ROUTES.subscriptionPayment(plan.id), {
+          replace: true,
+          state: { subscriptionId: subscription.id },
+        })
+        navigating = true
+      })(event)
+    } finally {
+      if (!navigating) submittingRef.current = false
     }
-  })
+  }
 
   return (
     <div dir="rtl" className="min-h-full bg-brand-paper font-sans text-brand-ink">
@@ -99,31 +119,15 @@ function SubscriptionCheckoutPageContent({ plan, paymentMethods }: {
             <h1 className="text-[40px] leading-none font-bold text-brand-burgundy">إتمام الاشتراك</h1>
             <p className="text-lg leading-tight font-light text-[#5c473e]">خطوة أخيرة لتوصلك مونة جداتنا إلى باب بيتك.</p>
           </div>
-          <div className="relative isolate flex min-h-[106px] w-full max-w-[625px] items-center sm:ps-7">
-            <img src="/images/done-sup-img.jpg" alt="" width={540} height={138} className="absolute inset-y-0 left-0 -z-10 hidden h-full w-[300px] rounded-2xl object-fill sm:block" />
-            <ol aria-label="خطوات إتمام الاشتراك" className="flex w-full max-w-[390px] items-start">
-              {CHECKOUT_STEPS.map((step, index) => (
-                <li key={step} aria-current={index === 0 ? "step" : undefined} className="relative flex flex-1 flex-col items-center gap-1.5 text-center text-[13px] text-[#796b5e] aria-[current=step]:font-bold aria-[current=step]:text-brand-burgundy">
-                  {index > 0 && <span aria-hidden="true" className="absolute -start-[18%] top-[17px] h-px w-[36%] bg-[#bba78f]" />}
-                  <span className={index === 0
-                    ? "grid size-[34px] place-items-center rounded-full bg-brand-burgundy text-[17px] font-bold text-white"
-                    : "grid size-[34px] place-items-center rounded-full border border-[#bba78f] bg-brand-paper text-[17px]"}>{index + 1}</span>
-                  {step}
-                </li>
-              ))}
-            </ol>
-          </div>
+          <SubscriptionStepper currentStep={1} />
         </header>
 
         <form className="grid items-start gap-x-7 gap-y-6 lg:mx-3 lg:grid-cols-[minmax(0,789fr)_minmax(0,478fr)]" noValidate onSubmit={(event) => {
-          if (submitting || completed || paymentRequest) {
-            event.preventDefault()
-            if (paymentRequest && !submitting && !completed) initiatePayment.mutate(paymentRequest)
-            return
-          }
-          void submit(event)
+          void submit(event).catch(() => {
+            // The mutation exposes the error for the form to display.
+          })
         }}>
-          <fieldset disabled={submitting || Boolean(paymentRequest)} className="grid min-w-0 gap-4">
+          <fieldset disabled={submitting} className="grid min-w-0 gap-4">
             <section aria-labelledby="start-date-label" className={cardClass}>
               <label id="start-date-label" htmlFor="subscription-start" className={headingClass}>
                 <CalendarDays aria-hidden="true" className="size-[22px]" />
@@ -168,13 +172,12 @@ function SubscriptionCheckoutPageContent({ plan, paymentMethods }: {
 
           <SubscriptionSummary plan={plan} />
           <div className="flex flex-col gap-3.5 sm:flex-row lg:-ms-3 lg:col-start-1">
-            <Button type="submit" disabled={submitting || completed || (!paymentRequest && paymentMethods.length === 0)} className={`${actionClass} cursor-pointer bg-brand-burgundy text-brand-paper hover:bg-brand-burgundy/90 sm:min-w-[280px]`}>{paymentRequest && !completed && !submitting ? "إعادة محاولة الدفع" : "تأكيد الاشتراك والمتابعة للدفع"}</Button>
+            <Button type="submit" disabled={submitting || paymentMethods.length === 0} className={`${actionClass} cursor-pointer bg-brand-burgundy text-brand-paper hover:bg-brand-burgundy/90 sm:min-w-[280px]`}>{submitting ? "جاري إنشاء الاشتراك…" : "تأكيد الاشتراك والمتابعة للدفع"}</Button>
             <Button asChild variant="outline" className={`${actionClass} border-brand-burgundy bg-brand-cream text-brand-burgundy hover:bg-brand-sand hover:text-brand-burgundy sm:min-w-[236px]`}>
               <Link to={ROUTES.subscriptionPlan(plan.id)}>العودة لتفاصيل الاشتراك</Link>
             </Button>
           </div>
-          {completed && <p role="status" className="text-base text-brand-burgundy lg:col-start-1">تم إنشاء اشتراكك وهو بانتظار إتمام الدفع.</p>}
-          {error && <p role="alert" className="text-base text-brand-burgundy lg:col-start-1">{getSubscriptionErrorMessage(error)}</p>}
+          {error && <p role="alert" className="text-base text-brand-burgundy lg:col-start-1">{error}</p>}
         </form>
       </Container>
     </div>

@@ -9,6 +9,8 @@ import { MainLayout } from "@/layouts/MainLayout"
 import { SubscriptionsPage } from "@/features/subscriptions/SubscriptionsPage"
 import { SubscriptionDetailPage } from "@/features/subscriptions/SubscriptionDetailPage"
 import { SubscriptionCheckoutPage } from "@/features/subscriptions/SubscriptionCheckoutPage"
+import { SubscriptionPaymentPage } from "@/features/subscriptions/SubscriptionPaymentPage"
+import { ROUTES } from "@/lib/routes"
 import { OccasionsPage } from "@/features/occasions/OccasionsPage"
 
 export const router = createBrowserRouter([
@@ -25,6 +27,7 @@ export const router = createBrowserRouter([
       { path: "subscriptions", element: <SubscriptionsPage /> },
       { path: "subscriptions/:planId", element: <SubscriptionDetailPage /> },
       { path: "subscriptions/:planId/checkout", element: <SubscriptionCheckoutPage /> },
+      { path: ROUTES.subscriptionPayment(":planId"), element: <SubscriptionPaymentPage /> },
       { path: "*", element: <Navigate to="/" replace /> },
       { path: "events", element: <OccasionsPage /> },
     ],

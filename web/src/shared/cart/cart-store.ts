@@ -1,0 +1,113 @@
+/**
+ * @store useCartStore
+ * @module shared/cart
+ * @purpose One local cart per owner ("guest" or the user id), persisted in localStorage ("mouneh.carts").
+ * @rules - Every change goes through cart-rules; nothing is removed or replaced without an explicit call
+ *          (replaceWith / clear) that the UI triggers only after the customer chooses.
+ *        - adoptGuestCart(userId) runs on login/registration (س14): empty account cart → take the guest cart;
+ *          compatible → merge; incompatible → keep both and set mergeConflict for the UI to ask.
+ * @used-by useCart, auth-store (adoptGuestCart)
+ * @spec concept.md §5 · decision س14 (guest cart, 2026-12-01)
+ */
+import { create } from "zustand"
+import { persist } from "zustand/middleware"
+import type { Id, OrderType, Product } from "@/shared/types/api"
+import { canMerge, checkAdd, mergeCarts, toCartItem } from "./cart-rules"
+import type { AddItemResult, Cart, CartOwner, MergeChoice } from "./cart-types"
+
+const EMPTY_CART: Cart = { orderType: null, items: [] }
+
+type CartState = {
+  carts: Record<CartOwner, Cart>
+  /** Set when a guest cart and the account cart could not be merged after login. */
+  mergeConflict: { userId: Id } | null
+  addItem: (owner: CartOwner, product: Product, quantity: number, orderType: OrderType) => AddItemResult
+  replaceWith: (owner: CartOwner, product: Product, quantity: number, orderType: OrderType) => AddItemResult
+  setQuantity: (owner: CartOwner, productId: Id, quantity: number) => void
+  removeItem: (owner: CartOwner, productId: Id) => void
+  clear: (owner: CartOwner) => void
+  adoptGuestCart: (userId: Id) => void
+  resolveMergeConflict: (choice: MergeChoice) => void
+}
+
+export function getCart(carts: Record<CartOwner, Cart>, owner: CartOwner): Cart {
+  return carts[owner] ?? EMPTY_CART
+}
+
+function without(carts: Record<CartOwner, Cart>, owner: CartOwner) {
+  const next = { ...carts }
+  delete next[owner]
+  return next
+}
+
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => ({
+      carts: {},
+      mergeConflict: null,
+
+      addItem: (owner, product, quantity, orderType) => {
+        const cart = getCart(get().carts, owner)
+        const check = checkAdd(cart, product, orderType)
+        if (check.status !== "ok") return check
+        const existing = cart.items.find((i) => i.productId === product.id)
+        const items = existing
+          ? cart.items.map((i) => (i.productId === product.id ? { ...i, quantity: i.quantity + quantity } : i))
+          : [...cart.items, toCartItem(product, quantity)]
+        set({ carts: { ...get().carts, [owner]: { orderType, items } } })
+        return { status: "added" }
+      },
+
+      replaceWith: (owner, product, quantity, orderType) => {
+        const check = checkAdd(EMPTY_CART, product, orderType)
+        if (check.status !== "ok") return check
+        set({ carts: { ...get().carts, [owner]: { orderType, items: [toCartItem(product, quantity)] } } })
+        return { status: "added" }
+      },
+
+      setQuantity: (owner, productId, quantity) => {
+        if (quantity <= 0) return get().removeItem(owner, productId)
+        const cart = getCart(get().carts, owner)
+        const items = cart.items.map((i) => (i.productId === productId ? { ...i, quantity } : i))
+        set({ carts: { ...get().carts, [owner]: { ...cart, items } } })
+      },
+
+      removeItem: (owner, productId) => {
+        const cart = getCart(get().carts, owner)
+        const items = cart.items.filter((i) => i.productId !== productId)
+        set({
+          carts: items.length
+            ? { ...get().carts, [owner]: { ...cart, items } }
+            : without(get().carts, owner),
+        })
+      },
+
+      clear: (owner) => set({ carts: without(get().carts, owner) }),
+
+      adoptGuestCart: (userId) => {
+        const { carts } = get()
+        const guest = getCart(carts, "guest")
+        if (guest.items.length === 0) return
+        const account = getCart(carts, userId)
+        if (account.items.length === 0) {
+          set({ carts: { ...without(carts, "guest"), [userId]: guest } })
+        } else if (canMerge(account, guest)) {
+          set({ carts: { ...without(carts, "guest"), [userId]: mergeCarts(account, guest) } })
+        } else {
+          set({ mergeConflict: { userId } })
+        }
+      },
+
+      resolveMergeConflict: (choice) => {
+        const { carts, mergeConflict } = get()
+        if (!mergeConflict) return
+        const rest = without(carts, "guest")
+        set({
+          mergeConflict: null,
+          carts: choice === "use_guest" ? { ...rest, [mergeConflict.userId]: getCart(carts, "guest") } : rest,
+        })
+      },
+    }),
+    { name: "mouneh.carts", version: 1 },
+  ),
+)

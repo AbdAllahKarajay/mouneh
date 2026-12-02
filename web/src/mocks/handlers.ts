@@ -4,6 +4,7 @@ import type { components } from "@/api/schema"
 import { subscriptionsHandlers } from "@/mocks/subscriptions"
 import { MOCK_PRODUCTS } from "./data/products"
 import { MOCK_GRANDMAS, findMockVoiceMessage, getMockGrandmaDetail } from "./data/grandmas"
+import { authHandlers } from "@/features/auth/mocks/handlers" // Part B (E3)
 
 type Schemas = components["schemas"]
 
@@ -130,5 +131,6 @@ export const handlers = [
   ...productsHandlers,
   ...grandmasHandlers,
   ...subscriptionsHandlers,
+  ...authHandlers, // Part B (E3)
 ]
 

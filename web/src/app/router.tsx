@@ -12,6 +12,10 @@ import { SubscriptionCheckoutPage } from "@/features/subscriptions/SubscriptionC
 import { SubscriptionPaymentPage } from "@/features/subscriptions/SubscriptionPaymentPage"
 import { ROUTES } from "@/lib/routes"
 import { OccasionsPage } from "@/features/occasions/OccasionsPage"
+import { GuestOnly } from "@/shared/auth/GuestOnly" // Part B (E4)
+import { LoginPage } from "@/features/auth/pages/LoginPage" // Part B (E4)
+import { RegisterPage } from "@/features/auth/pages/RegisterPage" // Part B (E4)
+import { ForgotPasswordPage } from "@/features/auth/pages/ForgotPasswordPage" // Part B (E4)
 
 export const router = createBrowserRouter([
   {
@@ -32,4 +36,13 @@ export const router = createBrowserRouter([
       { path: "events", element: <OccasionsPage /> },
     ],
   },
+  // Part B (E4): auth pages are full-screen in Figma — no Header/Footer, so they sit outside MainLayout.
+  {
+    element: <GuestOnly />, // logged-in customers are redirected away from these two
+    children: [
+      { path: "/login", element: <LoginPage /> },
+      { path: "/register", element: <RegisterPage /> },
+    ],
+  },
+  { path: "/forgot-password", element: <ForgotPasswordPage /> },
 ])

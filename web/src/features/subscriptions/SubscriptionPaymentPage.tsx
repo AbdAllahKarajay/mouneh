@@ -2,19 +2,19 @@ import { useEffect, useState } from "react"
 import type { FormEvent } from "react"
 import { useIsMutating, useQueryClient } from "@tanstack/react-query"
 import { CreditCard } from "lucide-react"
-import { Link, Navigate, useLocation, useParams } from "react-router-dom"
+import { Navigate, useLocation, useParams } from "react-router-dom"
 import type { components } from "@/api/schema"
 import { Container } from "@/components/shared/Container"
 import { Breadcrumb } from "@/components/shared/product-detail/Breadcrumb"
 import { Button } from "@/components/ui/button"
 import { getSubscriptionErrorMessage, subscriptionPaymentKey, useInitiatePayment, usePaymentMethods, usePendingSubscription } from "@/features/subscriptions/api"
+import { SubscriptionCardDetails } from "@/features/subscriptions/components/SubscriptionCardDetails"
 import { SubscriptionStepper } from "@/features/subscriptions/components/SubscriptionStepper"
 import { SubscriptionSummary } from "@/features/subscriptions/components/SubscriptionSummary"
 import { ROUTES } from "@/lib/routes"
 
 type Schemas = components["schemas"]
 const expiredMessage = "انتهت مهلة الدفع لهذا الاشتراك."
-const actionClass = "h-[50px] rounded-[10px] px-4 text-base leading-none font-bold sm:px-6 sm:text-xl"
 
 export function SubscriptionPaymentPage() {
   const { planId = "" } = useParams()
@@ -74,16 +74,16 @@ function PaymentContent({ subscription, transaction }: {
 
   return (
     <div dir="rtl" className="min-h-full bg-brand-paper font-sans text-brand-ink">
-      <Container className="max-w-[1384px] pt-6 pb-8">
-        <Breadcrumb items={[
+      <Container className="max-w-[1384px] pt-3 pb-8">
+        <Breadcrumb className="gap-1 text-sm leading-5 text-[#5c473e] lg:ps-2.5" items={[
           { label: "الرئيسية", to: ROUTES.home },
           { label: "الاشتراكات", to: ROUTES.subscriptions },
           { label: "الدفع الإلكتروني" },
         ]} />
-        <header className="mt-7 mb-9 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-          <div className="space-y-3">
-            <h1 className="text-[40px] leading-none font-bold text-brand-burgundy">الدفع الإلكتروني</h1>
-            <p className="text-lg leading-tight font-light text-[#5c473e]">أكمل الدفع الإلكتروني لتفعيل اشتراكك.</p>
+        <header className="mt-5 mb-9 flex flex-col gap-4 lg:-me-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:ps-2.5">
+          <div className="shrink-0 space-y-2 lg:pt-3">
+            <h1 className="text-[32px] leading-none font-bold text-brand-burgundy sm:text-[40px]">الدفع الإلكتروني</h1>
+            <p className="text-base leading-tight text-[#5c473e]">أنت الآن على وشك إتمام عملية الدفع للاشتراك الذي اخترته</p>
           </div>
           <SubscriptionStepper currentStep={2} />
         </header>
@@ -116,16 +116,12 @@ function PaymentContent({ subscription, transaction }: {
                   ))}
                 </fieldset>
               )}
+              <SubscriptionCardDetails
+                planId={plan.id}
+                isPaying={isPaying}
+                paymentDisabled={!selectedMethod || methods.isError || expired || hasTransaction || isPaying}
+              />
             </section>
-
-            <div className="flex flex-col gap-3.5 sm:flex-row lg:-ms-3">
-              <Button type="submit" disabled={!selectedMethod || methods.isError || expired || hasTransaction || isPaying} className={`${actionClass} cursor-pointer bg-brand-burgundy text-brand-paper hover:bg-brand-burgundy/90 sm:min-w-[280px]`}>
-                {isPaying ? "جاري بدء الدفع…" : "ادفع الآن"}
-              </Button>
-              <Button asChild variant="outline" className={`${actionClass} border-brand-burgundy bg-brand-cream text-brand-burgundy hover:bg-brand-sand hover:text-brand-burgundy sm:min-w-[236px]`}>
-                <Link to={ROUTES.subscriptionPlan(plan.id)}>العودة لتفاصيل الاشتراك</Link>
-              </Button>
-            </div>
             {expired && !hasTransaction && <p role="alert" className="text-brand-burgundy">{expiredMessage}</p>}
             {paymentError && !expired && <p role="alert" className="text-brand-burgundy">{paymentError}</p>}
             {transaction?.status === "pending" && <p role="status" className="text-brand-olive">تم إنشاء اشتراكك وهو بانتظار إتمام الدفع.</p>}

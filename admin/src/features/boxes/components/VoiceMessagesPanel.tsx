@@ -7,7 +7,7 @@
  *       (POST /admin/grandmas/{id}/voice-messages, PUT /admin/voice-messages/{id}).
  * @rules - Swagger permissions: list ← grandmas.view, add / edit ← grandmas.create_edit (§12 Q13).
  *        - No QR in the dashboard (Farah, 2026-12-01).
- *        - Audio: upload (POST /admin/uploads/audio → stable URL) or a direct https URL.
+ *        - Audio: upload (POST /admin/uploads/audio → stable URL) or a direct http(s) URL.
  * @uses DataTable, SelectField, FormDialog, TextField, SelectField, StatusBadge, usePermission
  * @used-by BoxesPage
  */
@@ -32,6 +32,7 @@ import { useUrlParam } from "@/shared/hooks/useListParams"
 import { usePermission } from "@/shared/hooks/usePermission"
 import { displayValue } from "@/shared/lib/format/date"
 import { useGrandmaOptions } from "@/shared/lib/reference/reference-data"
+import { isHttpUrl } from "@/shared/lib/url/http-url"
 import { parseId } from "@/shared/lib/url/param-parsers"
 
 const L = boxesLabels.voice
@@ -60,7 +61,7 @@ function VoiceMessageFormDialog({
       onClose={onClose}
       onSubmit={async () => {
         const url = audioUrl.trim()
-        if (!/^https:\/\/\S+$/.test(url)) {
+        if (!isHttpUrl(url)) {
           setError(L.audioUrlInvalid)
           return false
         }

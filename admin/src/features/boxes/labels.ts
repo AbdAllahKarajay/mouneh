@@ -90,12 +90,12 @@ export const boxesLabels = {
   },
   images: {
     title: (name: string) => `صور «${name}»`,
-    description: "ارفع صورة من جهازك أو أضف رابطاً مباشراً.",
-    url: "أو رابط الصورة",
+    description: "الصورة المرفوعة تُضاف تلقائياً دون ضغط «إضافة». أو أضف رابطاً مباشراً.",
+    url: "أو رابط الصورة (اختياري)",
     add: "إضافة",
     remove: "حذف الصورة",
     empty: "لا توجد صور",
-    urlInvalid: "أدخل رابطاً صحيحاً يبدأ بـ https://",
+    urlInvalid: "أدخل رابطاً صحيحاً يبدأ بـ http:// أو https://",
     close: "إغلاق",
   },
   voice: {
@@ -112,6 +112,6 @@ export const boxesLabels = {
     editTitle: "تعديل الرسالة الصوتية",
     formDescription: "ارفع التسجيل أو أدخل رابطه. يمكن للجدة أكثر من تسجيل؛ التسجيل المعطّل لا يُعرض.",
     audioUrl: "رابط التسجيل",
-    audioUrlInvalid: "أدخل رابطاً صحيحاً يبدأ بـ https://",
+    audioUrlInvalid: "أدخل رابطاً صحيحاً يبدأ بـ http:// أو https://",
   },
 } as const

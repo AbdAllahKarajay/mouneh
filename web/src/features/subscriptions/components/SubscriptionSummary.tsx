@@ -1,0 +1,59 @@
+import { CalendarDays, LockKeyhole, Package, Truck } from "lucide-react"
+import { formatPrice } from "@/components/shared/product-detail/detail"
+import { DELIVERY_FEE_PER_DELIVERY } from "@/features/subscriptions/data"
+import type { SubscriptionPlanView } from "@/features/subscriptions/types"
+
+const headingClass = "flex items-center gap-2.5 text-2xl leading-none font-bold text-brand-burgundy"
+const hintClass = "text-base leading-none font-light text-[#766357]"
+
+export function SubscriptionSummary({ plan }: { plan: SubscriptionPlanView }) {
+  const shipping = plan.deliveriesCount * DELIVERY_FEE_PER_DELIVERY
+  const facts = [
+    { icon: CalendarDays, label: "مدة الاشتراك", value: plan.duration },
+    { icon: Package, label: "عدد التسليمات", value: `${plan.deliveriesCount} تسليمات` },
+    { icon: Truck, label: "دورية التسليم", value: plan.cadence },
+  ]
+
+  return (
+    <aside aria-labelledby="subscription-summary-title" className="overflow-hidden rounded-2xl border border-[#dfceb2] bg-brand-cream">
+      <h2 id="subscription-summary-title" className={`${headingClass} bg-brand-sand px-[22px] py-[18px]`}>
+        <Package aria-hidden="true" className="size-[22px]" />
+        ملخص الاشتراك
+      </h2>
+      <div className="space-y-[18px] p-[22px]">
+        <div className="flex items-center gap-[18px]">
+          <img src={plan.coverImage} alt="" className="aspect-[145/121] w-[34%] rounded-[10px] object-cover" />
+          <div className="min-w-0 space-y-2">
+            <h3 className="text-2xl leading-none font-bold">{plan.name}</h3>
+            <p className="flex items-center gap-2 text-base leading-none font-light">
+              <img src={plan.grandma.avatar} alt="" className="size-7 shrink-0 rounded-full object-cover" />
+              من مطبخ تيتة {plan.grandma.name}
+            </p>
+            <p className="w-fit rounded-full bg-[#e5ead4] px-3 py-[5px] text-base leading-none text-brand-olive">{plan.badge}</p>
+          </div>
+        </div>
+        <dl className="space-y-2 border-y border-[#dfceb2] py-[18px] text-lg leading-none font-light">
+          {facts.map(({ icon: Icon, label, value }) => (
+            <div key={label} className="flex items-center justify-between gap-2">
+              <dt className="flex items-center gap-2.5"><Icon aria-hidden="true" className="size-[22px] text-brand-olive" />{label}</dt>
+              <dd className="text-[#5c473e]">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <dl className="space-y-2.5 text-xl leading-none">
+          <div className="flex justify-between gap-2"><dt>سعر الاشتراك</dt><dd>{formatPrice(plan.price)}</dd></div>
+          <div className="flex justify-between gap-2"><dt>رسوم التوصيل</dt><dd>{formatPrice(shipping)}</dd></div>
+        </dl>
+        <p dir="rtl" className={`${hintClass} text-end`}>{plan.deliveriesCount} تسليمات × {formatPrice(DELIVERY_FEE_PER_DELIVERY)} لكل تسليمة</p>
+        <div className="flex min-h-[55px] items-center justify-between gap-2 rounded-[10px] bg-brand-olive/10 p-[15px] text-xl leading-tight font-bold text-brand-burgundy">
+          <span>المبلغ الإجمالي</span>
+          <span>{formatPrice(plan.price + shipping)}</span>
+        </div>
+        <p className="flex items-center justify-center gap-2 text-[13px] text-[#766357]">
+          <LockKeyhole aria-hidden="true" className="size-[18px]" />
+          دفع إلكتروني كامل قبل التفعيل
+        </p>
+      </div>
+    </aside>
+  )
+}

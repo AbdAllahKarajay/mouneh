@@ -1,9 +1,8 @@
 import { Info } from "lucide-react"
 import { Container } from "@/components/shared/Container"
-import { formatPrice } from "@/components/shared/product-detail/detail"
 import { ASSETS } from "@/lib/assets"
-import { SubscriptionCard } from "./components/SubscriptionCard"
-import { SUBSCRIPTION_SECTIONS } from "./data"
+import { SubscriptionCard } from "@/features/subscriptions/components/SubscriptionCard"
+import { SUBSCRIPTION_PLANS, SUBSCRIPTION_SECTIONS } from "@/features/subscriptions/data"
 
 export function SubscriptionsPage() {
   return (
@@ -49,13 +48,10 @@ export function SubscriptionsPage() {
               <p className="text-lg leading-[22px] font-light text-[#5c473e]">{section.description}</p>
             </header>
             <div className="grid gap-7 sm:grid-cols-2 md:grid-cols-3">
-              {section.plans.map((plan) => (
+              {SUBSCRIPTION_PLANS.filter((plan) => plan.type === section.id).map((plan) => (
                 <SubscriptionCard
                   key={plan.id}
-                  name={plan.name}
-                  deliveries={section.deliveries}
-                  price={"price" in plan ? formatPrice(plan.price) : section.price}
-                  detailsPath={"path" in plan ? plan.path : undefined}
+                  plan={plan}
                 />
               ))}
             </div>

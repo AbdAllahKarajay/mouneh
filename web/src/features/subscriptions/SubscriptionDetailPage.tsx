@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, Navigate, useParams } from "react-router-dom"
 import { CalendarDays, CircleCheckBig, Info, Package } from "lucide-react"
 import { Container } from "@/components/shared/Container"
 import { Breadcrumb } from "@/components/shared/product-detail/Breadcrumb"
@@ -7,29 +7,42 @@ import { Button } from "@/components/ui/button"
 import { formatPrice } from "@/components/shared/product-detail/detail"
 import { BoxContents } from "@/features/box-detail/components/BoxContents"
 import { BOX_DETAILS } from "@/features/box-detail/data"
-import type { SubscriptionDetailPlan } from "./data"
+import { ROUTES } from "@/lib/routes"
+import { SUBSCRIPTION_PLANS } from "@/features/subscriptions/data"
+import type { SubscriptionPlanView } from "@/features/subscriptions/types"
 
-const box = BOX_DETAILS["mouneh-shami-box"]
-const cover = { src: "/images/weekly-sham-box.png", alt: box.name }
-const gallery = [cover, box.images[2], box.images[1], box.images[3]]
 const benefits = [
   "مونة بيتية محضّرة بأيدي جداتنا",
   "تشكيلة متنوعة من المونة",
   "توصيل منتظم إلى باب بيتك",
   "طعم شامي أصيل",
 ]
-export function SubscriptionDetailPage({ plan }: { plan: SubscriptionDetailPlan }) {
-  const [images, setImages] = useState(gallery)
+export function SubscriptionDetailPage() {
+  const { planId } = useParams()
+  const plan = SUBSCRIPTION_PLANS.find((item) => item.id === planId)
+
+  if (!plan) return <Navigate to={ROUTES.subscriptions} replace />
+
+  return <SubscriptionDetailPageContent key={plan.id} plan={plan} />
+}
+
+function SubscriptionDetailPageContent({ plan }: { plan: SubscriptionPlanView }) {
+  const box = BOX_DETAILS[plan.boxId]
+  const [images, setImages] = useState(() => [
+    { src: plan.coverImage!, alt: plan.name },
+    box.images[2], box.images[1], box.images[3],
+  ])
   const [mainImage, ...thumbnails] = images
   const facts = [
     { icon: CalendarDays, label: "مدة الاشتراك", value: plan.duration },
-    { icon: Package, label: "عدد التسليمات", value: plan.deliveryCount },
+    { icon: Package, label: "عدد التسليمات", value: plan.deliveriesLabel },
   ]
 
   function selectImage(index: number) {
     setImages((current) => {
       const next = [...current]
-      ;[next[0], next[index]] = [next[index], next[0]]
+      next[0] = current[index]
+      next[index] = current[0]
       return next
     })
   }
@@ -38,8 +51,8 @@ export function SubscriptionDetailPage({ plan }: { plan: SubscriptionDetailPlan 
     <div dir="rtl" className="min-h-full bg-brand-paper font-sans text-brand-ink">
       <Container className="max-w-[1388px] py-5 sm:pb-8">
         <Breadcrumb items={[
-          { label: "الرئيسية", to: "/" },
-          { label: "الاشتراكات", to: "/subscriptions" },
+          { label: "الرئيسية", to: ROUTES.home },
+          { label: "الاشتراكات", to: ROUTES.subscriptions },
           { label: plan.name },
         ]} />
 
@@ -52,8 +65,8 @@ export function SubscriptionDetailPage({ plan }: { plan: SubscriptionDetailPlan 
               {plan.name}
             </h1>
             <div className="mt-2 flex items-center gap-3 text-2xl leading-none font-bold text-[#5c473e]">
-              <img src="/images/weekly-sham-grandma.png" alt="" className="size-[58px] rounded-full border border-[#dfceb2] object-cover" />
-              <p>من مطبخ تيتة أم أحمد</p>
+              <img src={plan.grandma.avatar} alt="" className="size-[58px] rounded-full border border-[#dfceb2] object-cover" />
+              <p>من مطبخ تيتة {plan.grandma.name}</p>
             </div>
             <p className="mt-1 text-[32px] leading-none font-bold text-brand-burgundy">{formatPrice(plan.price)}</p>
             <p className="mt-1 text-base leading-none font-light text-[#5c473e]">
@@ -73,7 +86,7 @@ export function SubscriptionDetailPage({ plan }: { plan: SubscriptionDetailPlan 
               <span><span className="me-2 text-brand-ink">ملاحظة:</span> الأسعار لا تشمل رسوم التوصيل.</span>
             </p>
             <Button asChild className="h-[50px] w-full rounded-[10px] bg-brand-burgundy px-6 text-xl leading-none font-bold text-[#fbfbfb] hover:bg-brand-burgundy/90">
-              <Link to={`${plan.path}/checkout`}>اشترك الآن</Link>
+              <Link to={ROUTES.subscriptionCheckout(plan.id)}>اشترك الآن</Link>
             </Button>
           </section>
 

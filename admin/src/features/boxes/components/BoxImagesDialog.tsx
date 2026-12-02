@@ -2,27 +2,27 @@
  * @component BoxImagesDialog
  * @feature boxes
  * @purpose List, add (by URL) and remove a box's images.
- * @props boxId, boxName, onClose, onChanged (reload the list).
- * @data boxesApi.get for the current images; POST / DELETE /admin/products/{id}/images.
+ * @props boxId, boxName, onClose.
+ * @data useBox for the current images; useBoxImages: POST / DELETE /admin/products/{id}/images.
  * @rules - Upload: POST /admin/uploads/images returns a stable URL, then it is attached with
- *          POST /admin/products/{id}/images. A direct https URL can also be added.
+ *          POST /admin/products/{id}/images. A direct http(s) URL can also be added.
  *        - After each change the box is reloaded from the Backend (no local list editing).
- * @uses Dialog, TextField, Button, FileUploadButton, useApiQuery, boxesApi
+ * @uses Dialog, TextField, Button, FileUploadButton, useBox, useBoxImages
  * @used-by BoxesPage
  */
 import { PlusIcon, Trash2Icon } from "lucide-react"
-import { useCallback, useState } from "react"
+import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { boxesApi } from "@/features/boxes/api/boxes.api"
 import { FileUploadButton } from "@/features/boxes/components/FileUploadButton"
+import { useBox, useBoxImages } from "@/features/boxes/hooks/useBoxes"
 import { boxesLabels } from "@/features/boxes/labels"
 import { ErrorState } from "@/shared/components/error-state/ErrorState"
 import { TextField } from "@/shared/components/form-fields/TextField"
 import { LoadingState } from "@/shared/components/loading-state/LoadingState"
-import { useApiQuery } from "@/shared/hooks/useApiQuery"
 import { toApiError } from "@/shared/lib/api/api-error"
+import { isHttpUrl } from "@/shared/lib/url/http-url"
 
 const L = boxesLabels.images
 
@@ -30,15 +30,13 @@ export function BoxImagesDialog({
   boxId,
   boxName,
   onClose,
-  onChanged,
 }: {
   boxId: string
   boxName: string
   onClose: () => void
-  onChanged: () => void
 }) {
-  const fetcher = useCallback((signal: AbortSignal) => boxesApi.get(boxId, signal), [boxId])
-  const box = useApiQuery(`box:${boxId}:images`, fetcher, { keepPreviousData: true })
+  const box = useBox(boxId)
+  const images = useBoxImages(boxId)
   const [url, setUrl] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -48,11 +46,10 @@ export function BoxImagesDialog({
     setPending(true)
     try {
       await action()
-      box.refetch()
-      onChanged()
       return true
     } catch (caught) {
-      setError(toApiError(caught).message)
+      const apiError = toApiError(caught)
+      setError(apiError.fieldErrors.image_url ?? apiError.message)
       return false
     } finally {
       setPending(false)
@@ -61,11 +58,11 @@ export function BoxImagesDialog({
 
   async function add() {
     const value = url.trim()
-    if (!/^https:\/\/\S+$/.test(value)) {
+    if (!isHttpUrl(value)) {
       setError(L.urlInvalid)
       return
     }
-    if (await run(() => boxesApi.addImage(boxId, value))) setUrl("")
+    if (await run(() => images.add(value))) setUrl("")
   }
 
   return (
@@ -93,7 +90,7 @@ export function BoxImagesDialog({
                   className="absolute end-1 top-1"
                   aria-label={L.remove}
                   disabled={pending}
-                  onClick={() => run(() => boxesApi.removeImage(boxId, image.id))}
+                  onClick={() => run(() => images.remove(image.id))}
                 >
                   <Trash2Icon />
                 </Button>
@@ -104,14 +101,19 @@ export function BoxImagesDialog({
         <FileUploadButton
           kind="image"
           disabled={pending}
-          upload={boxesApi.uploadImage}
+          upload={images.upload}
           onUploaded={async (imageUrl) => {
-            await run(() => boxesApi.addImage(boxId, imageUrl))
+            await run(() => images.add(imageUrl))
           }}
         />
         <div className="flex items-end gap-2">
-          <TextField label={L.url} dir="ltr" className="flex-1" value={url} disabled={pending} onChange={(e) => setUrl(e.target.value)} />
-          <Button type="button" disabled={pending} onClick={add}>
+          <TextField label={L.url} dir="ltr" className="flex-1" value={url}
+            disabled={pending}
+            onChange={(e) => {
+              setUrl(e.target.value)
+              setError(null)
+            }} />
+          <Button type="button" disabled={pending || !url.trim()} onClick={add}>
             <PlusIcon />
             {L.add}
           </Button>

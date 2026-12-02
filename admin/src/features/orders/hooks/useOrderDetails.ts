@@ -2,21 +2,21 @@
  * @hook useOrderDetails
  * @feature orders
  * @purpose Loads one order's full details.
- * @data Uses ordersApi.details through useApiQuery.
+ * @data ordersApi.details (GET /admin/orders/{id}).
  * @rules No UI logic. `undefined` id disables the request.
- * @uses ordersApi, useApiQuery
+ * @uses useApiQuery, queryKeys, QUERY_POLICY
  * @used-by OrderDetailsPage
  */
-import { useCallback } from "react"
-
 import { ordersApi } from "@/features/orders/api/orders.api"
 import { useApiQuery } from "@/shared/hooks/useApiQuery"
+import { QUERY_POLICY } from "@/shared/lib/query/query-config"
+import { queryKeys } from "@/shared/lib/query/query-keys"
 
 export function useOrderDetails(orderId: string | undefined) {
-  const fetcher = useCallback(
-    (signal: AbortSignal) => ordersApi.details(orderId ?? "", signal),
-    [orderId]
-  )
-  // keepPreviousData: after an action the order stays visible while it reloads.
-  return useApiQuery(orderId ? `order:${orderId}` : null, fetcher, { keepPreviousData: true })
+  return useApiQuery({
+    queryKey: queryKeys.orders.detail(orderId ?? ""),
+    queryFn: (signal) => ordersApi.details(orderId ?? "", signal),
+    policy: QUERY_POLICY.orderDetail,
+    enabled: orderId !== undefined,
+  })
 }

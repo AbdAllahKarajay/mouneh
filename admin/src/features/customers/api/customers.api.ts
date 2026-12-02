@@ -9,8 +9,6 @@
  *        - Orders / subscriptions are read here directly (no import from the orders feature or
  *          Part A). They need orders.view / subscriptions.view on the Backend (§12 Q8).
  * @uses apiRequest
- * @preview TODO: Replace with real API integration — while VITE_PREVIEW_DATA is on (dev only)
- *          the raw transport comes from src/preview/ (same Swagger shapes).
  * @used-by useCustomers, useCustomerProfile, useCustomerOrders, useCustomerSubscriptions
  */
 import type {
@@ -24,8 +22,6 @@ import type {
   RawSubscriptionPage,
   RawUserPage,
 } from "@/features/customers/types/customer.types"
-import { customersPreviewTransport } from "@/preview/sources/customers.preview"
-import { PREVIEW_DATA_ENABLED } from "@/preview/preview-mode"
 import { apiRequest } from "@/shared/lib/api/api-client"
 import type { ApiSchema } from "@/shared/types/api"
 import type { PaginatedResponse, PaginationParams } from "@/shared/types/pagination"
@@ -39,7 +35,7 @@ const CUSTOMERS_ENDPOINTS = {
   subscriptions: "/admin/subscriptions",
 } as const
 
-const customersHttpTransport = {
+const transport = {
   list: (query: CustomersQuery, signal?: AbortSignal) =>
     apiRequest<RawUserPage>({ method: "GET", url: CUSTOMERS_ENDPOINTS.list, params: query, signal }),
   details: (customerId: string, signal?: AbortSignal) =>
@@ -59,11 +55,6 @@ const customersHttpTransport = {
       signal,
     }),
 }
-
-export type CustomersTransport = typeof customersHttpTransport
-
-// TODO: Replace with real API integration — the preview branch is dev-only (src/preview/).
-const transport: CustomersTransport = PREVIEW_DATA_ENABLED ? customersPreviewTransport : customersHttpTransport
 
 function toListItem(user: ApiSchema<"User">): CustomerListItem {
   return {

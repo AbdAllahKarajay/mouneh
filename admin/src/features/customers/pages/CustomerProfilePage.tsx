@@ -28,7 +28,12 @@ import {
   CustomerOrdersSection,
   CustomerSubscriptionsSection,
 } from "@/features/customers/components/CustomerHistorySections"
-import { useCustomerProfile } from "@/features/customers/hooks/useCustomerProfile"
+import {
+  useCustomerHistoryAccess,
+  useCustomerOrders,
+  useCustomerProfile,
+  useCustomerSubscriptions,
+} from "@/features/customers/hooks/useCustomerProfile"
 import { customersLabels } from "@/features/customers/labels"
 import type { CustomerProfile } from "@/features/customers/types/customer.types"
 import { DescriptionList } from "@/shared/components/description-list/DescriptionList"
@@ -58,7 +63,7 @@ function InfoCard({ title, icon, children }: { title: string; icon: ReactNode; c
 function ProfileContent({ customer }: { customer: CustomerProfile }) {
   const { can } = usePermission()
   const showAddresses = can(PERMISSIONS.customersViewAddresses)
-  const showHistory = can(PERMISSIONS.customersViewOrdersSubscriptions)
+  const history = useCustomerHistoryAccess()
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -101,14 +106,17 @@ function ProfileContent({ customer }: { customer: CustomerProfile }) {
         </InfoCard>
       )}
 
-      {showHistory && (
-        <>
-          <CustomerOrdersSection customerId={customer.id} />
-          <CustomerSubscriptionsSection customerId={customer.id} />
-        </>
-      )}
+      {history.orders && <CustomerOrdersSection customerId={customer.id} />}
+      {history.subscriptions && <CustomerSubscriptionsSection customerId={customer.id} />}
     </div>
   )
+}
+
+/** Starts the history requests next to the profile request (no waterfall); renders nothing. */
+function HistoryPreload({ customerId }: { customerId: string }) {
+  useCustomerOrders(customerId)
+  useCustomerSubscriptions(customerId)
+  return null
 }
 
 export function CustomerProfilePage() {
@@ -123,7 +131,7 @@ export function CustomerProfilePage() {
   } else if (error?.kind === "not_found") {
     content = <EmptyState icon={SearchXIcon} title={P.notFoundTitle} description={P.notFoundDescription} />
   } else if (error) {
-    content = <ErrorState description={error.message} onRetry={refetch} isRetrying={isRetrying} />
+    content = <ErrorState kind={error.kind} description={error.message} onRetry={refetch} isRetrying={isRetrying} />
   }
 
   return (
@@ -134,6 +142,7 @@ export function CustomerProfilePage() {
           {P.back}
         </Link>
       </Button>
+      {customerId && <HistoryPreload customerId={customerId} />}
       {content}
     </div>
   )

@@ -30,8 +30,8 @@ import type { AuthSession } from "@/shared/types/auth"
 
 type MyProfile = ApiSchema<"MyProfile">
 
-async function loadSession(): Promise<AuthSession> {
-  const profile = await apiRequest<MyProfile>({ method: "GET", url: AUTH_ENDPOINTS.me, skipAuthRedirect: true })
+async function loadSession({ allowRefresh = false } = {}): Promise<AuthSession> {
+  const profile = await apiRequest<MyProfile>({ method: "GET", url: AUTH_ENDPOINTS.me, skipAuthRedirect: !allowRefresh })
   if (profile.role !== "admin" && profile.role !== "super_admin") {
     await endSession()
     throw new ApiError("forbidden", { message: authLabels.notAdminAccount })
@@ -42,6 +42,8 @@ async function loadSession(): Promise<AuthSession> {
     permissions: profile.role === "admin" ? (profile.permissions ?? []) : [],
   }
 }
+
+let restoring: Promise<AuthSession> | null = null
 
 export const authApi = {
   async login(credentials: LoginCredentials): Promise<AuthSession> {
@@ -56,14 +58,19 @@ export const authApi = {
   },
 
   /** Restores the session from the stored refresh token (dashboard entry); null when there is none. */
-  async restore(): Promise<AuthSession | null> {
-    if (!hasStoredSession()) return null
-    await refreshSession()
-    return loadSession()
+  restore(): Promise<AuthSession | null> {
+    if (!hasStoredSession()) return Promise.resolve(null)
+    // Shared while running, so a double mount (StrictMode) sends one refresh and one GET /me.
+    restoring ??= refreshSession()
+      .then(() => loadSession())
+      .finally(() => {
+        restoring = null
+      })
+    return restoring
   },
 
   /** Re-reads the profile, e.g. after a 403, so permission changes apply without a new login. */
-  reload: loadSession,
+  reload: () => loadSession({ allowRefresh: true }),
 
   logout() {
     return endSession()

@@ -18,6 +18,12 @@ export const permissionGroupLabels: Record<PermissionGroupId, string> = {
   reports: "التقارير",
 }
 
+/** What a permission needs besides itself (as the Backend enforces it). Shown in the picker only. */
+export const permissionHints: Partial<Record<PermissionKey, string>> = {
+  [P.productsCreateEdit]: "إضافة منتج أو صندوق جديد تحتاج أيضاً «إدارة الأسعار والمخزون»، ونشره يحتاج «تغيير حالة توفر المنتج ونشره». نموذج الصندوق يحتاج «عرض الجدّات».",
+  [P.customersViewOrdersSubscriptions]: "تظهر طلبات العميل مع «عرض الطلبات»، واشتراكاته مع «عرض خطط الاشتراك».",
+}
+
 export const permissionLabels: Record<PermissionKey, string> = {
   [P.dashboardViewStats]: "عرض الصفحة الرئيسية والإحصائيات",
   [P.dashboardViewAttentionOrders]: "عرض الطلبات التي تحتاج متابعة",

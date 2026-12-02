@@ -1,7 +1,7 @@
 # IMPLEMENTATION_PLAN.md
 # مونة الجدّات — Part B · Dashboard
 
-> المرجع التنفيذي لعمل Part B داخل `admin/`. آخر مواءمة: **2026-11-30** مع `docs/concept.md` (النسخة الجديدة) وتقسيم العمل (2026-11-28) و`docs/api/swagger.yaml` (OpenAPI 3.0.3، **v3.3.0**) وردّي الباك (`docs/api/BACKEND_ANSWERS.md`، `BACKEND_ANSWERS_R2.md`).
+> المرجع التنفيذي لعمل Part B داخل `admin/`. آخر مواءمة: **2026-11-30** مع `docs/concept.md` (النسخة الجديدة) وتقسيم العمل (2026-11-28) و`docs/api/swagger.yaml` (OpenAPI 3.0.3، **v3.4.0**) وردّي الباك (`docs/api/BACKEND_ANSWERS.md`، `BACKEND_ANSWERS_R2.md`).
 >
 > **أولوية المصادر عند التعارض:** `concept.md` (§35 القرارات النهائية) > تقسيم العمل (الملكية والنطاق) > Swagger (شكل الـ API وأسماء الحقول والـ Endpoints) > هذه الخطة.
 > **أي تعارض لا يُحل ذاتياً:** يُكتب في §12 (الأسئلة المفتوحة) ويُرفع لـ Farah.
@@ -339,6 +339,10 @@ ADM-00 → ADM-06 (Foundation، Auth، Types، Router)، ADM-10/11 (الجدول
 
 ---
 
+## ADM-API — ربط الباك
+- [x] **كود مكتمل — 2026-12-02** (type-check وbuild، وتجربة متصفح على خادم وهمي). كل endpoints الميزات على الباك (الرئيسية منذ 2026-12-03). TanStack Query، فلاتر بالـ URL، إبطال دقيق، refresh واحد بين الطلبات والتبويبات. التفاصيل: `docs/API_INTEGRATION_REPORT.md`.
+- [ ] **تجربة على الباك الحقيقي** (`docs/TEST_SCENARIOS.md`) — لم تُنفّذ: `VITE_API_BASE_URL` غير مضبوط.
+
 # 11. Definition of Done
 
 - **الكود:** Type Check ✅، Lint ✅، Build ✅. لا `any` بلا تعليق، لا كود ميت، لا console، لا استيراد بين Features.
@@ -366,7 +370,7 @@ ADM-00 → ADM-06 (Foundation، Auth، Types، Router)، ADM-10/11 (الجدول
 - B2: الدخول بالهاتف لكل الأدوار، بلا فرض صيغة (مطبّق: 6–20 فقط).
 - B5: الـ 26 مفتاحاً فقط (مطبّق).
 - B6: الباك يحذف الكتل غير المسموحة؛ «أحدث الطلبات» لم تعد مربوطة بـ `dashboard.view_attention_orders` في الواجهة (2026-11-30). مفتاحها مفتوح عند الباك.
-- B9: الرفض = `cancelled` مع `cancel_reason`؛ الاسترداد يدوي، والجزئي يجعل الحالة `refunded`. الواجهة تعرض `reject_reason` و`cancel_reason` إن وُجدا، وزر الاسترداد للملغي المدفوع (شرط الإلغاء غير موثق عندهم).
+- B9: الرفض = `cancelled` مع `cancel_reason`؛ الاسترداد يدوي، والجزئي يُبقي الحالة `paid` حتى يكتمل المبلغ (v3.3.4). الواجهة تعرض `reject_reason` و`cancel_reason` إن وُجدا، وزر الاسترداد للملغي المدفوع (شرط الإلغاء غير موثق عندهم).
 - B10: إلغاء الإدارة من `pending`/`confirmed`، و`can_cancel` للعميل فقط (مطبّق؛ الواجهة لا تستخدم `can_cancel` للإدارة).
 - B12: إجمالي السطر = الكمية × سعر الوحدة للعرض (مطبّق 2026-11-30).
 - B13: `delivery_date` = موعد التسليم المجدول أو أقرب موعد؛ لا يُسمّى «تاريخ إرسال/مناسبة» (العمود «موعد التسليم» مطابق).
@@ -405,6 +409,12 @@ ADM-00 → ADM-06 (Foundation، Auth، Types، Router)، ADM-10/11 (الجدول
 - **س18 — معرّف دخول الأدمن:** الـ Swagger `phone` (M-01 «غير محدد للأدمن»)، والكود الحالي بريد.
 - ~~**س19 — حفظ الـ refresh token**~~ **محسوم (Farah، 2026-11-29):** `localStorage`، والـ access token في الذاكرة.
 - **س22 — منح العرض تلقائياً:** في الواجهة (PermissionPicker) أم يفرضه الباك؟ ومفاتيح بلا Endpoint (`products.manage_price_stock`, `products.manage_availability_publish`, `grandmas.change_status`): تظهر في المصفوفة كما هي؟
+
+**ADM-API (2026-12-02)**
+- **س27:** أسماء الحقول في `details[].field` هل تطابق أسماء الـ body دائماً؟
+- **س28:** نموذج الصندوق يحتاج `grandmas.view` لقائمة الجدات؛ هل تُمنح مع `products.create_edit`؟
+- **س29:** `cancel_deadline` دائماً `null` (v3.3.4) بخلاف concept §4؛ هل عُدّل القرار؟
+- **س30:** هل يرد `/auth/refresh` بـ 401 أم 403 لحساب معطّل؟
 
 **بيئة العمل**
 - ~~**س20 — MSW**~~ **محسوم (2026-11-30):** لا MSW؛ `src/preview/` بشكل الـ Swagger وسطر تبديل لكل Feature.

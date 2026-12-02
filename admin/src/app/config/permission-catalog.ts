@@ -8,7 +8,7 @@
  * @used-by AdminFormDialog, EditPermissionsDialog, admin details
  */
 import { IMPLIED_VIEW_PERMISSION, PERMISSION_GROUPS } from "@/app/config/permissions-config"
-import { permissionGroupLabels, permissionLabels } from "@/app/config/permissions-labels"
+import { permissionGroupLabels, permissionHints, permissionLabels } from "@/app/config/permissions-labels"
 import type { PermissionGroup } from "@/shared/types/access"
 
 export const PERMISSION_CATALOG: readonly PermissionGroup[] = PERMISSION_GROUPS.map((group) => ({
@@ -18,5 +18,6 @@ export const PERMISSION_CATALOG: readonly PermissionGroup[] = PERMISSION_GROUPS.
     key,
     label: permissionLabels[key] ?? key,
     implies: IMPLIED_VIEW_PERMISSION[key],
+    hint: permissionHints[key],
   })),
 }))

@@ -1,17 +1,17 @@
 /**
  * @hook useDashboardSummary
  * @feature dashboard-home
- * @purpose Dashboard Summary data and query state.
- * @data dashboardApi.summary through useApiQuery.
+ * @purpose Dashboard summary data and query state.
+ * @data dashboardApi.summary (GET /admin/dashboard).
  * @rules No UI logic.
+ * @uses useApiQuery, queryKeys, QUERY_POLICY
  * @used-by DashboardHomePage
  */
-import { useCallback } from "react"
-
 import { dashboardApi } from "@/features/dashboard-home/api/dashboard.api"
 import { useApiQuery } from "@/shared/hooks/useApiQuery"
+import { QUERY_POLICY } from "@/shared/lib/query/query-config"
+import { queryKeys } from "@/shared/lib/query/query-keys"
 
 export function useDashboardSummary() {
-  const fetcher = useCallback((signal: AbortSignal) => dashboardApi.summary(signal), [])
-  return useApiQuery("dashboard:summary", fetcher)
+  return useApiQuery({ queryKey: queryKeys.dashboard(), queryFn: dashboardApi.summary, policy: QUERY_POLICY.dashboard })
 }

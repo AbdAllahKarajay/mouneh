@@ -6,8 +6,8 @@
  * @data useDashboardSummary → dashboardApi.summary.
  * @rules - Each block is shown only with its permission: stats ← dashboard.view_stats;
  *          "needs action" ← dashboard.view_attention_orders; upcoming ←
- *          dashboard.view_upcoming_deliveries. Latest orders (≤ 10) are not gated here: the
- *          Backend removes what the admin may not see and their key is still open (B6).
+ *          dashboard.view_upcoming_deliveries. Latest orders (≤ 10) come with
+ *          dashboard.view_attention_orders. A block the Backend leaves out is not shown.
  *        - A card / row links to its section only when the admin may view it (orders.view,
  *          products.view, subscriptions.view). Part A pages are linked without filters.
  *        - No local aggregation: every number comes from the Backend.
@@ -39,7 +39,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useDashboardSummary } from "@/features/dashboard-home/hooks/useDashboardSummary"
 import { dashboardHomeLabels as L } from "@/features/dashboard-home/labels"
-import type { DashboardOrder, DashboardSummary } from "@/features/dashboard-home/types/dashboard.types"
+import type { DashboardOrder, DashboardStats, DashboardSummary } from "@/features/dashboard-home/types/dashboard.types"
 import { DataTable } from "@/shared/components/data-table/DataTable"
 import { createDataTableColumnHelper } from "@/shared/components/data-table/data-table-features"
 import { EmptyState } from "@/shared/components/empty-state/EmptyState"
@@ -65,8 +65,7 @@ function OrderRef({ id, canOpen }: { id: string; canOpen: boolean }) {
   )
 }
 
-function statCards(summary: DashboardSummary, access: Access): SectionCardItem[] {
-  const s = summary.stats
+function statCards(s: DashboardStats, access: Access): SectionCardItem[] {
   const ordersLink = (query: string) => (access.orders ? `${ROUTES.orders}${query}` : undefined)
   return [
     { label: L.stats.pendingOrders, value: s.pending_orders, icon: SparklesIcon, href: ordersLink("?status=pending") },
@@ -102,11 +101,13 @@ function TitledCard({ icon, title, action, children }: { icon: ReactNode; title:
   )
 }
 
-function AttentionCard({ summary, canOpen }: { summary: DashboardSummary; canOpen: boolean }) {
+type Attention = NonNullable<DashboardSummary["attention"]>
+
+function AttentionCard({ attention, canOpen }: { attention: Attention; canOpen: boolean }) {
   const groups = [
-    { label: L.attention.pendingReview, icon: ClockIcon, orders: summary.attention.pending_review },
-    { label: L.attention.deliveringToday, icon: CalendarDaysIcon, orders: summary.attention.delivering_today },
-    { label: L.attention.preparationStartingSoon, icon: CalendarClockIcon, orders: summary.attention.preparation_starting_soon },
+    { label: L.attention.pendingReview, icon: ClockIcon, orders: attention.pending_review },
+    { label: L.attention.deliveringToday, icon: CalendarDaysIcon, orders: attention.delivering_today },
+    { label: L.attention.preparationStartingSoon, icon: CalendarClockIcon, orders: attention.preparation_starting_soon },
   ]
   return (
     <TitledCard icon={<TriangleAlertIcon className="size-4 text-warning" aria-hidden="true" />} title={L.attention.title}>
@@ -142,14 +143,16 @@ function AttentionCard({ summary, canOpen }: { summary: DashboardSummary; canOpe
   )
 }
 
-function UpcomingCard({ summary, canOpen }: { summary: DashboardSummary; canOpen: boolean }) {
+type Upcoming = NonNullable<DashboardSummary["upcoming"]>
+
+function UpcomingCard({ upcoming, canOpen }: { upcoming: Upcoming; canOpen: boolean }) {
   return (
     <TitledCard icon={<CalendarDaysIcon className="size-4 text-primary" aria-hidden="true" />} title={L.upcoming.title}>
-      {summary.upcoming.length === 0 ? (
+      {upcoming.length === 0 ? (
         <EmptyState bordered={false} icon={CalendarDaysIcon} title={L.upcoming.empty} className="p-4" />
       ) : (
         <ul className="divide-y">
-          {summary.upcoming.map((item) => (
+          {upcoming.map((item) => (
             <li
               key={item.kind === "order" ? `o:${item.order.id}` : `s:${item.deliveryId}`}
               className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm"
@@ -240,18 +243,18 @@ export function DashboardHomePage() {
   } else if (isLoading) {
     content = <LoadingState className="min-h-64" />
   } else if (error) {
-    content = <ErrorState description={error.message} onRetry={refetch} isRetrying={isRetrying} />
+    content = <ErrorState kind={error.kind} description={error.message} onRetry={refetch} isRetrying={isRetrying} />
   } else if (data) {
     content = (
       <>
-        {show.stats && <SectionCards items={statCards(data, access)} />}
-        {(show.attention || show.upcoming) && (
+        {data.stats && <SectionCards items={statCards(data.stats, access)} />}
+        {(data.attention || data.upcoming) && (
           <div className="grid gap-4 lg:grid-cols-2">
-            {show.attention && <AttentionCard summary={data} canOpen={access.orders} />}
-            {show.upcoming && <UpcomingCard summary={data} canOpen={access.orders} />}
+            {data.attention && <AttentionCard attention={data.attention} canOpen={access.orders} />}
+            {data.upcoming && <UpcomingCard upcoming={data.upcoming} canOpen={access.orders} />}
           </div>
         )}
-        <TitledCard
+        {data.latest_orders && <TitledCard
           icon={<ShoppingBagIcon className="size-4 text-primary" aria-hidden="true" />}
           title={L.recent.title}
           action={
@@ -269,7 +272,7 @@ export function DashboardHomePage() {
             emptyIcon={ShoppingBagIcon}
             emptyTitle={L.recent.empty}
           />
-        </TitledCard>
+        </TitledCard>}
       </>
     )
   }

@@ -11,6 +11,9 @@ export const sharedLabels = {
     errorTitle: "تعذّر تحميل البيانات",
     errorDescription: "حدث خطأ أثناء الاتصال بالخادم. حاول مرة أخرى.",
     retry: "إعادة المحاولة",
+    forbiddenTitle: "لا تملك صلاحية الوصول",
+    forbiddenDescription: "ليس لديك صلاحية لعرض هذه البيانات. تواصل مع مدير النظام إذا كنت تحتاج إليها.",
+    updating: "جارٍ تحديث البيانات",
   },
   confirm: {
     confirm: "تأكيد",
@@ -37,6 +40,17 @@ export const sharedLabels = {
     cancel: "إلغاء",
     reset: "تراجع عن التغييرات",
     saved: "تم الحفظ.",
+  },
+  toasts: {
+    saved: "تم الحفظ بنجاح.",
+    orderUpdated: "تم تحديث الطلب.",
+    refundRecorded: "تم تسجيل الاسترداد.",
+    imageAdded: "تمت إضافة الصورة.",
+    imageRemoved: "تم حذف الصورة.",
+    adminEnabled: "تم تفعيل الحساب.",
+    adminDisabled: "تم تعطيل الحساب.",
+    permissionsSaved: "تم حفظ الصلاحيات.",
+    refreshFailed: "تعذّر تحديث البيانات؛ المعروض قد يكون قديماً.",
   },
   fields: {
     required: "هذا الحقل مطلوب.",

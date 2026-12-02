@@ -52,6 +52,7 @@ export function ShipmentDialog({ order, onClose, onSubmit }: DialogProps<Shipmen
     >
       <TextField
         label={a.trackingNumber}
+        apiField="tracking_number"
         required
         dir="ltr"
         maxLength={100}
@@ -64,6 +65,7 @@ export function ShipmentDialog({ order, onClose, onSubmit }: DialogProps<Shipmen
       />
       <TextField
         label={a.shippingCompany}
+        apiField="shipping_company_name"
         maxLength={100}
         value={company}
         onChange={(event) => setCompany(event.target.value)}
@@ -84,6 +86,7 @@ export function DeliveryNoteDialog({ order, onClose, onSubmit }: DialogProps<str
     >
       <TextareaField
         label={a.deliveryNote}
+        apiField="delivery_responsible_note"
         maxLength={500}
         value={note}
         onChange={(event) => setNote(event.target.value)}
@@ -107,7 +110,7 @@ export function RefundDialog({ order, onClose, onSubmit }: DialogProps<RefundReq
         const value = Number(amount)
         const trimmedReason = reason.trim()
         const next = {
-          amount: Number.isFinite(value) && value > 0 && Math.round(value * 100) === value * 100 ? undefined : a.amountInvalid,
+          amount: Number.isFinite(value) && value > 0 && Math.abs(Math.round(value * 100) - value * 100) < 1e-6 ? undefined : a.amountInvalid,
           reason: trimmedReason ? undefined : a.refundReasonRequired,
         }
         setErrors(next)
@@ -117,6 +120,7 @@ export function RefundDialog({ order, onClose, onSubmit }: DialogProps<RefundReq
     >
       <NumberField
         label={a.refundAmount}
+        apiField="amount"
         required
         min={0.01}
         step={0.01}
@@ -126,6 +130,7 @@ export function RefundDialog({ order, onClose, onSubmit }: DialogProps<RefundReq
       />
       <TextareaField
         label={a.refundReason}
+        apiField="reason"
         required
         maxLength={1000}
         value={reason}

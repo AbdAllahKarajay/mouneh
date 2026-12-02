@@ -86,13 +86,13 @@ export function OrderDetailsPage() {
 
   let content
   if (current && !error) {
-    content = <OrderDetailsContent order={current} onChanged={refetch} />
+    content = <OrderDetailsContent order={current} />
   } else if (isLoading) {
     content = <LoadingState className="min-h-64" />
   } else if (error?.kind === "not_found") {
     content = <EmptyState icon={SearchXIcon} title={d.notFoundTitle} description={d.notFoundDescription} />
   } else if (error) {
-    content = <ErrorState description={error.message} onRetry={refetch} isRetrying={isRetrying} />
+    content = <ErrorState kind={error.kind} description={error.message} onRetry={refetch} isRetrying={isRetrying} />
   }
 
   return (
@@ -103,7 +103,7 @@ export function OrderDetailsPage() {
   )
 }
 
-function OrderDetailsContent({ order, onChanged }: { order: OrderDetails; onChanged: () => void }) {
+function OrderDetailsContent({ order }: { order: OrderDetails }) {
   const itemColumns = useMemo(
     () =>
       itemCol.columns([
@@ -168,7 +168,7 @@ function OrderDetailsContent({ order, onChanged }: { order: OrderDetails; onChan
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="lg:col-span-2">
-        <OrderActionsBar order={order} onChanged={onChanged} />
+        <OrderActionsBar order={order} />
       </div>
 
       <OrderSection title={d.sections.general} icon={InfoIcon} className="lg:col-span-2">

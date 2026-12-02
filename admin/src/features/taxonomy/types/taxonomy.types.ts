@@ -12,27 +12,10 @@
  */
 import type { ApiSchema } from "@/shared/types/api"
 
-export type RawCategory = ApiSchema<"CategoryAdmin">
-export type RawSeason = ApiSchema<"SeasonAdmin">
+export type { Category, Season } from "@/shared/lib/reference/reference-data"
 
 export type CategoryStatus = ApiSchema<"CategoryStatus">
 export type SeasonStatus = ApiSchema<"SeasonStatus">
-
-export type Category = {
-  id: string
-  name: string
-  status: CategoryStatus
-  /** Products of this category may be sold for international shipping (Swagger v3.1.0). */
-  allows_shipping: boolean
-}
-
-export type Season = {
-  id: string
-  name: string
-  start_date: string
-  end_date: string
-  status: SeasonStatus
-}
 
 export type CategoryInput = ApiSchema<"CategoryInput">
 export type SeasonInput = ApiSchema<"SeasonInput">

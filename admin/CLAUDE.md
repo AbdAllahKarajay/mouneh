@@ -25,7 +25,7 @@ Foundation (Layout, Sidebar, routing, permissions, shared components, api-client
 ## التقنيات المعتمدة (المثبتة فعلياً)
 - React 19، TypeScript 6، Vite 8 (port 5174)، Tailwind v4، shadcn/ui 4 (style `radix-vega`)، radix-ui، lucide-react، `cn` (عبر `@/lib/utils`). الخط: Cairo Variable مستضاف ذاتياً (`@fontsource-variable/cairo`).
 - React Router 7 (`react-router-dom`)، TanStack Table 9، Zod 4، axios (أساس Shared API Client).
-- **غير معتمدة بعد:** TanStack Query، React Hook Form، date-fns، react-day-picker. لا تضف أي مكتبة دون موافقة Farah.
+- TanStack Query 5 + Devtools (dev فقط) — معتمدة 2026-12-02. **غير معتمدة بعد:** React Hook Form، date-fns، react-day-picker، MSW. لا تضف أي مكتبة دون موافقة Farah.
 - لا تعدّل إعدادات TS/ESLint/Vite/Build دون موافقة.
 - `openapi-typescript` (dev، 2026-11-29، مع `overrides` لـ TS 6): Types الـ API مولّدة في `src/shared/types/api/schema.d.ts` (لا تعدّله؛ استورد من `@/shared/types/api`).
 - Scripts: `npm run dev` / `build` / `lint` / `gen:api-types`. Type check: `npx tsc -p tsconfig.app.json --noEmit`. لا يوجد سكربت اختبارات.
@@ -45,8 +45,10 @@ Foundation (Layout, Sidebar, routing, permissions, shared components, api-client
 - **العملاء والتصنيفات:** `src/features/customers/` (قائمة + ملف بأقسام حسب الصلاحية) و`src/features/taxonomy/` (عنصر فرعي تحت «المنتجات»). الروابط: `customerDetailsPath`، `customerOrdersPath`، `customerSubscriptionsPath`.
 - **الصناديق والرسائل الصوتية:** `src/features/boxes/` (عنصر فرعي تحت «المنتجات»): قائمة + `BoxFormDialog` (حقول المنتج مؤقتاً حتى C8؛ الشحن يحترم `Category.allows_shipping` والمحتويات) + الصور + تبويب التسجيلات الصوتية للجدة (رفع عبر `FileUploadButton`). **لا QR في الداشبورد** (قرار 2026-12-01): لا ربط رسالة بصندوق ولا رمز. **المدراء والسجل** بشكل الـ Swagger (`/super-admin/*`، المفاتيح ← ids عبر `usePermissionCatalog`).
 - **نماذج:** `shared/components/form-dialog/FormDialog.tsx` (إضافة/تعديل، يُركّب فقط عند الفتح، يعرض خطأ الـ API ويبقى مفتوحاً).
-- **قراءة البيانات:** Feature hook يستخدم `useApiQuery(key, fetcher, { keepPreviousData? })` من `src/shared/hooks/` (لا TanStack Query). التواريخ عبر `src/shared/lib/format/date.ts` والمبالغ `format/number.ts`. مثال كامل: `src/features/orders/` (transport خام ← mapper ← نموذج؛ حالة الجدول في الـ URL `useOrdersQueryParams`).
-- **الـ Service:** transport خام (HTTP أو preview بنفس شكل الـ Swagger) + تحويل إلى نماذج الـ Feature؛ المكونات لا ترى الـ response الخام.
+- **قراءة البيانات (ADM-API):** كل جلب عبر طبقة الـ api + `useApiQuery`/`useListQuery` بمفاتيح `shared/lib/query/query-keys.ts` وسياسة `query-config.ts`؛ لا fetch مباشر من مكوّن، ولا مفتاح مكتوب يدوياً.
+- **الفلاتر بالـ URL فقط:** `useListParams` (قوائم) و`useUrlParam` (تبويب/صفحة مفردة) و`useSearchInput` (بحث 400ms). لا `useState` لفلتر أو صفحة، ولا فلترة محلية.
+- **الكتابة:** `useAppMutation` بإبطال محدد بالـ prefix؛ حقول النماذج تأخذ `apiField` لعرض 422. المرجعيات المشتركة في `shared/lib/reference/`. التواريخ `format/date.ts` والمبالغ `format/number.ts`.
+- **الـ Service:** طلب خام + تحويل إلى نماذج الـ Feature؛ المكونات لا ترى الـ response الخام.
 - **API:** كل الطلبات عبر `apiRequest<T>()` في `src/shared/lib/api/api-client.ts` (Bearer + refresh + `startSession`/`endSession`؛ التوكنات في `token-store.ts`)، والأخطاء `ApiError` (`api-error.ts`: `code`، `fieldErrors`). القوائم `PaginatedResponse<T> = {data, meta}`. Base URL من `VITE_API_BASE_URL`؛ بدونه: `not_configured`.
 - المسار بلا صفحة داخل `/admin` يعرض `UnderConstructionPage`.
 - **المكونات المشتركة (`src/shared/components/`) — استخدمها ولا تكررها:** `data-table/` (`DataTable` + `createDataTableColumnHelper<T>()` + `DataTableColumnHeader` + `DataTableRowActions`؛ الترتيب والترقيم server-side: `page` من 1 و`pageSize` و`total`)، `status-badge/` (`label` + `tone`؛ ربط الحالات بالـ tone داخل الـ Feature)، `confirm-dialog/` (سبب اختياري/إلزامي، يُغلق بعد نجاح `onConfirm` فقط)، `form-fields/` (Text/Number/Textarea/Date/Select/Switch)، `loading-state/`، `error-state/`، `empty-state/`. نصوصها الافتراضية في `src/shared/labels.ts`.
@@ -68,7 +70,6 @@ Foundation (Layout, Sidebar, routing, permissions, shared components, api-client
 لا Mock Data، لا MSW، لا Fake Responses، لا سجلات تجريبية داخل المكونات، لا مجلدات mocks/handlers. عند غياب API: Loading/Empty/Error حقيقية.
 **استثناءات مؤقتة معتمدة (2026-11-28)، كلاهما في `npm run dev` فقط ومحذوفان من الـ Build ويُزالان عند ربط الـ Backend:**
 1. Dev Preview Session — `src/app/providers/dev-preview-session.ts` عبر `VITE_DEV_PREVIEW_ROLE`/`VITE_DEV_PREVIEW_PERMISSIONS`.
-2. Preview Data — `src/preview/` (README) عبر `VITE_PREVIEW_DATA=true`: **بيانات للعرض فقط، لا MSW** (قرار Farah 2026-11-30). البيانات بشكل الـ Swagger الخام (Types مولّدة) وتمر بنفس الـ mapping. كل Feature API Service فيه سطر تبديل واحد `const transport = PREVIEW_DATA_ENABLED ? xPreviewTransport : xHttpTransport` (`TODO: Replace with real API integration`)؛ نقاط التبديل السبع في README. **لا تضع بيانات في المكونات**؛ أي Service جديد يحتاج معاينة يضيف `sources/x.preview.ts` بنفس الـ transport.
 ملاحظة: `section-cards` و`chart-area-interactive` و`nav-documents` و`nav-secondary` غير معروضة وما زالت تحتوي بيانات/نصوص تجريبية — تُنظَّف عند استخدامها.
 
 ## Theme وRTL
@@ -79,9 +80,8 @@ Foundation (Layout, Sidebar, routing, permissions, shared components, api-client
 - المسارات بالبادئة `/admin/...`. Responsive: Desktop أساسي + Tablet + Mobile.
 
 ## Git Safety
-- الفرع الحالي: `admin/dashboard-foundation`.
-- ممنوع دون موافقة صريحة: commit، push، PR، merge، حذف/تبديل/إنشاء branch، تعديل remote أو التاريخ.
-- **Farah تنفّذ الـ commit بنفسها:** في آخر كل مهمة أعطِ أوامر PowerShell جاهزة (`git add` لملفات المهمة + `git commit -m`) مع رسالة الـ commit، ولا تنفّذ commit.
+- commits محلية صغيرة على فرع الميزة مسموحة (2026-12-01). الفرع الحالي: `feat/admin-api-integration`.
+- ممنوع دون طلب صريح: commit/push على main، push، force push، PR، merge، حذف فرع.
 
 ## طريقة العمل
 - مهمة واحدة في كل مرة. خطة قصيرة (3–6 أسطر) ثم انتظار «تمام».
@@ -89,8 +89,8 @@ Foundation (Layout, Sidebar, routing, permissions, shared components, api-client
 - عند نقص معلومة: لا تخترعها، اسأل Farah.
 
 ## الحالة
-- **آخر مهمة مكتملة:** مواءمة Swagger v3.3.0 + إزالة QR من الداشبورد — 2026-12-01.
-- **المهمة التالية:** لا مهام قابلة للتنفيذ. ينتظر الباك: `docs/api/BACKEND_OPEN_ITEMS.md` (ADM-73). لا `cart` في الداشبورد.
+- **آخر مهمة مكتملة:** ADM-API ربط الباك (Swagger v3.4.0، الرئيسية مربوطة) — 2026-12-03. انظر `docs/API_INTEGRATION_REPORT.md` و`TEST_SCENARIOS.md` و`PERFORMANCE_STORIES.md`.
+- **المهمة التالية:** تجربة `TEST_SCENARIOS.md` على الباك الحقيقي، ثم إصلاح ما يظهر. ينتظر الباك: `docs/api/BACKEND_OPEN_ITEMS.md`.
 - **ينتظر خارج الكود:** أسئلة §12 في الخطة (أهمها س1، س2، س17، س20، س26)، وإبلاغ A بتعديل `part-a-routes.tsx` وعقود C4–C8.
 - **معلّق:** خطأ Lint واحد في `chart-area-interactive.tsx` (غير معروض، ADM-30)؛ هوية Dark mode؛ Pagination Contract (س9). قاعدة `only-export-components` موقوفة لـ `components/ui` فقط.
-- **تشغيل للمعاينة:** `D:\mouneh\.claude\launch.json` (اسم `admin-dev`).
+- **التشغيل:** `npm run dev` من `admin/` مع `.env.local`: `VITE_API_BASE_URL=/api/v1` و`DEV_API_TARGET=http://localhost:3000` (proxy لأن CORS الباك لا يسمح لـ 5174). الباك: `D:\mouneh-backend\mouna`.

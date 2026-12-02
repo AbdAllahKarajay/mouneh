@@ -21,6 +21,7 @@ import axios, { isCancel, type AxiosRequestConfig } from "axios"
 
 import { apiConfig, isApiConfigured } from "@/shared/lib/api/api-config"
 import { ApiError, toApiError } from "@/shared/lib/api/api-error"
+import { normalizeIds } from "@/shared/lib/api/normalize-ids"
 import { tokenStore } from "@/shared/lib/api/token-store"
 import type { ApiSchema } from "@/shared/types/api"
 
@@ -42,6 +43,11 @@ apiClient.interceptors.request.use((config) => {
   const token = config.url === AUTH_TRANSPORT.refresh ? null : tokenStore.getAccessToken()
   if (token) config.headers.set("Authorization", `Bearer ${token}`)
   return config
+})
+
+apiClient.interceptors.response.use((response) => {
+  response.data = normalizeIds(response.data)
+  return response
 })
 
 type SessionHandler = () => void

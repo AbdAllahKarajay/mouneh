@@ -12,10 +12,10 @@ export const parseOneOf =
 export const parseBool = (raw: string): boolean | undefined =>
   raw === "true" ? true : raw === "false" ? false : undefined
 
-/** IDs are opaque strings (Swagger `Id`: int or uuid). */
-export const parseId = (raw: string): string | undefined => (/^[A-Za-z0-9-]{1,64}$/.test(raw) ? raw : undefined)
+/** IDs are integer keys sent as strings (Swagger conventions; the Backend answers 422 otherwise). */
+export const parseId = (raw: string): string | undefined => (/^[1-9]\d{0,9}$/.test(raw) && Number(raw) <= 2147483647 ? raw : undefined)
 
-export const parseText = (raw: string): string | undefined => raw.trim().slice(0, 200) || undefined
+export const parseText = (raw: string): string | undefined => raw.trim().slice(0, 100) || undefined
 
 export function parseDate(raw: string): string | undefined {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return undefined

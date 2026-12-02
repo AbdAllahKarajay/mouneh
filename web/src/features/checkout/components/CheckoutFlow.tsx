@@ -1,0 +1,242 @@
+/**
+ * @component CheckoutFlow
+ * @feature checkout
+ * @purpose One unified checkout (stepper + 5 accordion steps + summary) whose fields depend on the cart's order type.
+ * @data useCheckout (state, preview, order), reference queries for fee labels
+ * @rules regular = address → slot → gift → payment → review · shipping = recipient → send date → gift → payment → review ·
+ *        event = event info → date/time → (no gift) → payment → review. When `placed`, every step shows as done.
+ * @used-by CheckoutPage
+ * @spec concept §5 · Figma «إتمام الطلب (عادي + مجدول)»، «إتمام طلب شحن»، «إتمام طلب مناسبة»
+ */
+import { useEffect, useRef, type ReactNode } from "react"
+import { useCart, type CartItem } from "@/shared/cart"
+import { formatDay, formatFullDate, formatMoney, formatPeriod, formatTime } from "@/shared/lib/format"
+import type { Order, OrderType } from "@/shared/types/api"
+import { FormAlert } from "@/shared/ui/feedback"
+import { useAvailability, useCountries, useZones } from "../hooks/queries"
+import { useCheckout } from "../hooks/useCheckout"
+import { CHECKOUT_LABELS as L, EVENT_TYPE_LABELS, STEP_TITLES } from "../labels"
+import { longestLeadDays, zoneOf, type CheckoutDraft } from "../lib/checkout-request"
+import { AddressStep } from "../steps/AddressStep"
+import { EventDateStep, EventInfoStep } from "../steps/EventSteps"
+import { GiftStep } from "../steps/GiftStep"
+import { PaymentStep } from "../steps/PaymentStep"
+import { ReviewStep } from "../steps/ReviewStep"
+import { ScheduleStep } from "../steps/ScheduleStep"
+import { ShippingDateStep, ShippingInfoStep } from "../steps/ShippingSteps"
+import { CheckoutPopups } from "./CheckoutPopups"
+import { CheckoutStepper } from "./CheckoutStepper"
+import { CheckoutSummary } from "./CheckoutSummary"
+import { StepCard } from "./StepCard"
+
+type CheckoutFlowProps = {
+  orderType: OrderType
+  items: CartItem[]
+  placed: boolean
+  onPlaced: (order: Order, draft: CheckoutDraft) => void
+}
+
+export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlowProps) {
+  const { scheduling } = useCart()
+  const checkout = useCheckout({ orderType, items, onPlaced })
+  const { draft, step, preview, busy } = checkout
+  const zones = useZones()
+  const countries = useCountries(orderType === "shipping")
+  const availability = useAvailability(items.map((i) => i.productId), orderType !== "shipping")
+  const leadTime = longestLeadDays(items)
+  const openCard = useOpenStepScroll(step)
+
+  const findZone = (id?: string) => zones.data?.find((z) => String(z.id) === id)
+  const country = countries.data?.find((c) => String(c.id) === draft.shippingInfo?.shipping_country_id)
+  const addressZone = draft.address ? zoneOf(draft.address, zones.data) : undefined
+  const giftZone = orderType === "regular" ? findZone(draft.gift?.recipient_delivery_zone_id) : undefined
+  const eventZone = findZone(draft.eventInfo?.delivery_zone_id)
+  const place = { regular: giftZone ?? addressZone, shipping: country, event: eventZone }[orderType]
+  const { gift, address, shippingInfo, shippingDate, eventInfo, eventDate, paymentMethod } = draft
+
+  const slot = draft.schedule
+    ? `${formatDay(draft.schedule.date)} · ${formatPeriod(draft.schedule.period)}`
+    : preview?.delivery_date
+      ? [formatDay(preview.delivery_date), preview.delivery_period && formatPeriod(preview.delivery_period)].filter(Boolean).join(" · ")
+      : L.schedule.earliest
+
+  const deliveryText = {
+    regular: gift
+      ? [gift.recipient_name, giftZone?.name, gift.recipient_address].filter(Boolean).join(" · ")
+      : [addressZone?.name, address?.city, address?.street].filter(Boolean).join(" · "),
+    shipping: [country?.name, shippingInfo?.recipient_city, shippingInfo?.recipient_address].filter(Boolean).join(" · "),
+    event: [eventZone?.name, eventInfo?.event_address].filter(Boolean).join(" · "),
+  }[orderType]
+  const dateText = {
+    regular: slot,
+    shipping: shippingDate ? formatFullDate(shippingDate.preferred_send_date) : "",
+    event: eventDate ? `${formatFullDate(eventDate.event_date)} · ${formatTime(eventDate.event_time)}` : "",
+  }[orderType]
+  const giftText = gift ? `${gift.recipient_name || shippingInfo?.recipient_name || ""} · ${gift.wrapping_type}` : L.gift.none
+  const paymentText = paymentMethod?.type === "cash_on_delivery" ? L.payment.cash : L.payment.electronic
+
+  const summaries = [
+    {
+      regular: [addressZone?.name, address?.street, addressZone && formatMoney(addressZone.fee)].filter(Boolean).join(" · "),
+      shipping: [shippingInfo?.recipient_name, shippingInfo?.recipient_city, country?.name].filter(Boolean).join(" · "),
+      event: eventInfo
+        ? [EVENT_TYPE_LABELS[eventInfo.event_type], L.event.guestsValue(Number(eventInfo.guests_count)), eventZone?.name].filter(Boolean).join(" · ")
+        : "",
+    }[orderType],
+    dateText,
+    gift ? L.gift.giftFor(gift.recipient_name || shippingInfo?.recipient_name || "") : L.gift.none,
+    paymentText,
+    "",
+  ]
+
+  const extraRows: { label: string; value: string }[] = []
+  if (draft.schedule && step > 2 && orderType === "regular") extraRows.push({ label: L.summary.schedule, value: slot })
+  if (gift) extraRows.push({ label: L.summary.wrapping, value: gift.wrapping_type })
+  if (step === 5 && paymentMethod?.type === "cash_on_delivery") extraRows.push({ label: L.summary.payment, value: L.summary.cashUnpaid })
+
+  const reviewRows = [
+    { label: L.review.delivery, value: deliveryText },
+    { label: L.review.schedule, value: dateText },
+    ...(gift ? [{ label: L.review.gift, value: giftText }] : []),
+    { label: L.review.payment, value: paymentText },
+  ]
+
+  function stepBody(number: number): ReactNode {
+    if (number === 3) {
+      return (
+        <GiftStep
+          value={gift}
+          shippingRecipient={
+            orderType === "shipping"
+              ? `${shippingInfo?.recipient_name} · ${[shippingInfo?.recipient_city, country?.name].filter(Boolean).join("، ")}`
+              : null
+          }
+          busy={busy}
+          onSubmit={(value) => void checkout.submitStep(3, { gift: value })}
+        />
+      )
+    }
+    if (number === 4) {
+      return (
+        <PaymentStep orderType={orderType} value={paymentMethod} onSubmit={(value) => void checkout.submitStep(4, { paymentMethod: value })} />
+      )
+    }
+    if (number === 5) {
+      return <ReviewStep rows={reviewRows} total={preview?.total_amount ?? 0} busy={busy} onConfirm={() => void checkout.confirm()} />
+    }
+    if (orderType === "regular") {
+      return number === 1 ? (
+        <AddressStep
+          selected={address}
+          onSelect={(value) => checkout.setDraft({ address: value })}
+          onSubmit={(value) => void checkout.submitStep(1, { address: value })}
+        />
+      ) : (
+        <ScheduleStep
+          items={items}
+          scheduling={scheduling}
+          value={draft.schedule}
+          busy={busy}
+          onSubmit={(value) => void checkout.submitStep(2, { schedule: value })}
+        />
+      )
+    }
+    if (orderType === "shipping") {
+      return number === 1 ? (
+        <ShippingInfoStep
+          value={shippingInfo}
+          onCountry={(id) => checkout.setDraft({ shippingInfo: { ...(shippingInfo ?? EMPTY_SHIPPING), shipping_country_id: id } })}
+          onSubmit={(value) => void checkout.submitStep(1, { shippingInfo: value })}
+        />
+      ) : (
+        <ShippingDateStep value={shippingDate} busy={busy} onSubmit={(value) => void checkout.submitStep(2, { shippingDate: value })} />
+      )
+    }
+    return number === 1 ? (
+      <EventInfoStep
+        value={eventInfo}
+        onZone={(id) => checkout.setDraft({ eventInfo: { ...(eventInfo ?? EMPTY_EVENT), delivery_zone_id: id } })}
+        onSubmit={(value) => void checkout.submitStep(1, { eventInfo: value })}
+      />
+    ) : (
+      <EventDateStep
+        value={eventDate}
+        minDate={availability.data?.min_date}
+        leadTime={leadTime}
+        busy={busy}
+        onTooEarly={checkout.showDatePopup}
+        onSubmit={(value) => void checkout.submitStep(2, { eventDate: value })}
+      />
+    )
+  }
+
+  const titles = STEP_TITLES[orderType]
+  const openTitle = (number: number) =>
+    number === 2 && orderType === "regular" && scheduling === "required" ? L.schedule.requiredTitle : titles.open[number - 1]
+  const noGift = orderType === "event"
+
+  return (
+    <>
+      <CheckoutStepper current={placed ? 6 : step} />
+      <div className="mt-10 grid items-start gap-x-7 gap-y-6 lg:mt-12 lg:grid-cols-[minmax(0,891fr)_minmax(0,409fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {[1, 2, 3, 4, 5].map((number) => {
+            const state = placed || number < step ? "done" : number === step ? "open" : "locked"
+            return (
+              <div key={number} ref={state === "open" ? openCard : undefined} className="scroll-mt-28">
+                <StepCard
+                  number={number}
+                  title={number === 5 && placed ? titles.open[4] : titles.closed[number - 1]}
+                  openTitle={openTitle(number)}
+                  state={state}
+                  summary={summaries[number - 1]}
+                  fixedNote={number === 3 && noGift && state === "done" ? L.event.noGift : undefined}
+                  onEdit={() => checkout.edit(number)}
+                >
+                  {checkout.error && <FormAlert className="mb-4">{checkout.error}</FormAlert>}
+                  {state === "open" && stepBody(number)}
+                </StepCard>
+              </div>
+            )
+          })}
+        </div>
+        <CheckoutSummary
+          items={items}
+          preview={preview}
+          fee={{ place: place?.name, amount: place?.fee ?? null }}
+          extraRows={extraRows}
+        />
+      </div>
+      <CheckoutPopups checkout={checkout} minDate={availability.data?.min_date} leadTime={leadTime} />
+    </>
+  )
+}
+
+const EMPTY_SHIPPING = {
+  shipping_country_id: "",
+  recipient_city: "",
+  recipient_name: "",
+  recipient_phone: "",
+  recipient_address: "",
+}
+
+const EMPTY_EVENT = {
+  event_type: "other" as const,
+  guests_count: "",
+  contact_phone: "",
+  delivery_zone_id: "",
+  event_address: "",
+  special_notes: "",
+}
+
+/** Brings the newly opened step under the sticky header (not on first render). */
+function useOpenStepScroll(step: number) {
+  const card = useRef<HTMLDivElement>(null)
+  const last = useRef(step)
+  useEffect(() => {
+    if (last.current === step) return
+    last.current = step
+    card.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+  }, [step])
+  return card
+}

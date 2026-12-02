@@ -1,0 +1,90 @@
+/**
+ * @component PaymentStep
+ * @feature checkout
+ * @purpose Step 4: cash on delivery or electronic (regular); electronic only for shipping and event.
+ * @rules - Cash stays visible but disabled for shipping/event, as drawn. Regular preselects the first method.
+ *        - Payment itself starts after the order is created (POST /payments needs order_id), so the button is «تابع»
+ *          instead of Figma's «ادفع الآن» / «ادفع وأرسل الطلب» (ك3).
+ * @data GET /payment-methods
+ * @used-by CheckoutFlow
+ * @spec concept §5 (سياسة الدفع) · Figma «الدفع»
+ */
+import { useState } from "react"
+import { CreditCard, HandCoins } from "lucide-react"
+import type { OrderType, PaymentMethod } from "@/shared/types/api"
+import { FormAlert } from "@/shared/ui/feedback"
+import { ChoiceCard, ContinueButton, Notice, StepData } from "../components/StepCard"
+import { usePaymentMethods } from "../hooks/queries"
+import { CHECKOUT_LABELS } from "../labels"
+
+const L = CHECKOUT_LABELS.payment
+
+type PaymentStepProps = {
+  orderType: OrderType
+  value: PaymentMethod | null
+  onSubmit: (method: PaymentMethod) => void
+}
+
+export function PaymentStep(props: PaymentStepProps) {
+  const methods = usePaymentMethods()
+  return <StepData queries={[methods]}>{() => <MethodPicker {...props} methods={methods.data ?? []} />}</StepData>
+}
+
+function MethodPicker({ orderType, value, onSubmit, methods }: PaymentStepProps & { methods: PaymentMethod[] }) {
+  const electronicOnly = orderType !== "regular"
+  const allowed = methods.filter((m) => !electronicOnly || m.type === "electronic")
+  const shown = electronicOnly ? [...allowed, ...methods.filter((m) => m.type !== "electronic")] : methods
+  const [selectedId, setSelectedId] = useState(value?.id ?? allowed.at(0)?.id)
+  const selected = allowed.find((m) => m.id === selectedId)
+
+  if (allowed.length === 0) return <FormAlert>{L.none}</FormAlert>
+
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (selected) onSubmit(selected)
+      }}
+    >
+      <div role="radiogroup" aria-label={CHECKOUT_LABELS.review.payment} className="grid gap-4 sm:grid-cols-2">
+        {shown.map((method) => {
+          const cash = method.type === "cash_on_delivery"
+          const Icon = cash ? HandCoins : CreditCard
+          return (
+            <ChoiceCard
+              key={method.id}
+              name="payment"
+              checked={method.id === selectedId}
+              disabled={!allowed.includes(method)}
+              onChange={() => setSelectedId(method.id)}
+              className="min-h-[60px] rounded-[10px] py-2"
+            >
+              <span className="grid size-[42px] shrink-0 place-items-center rounded-[9px] bg-(--b-surface) text-brand-burgundy">
+                <Icon className="size-[22px]" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-base leading-tight font-normal">{method.name}</span>
+                <span className="mt-1 block text-sm leading-tight font-light text-(--b-text-soft)">
+                  {cash ? L.cashHint : L.electronicHint}
+                </span>
+              </span>
+            </ChoiceCard>
+          )
+        })}
+      </div>
+      {electronicOnly ? (
+        <Notice tone="orange" className="mt-4">
+          {orderType === "shipping" ? L.shippingNote : L.eventNote}
+        </Notice>
+      ) : (
+        selected?.type === "electronic" && (
+          <Notice tone="olive" className="mt-4">
+            {L.electronicNote}
+          </Notice>
+        )
+      )}
+      <ContinueButton />
+    </form>
+  )
+}

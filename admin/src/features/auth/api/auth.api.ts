@@ -30,8 +30,8 @@ import type { AuthSession } from "@/shared/types/auth"
 
 type MyProfile = ApiSchema<"MyProfile">
 
-async function loadSession(): Promise<AuthSession> {
-  const profile = await apiRequest<MyProfile>({ method: "GET", url: AUTH_ENDPOINTS.me, skipAuthRedirect: true })
+async function loadSession({ allowRefresh = false } = {}): Promise<AuthSession> {
+  const profile = await apiRequest<MyProfile>({ method: "GET", url: AUTH_ENDPOINTS.me, skipAuthRedirect: !allowRefresh })
   if (profile.role !== "admin" && profile.role !== "super_admin") {
     await endSession()
     throw new ApiError("forbidden", { message: authLabels.notAdminAccount })
@@ -62,7 +62,7 @@ export const authApi = {
     if (!hasStoredSession()) return Promise.resolve(null)
     // Shared while running, so a double mount (StrictMode) sends one refresh and one GET /me.
     restoring ??= refreshSession()
-      .then(loadSession)
+      .then(() => loadSession())
       .finally(() => {
         restoring = null
       })
@@ -70,7 +70,7 @@ export const authApi = {
   },
 
   /** Re-reads the profile, e.g. after a 403, so permission changes apply without a new login. */
-  reload: loadSession,
+  reload: () => loadSession({ allowRefresh: true }),
 
   logout() {
     return endSession()

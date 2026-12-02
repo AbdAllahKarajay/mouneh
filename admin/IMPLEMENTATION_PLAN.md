@@ -1,7 +1,7 @@
 # IMPLEMENTATION_PLAN.md
 # مونة الجدّات — Part B · Dashboard
 
-> المرجع التنفيذي لعمل Part B داخل `admin/`. آخر مواءمة: **2026-11-30** مع `docs/concept.md` (النسخة الجديدة) وتقسيم العمل (2026-11-28) و`docs/api/swagger.yaml` (OpenAPI 3.0.3، **v3.3.4**) وردّي الباك (`docs/api/BACKEND_ANSWERS.md`، `BACKEND_ANSWERS_R2.md`).
+> المرجع التنفيذي لعمل Part B داخل `admin/`. آخر مواءمة: **2026-11-30** مع `docs/concept.md` (النسخة الجديدة) وتقسيم العمل (2026-11-28) و`docs/api/swagger.yaml` (OpenAPI 3.0.3، **v3.4.0**) وردّي الباك (`docs/api/BACKEND_ANSWERS.md`، `BACKEND_ANSWERS_R2.md`).
 >
 > **أولوية المصادر عند التعارض:** `concept.md` (§35 القرارات النهائية) > تقسيم العمل (الملكية والنطاق) > Swagger (شكل الـ API وأسماء الحقول والـ Endpoints) > هذه الخطة.
 > **أي تعارض لا يُحل ذاتياً:** يُكتب في §12 (الأسئلة المفتوحة) ويُرفع لـ Farah.
@@ -340,7 +340,7 @@ ADM-00 → ADM-06 (Foundation، Auth، Types، Router)، ADM-10/11 (الجدول
 ---
 
 ## ADM-API — ربط الباك
-- [x] **كود مكتمل — 2026-12-02** (type-check وbuild، وتجربة متصفح على خادم وهمي). كل endpoints الميزات على الباك عدا `GET /admin/dashboard` (mock). TanStack Query، فلاتر بالـ URL، إبطال دقيق، refresh واحد بين الطلبات والتبويبات. التفاصيل: `docs/API_INTEGRATION_REPORT.md`.
+- [x] **كود مكتمل — 2026-12-02** (type-check وbuild، وتجربة متصفح على خادم وهمي). كل endpoints الميزات على الباك (الرئيسية منذ 2026-12-03). TanStack Query، فلاتر بالـ URL، إبطال دقيق، refresh واحد بين الطلبات والتبويبات. التفاصيل: `docs/API_INTEGRATION_REPORT.md`.
 - [ ] **تجربة على الباك الحقيقي** (`docs/TEST_SCENARIOS.md`) — لم تُنفّذ: `VITE_API_BASE_URL` غير مضبوط.
 
 # 11. Definition of Done

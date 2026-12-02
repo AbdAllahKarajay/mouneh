@@ -854,3 +854,4 @@
 - أُضيف: `shared/lib/query`، `shared/lib/url`، `shared/lib/reference`، `useListParams`، `useListQuery`، `useAppMutation`، `useSearchInput`، `endpoint-sources.ts`.
 - حُذفت بيانات المعاينة لكل الميزات عدا الرئيسية. أُصلح `package-lock.json` (كان `react-is` ناقصاً على main).
 - التحقق: type-check وbuild ناجحان؛ lint فيه الخطأ القديم وحده؛ تجربة متصفح على خادم وهمي مؤقت. **لم تُجرَّب على الباك الحقيقي.**
+- 2026-12-03: Swagger 3.4.0، ربط الرئيسية وحذف `src/preview`، proxy للتطوير، قيود حقول الصندوق حسب صلاحيات الباك، شرح المتطلبات في منتقي الصلاحيات، وإعادة قراءة الصلاحيات عند العودة للتبويب.

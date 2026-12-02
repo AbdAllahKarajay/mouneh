@@ -19,6 +19,7 @@ import { useActivityLog } from "@/features/admins/activity-log/useActivityLog"
 import { DataTable } from "@/shared/components/data-table/DataTable"
 import { DataTableFilterSelect } from "@/shared/components/data-table/DataTableFilterSelect"
 import { createDataTableColumnHelper } from "@/shared/components/data-table/data-table-features"
+import { useAuth } from "@/shared/hooks/useAuth"
 import { PAGE_SIZES } from "@/shared/hooks/useListParams"
 import { formatDateTime } from "@/shared/lib/format/date"
 
@@ -29,8 +30,14 @@ export function ActivityLogPage() {
   const { query, updateFilters, setPage, setLimit, resetFilters, hasFilters, list, admins } = useActivityLog()
   const { data, error, isLoading, isFetching, isRetrying, refetch } = list
 
-  const adminNames = useMemo(() => new Map((admins.data?.data ?? []).map((a) => [a.id, a.name])), [admins.data])
-  const adminOptions = (admins.data?.data ?? []).map((a) => ({ value: a.id, label: a.name }))
+  const { user } = useAuth()
+  // The admins list has no super admins, so the signed-in one is added from the session.
+  const people = useMemo(() => {
+    const list = (admins.data?.data ?? []).map((a) => ({ id: a.id, name: a.name }))
+    return user && !list.some((a) => a.id === user.id) ? [{ id: user.id, name: user.name }, ...list] : list
+  }, [admins.data, user])
+  const adminNames = useMemo(() => new Map(people.map((a) => [a.id, a.name])), [people])
+  const adminOptions = people.map((a) => ({ value: a.id, label: a.name }))
 
   const columns = useMemo(
     () =>

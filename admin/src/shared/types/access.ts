@@ -26,5 +26,7 @@ export type PermissionGroup = {
   id: string
   label: string
   /** `implies`: the view key this permission requires (granted with it, concept §12). */
-  permissions: readonly { key: string; label: string; implies?: string }[]
+  permissions: readonly { key: string; label: string; implies?: string
+  /** Shown under the permission while choosing (what it needs to be useful). */
+  hint?: string }[]
 }

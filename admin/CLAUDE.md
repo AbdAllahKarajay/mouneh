@@ -48,7 +48,7 @@ Foundation (Layout, Sidebar, routing, permissions, shared components, api-client
 - **قراءة البيانات (ADM-API):** كل جلب عبر طبقة الـ api + `useApiQuery`/`useListQuery` بمفاتيح `shared/lib/query/query-keys.ts` وسياسة `query-config.ts`؛ لا fetch مباشر من مكوّن، ولا مفتاح مكتوب يدوياً.
 - **الفلاتر بالـ URL فقط:** `useListParams` (قوائم) و`useUrlParam` (تبويب/صفحة مفردة) و`useSearchInput` (بحث 400ms). لا `useState` لفلتر أو صفحة، ولا فلترة محلية.
 - **الكتابة:** `useAppMutation` بإبطال محدد بالـ prefix؛ حقول النماذج تأخذ `apiField` لعرض 422. المرجعيات المشتركة في `shared/lib/reference/`. التواريخ `format/date.ts` والمبالغ `format/number.ts`.
-- **الـ Service:** طلب خام + تحويل إلى نماذج الـ Feature؛ المكونات لا ترى الـ response الخام. غير الجاهز في الباك (الرئيسية فقط) يُبدَّل بسطر في `shared/lib/api/endpoint-sources.ts`.
+- **الـ Service:** طلب خام + تحويل إلى نماذج الـ Feature؛ المكونات لا ترى الـ response الخام.
 - **API:** كل الطلبات عبر `apiRequest<T>()` في `src/shared/lib/api/api-client.ts` (Bearer + refresh + `startSession`/`endSession`؛ التوكنات في `token-store.ts`)، والأخطاء `ApiError` (`api-error.ts`: `code`، `fieldErrors`). القوائم `PaginatedResponse<T> = {data, meta}`. Base URL من `VITE_API_BASE_URL`؛ بدونه: `not_configured`.
 - المسار بلا صفحة داخل `/admin` يعرض `UnderConstructionPage`.
 - **المكونات المشتركة (`src/shared/components/`) — استخدمها ولا تكررها:** `data-table/` (`DataTable` + `createDataTableColumnHelper<T>()` + `DataTableColumnHeader` + `DataTableRowActions`؛ الترتيب والترقيم server-side: `page` من 1 و`pageSize` و`total`)، `status-badge/` (`label` + `tone`؛ ربط الحالات بالـ tone داخل الـ Feature)، `confirm-dialog/` (سبب اختياري/إلزامي، يُغلق بعد نجاح `onConfirm` فقط)، `form-fields/` (Text/Number/Textarea/Date/Select/Switch)، `loading-state/`، `error-state/`، `empty-state/`. نصوصها الافتراضية في `src/shared/labels.ts`.
@@ -70,7 +70,6 @@ Foundation (Layout, Sidebar, routing, permissions, shared components, api-client
 لا Mock Data، لا MSW، لا Fake Responses، لا سجلات تجريبية داخل المكونات، لا مجلدات mocks/handlers. عند غياب API: Loading/Empty/Error حقيقية.
 **استثناءات مؤقتة معتمدة (2026-11-28)، كلاهما في `npm run dev` فقط ومحذوفان من الـ Build ويُزالان عند ربط الـ Backend:**
 1. Dev Preview Session — `src/app/providers/dev-preview-session.ts` عبر `VITE_DEV_PREVIEW_ROLE`/`VITE_DEV_PREVIEW_PERMISSIONS`.
-2. `src/preview/`: بيانات `GET /admin/dashboard` فقط (غير جاهز في الباك)، في dev فقط، بلا MSW (قرار 2026-12-02). احذفها عند تحويله إلى `"api"`.
 ملاحظة: `section-cards` و`chart-area-interactive` و`nav-documents` و`nav-secondary` غير معروضة وما زالت تحتوي بيانات/نصوص تجريبية — تُنظَّف عند استخدامها.
 
 ## Theme وRTL
@@ -90,8 +89,8 @@ Foundation (Layout, Sidebar, routing, permissions, shared components, api-client
 - عند نقص معلومة: لا تخترعها، اسأل Farah.
 
 ## الحالة
-- **آخر مهمة مكتملة:** ADM-API ربط الباك (Swagger v3.3.4) — 2026-12-02، دون تجربة على الباك الحقيقي. انظر `docs/API_INTEGRATION_REPORT.md` و`TEST_SCENARIOS.md` و`PERFORMANCE_STORIES.md`.
+- **آخر مهمة مكتملة:** ADM-API ربط الباك (Swagger v3.4.0، الرئيسية مربوطة) — 2026-12-03. انظر `docs/API_INTEGRATION_REPORT.md` و`TEST_SCENARIOS.md` و`PERFORMANCE_STORIES.md`.
 - **المهمة التالية:** تجربة `TEST_SCENARIOS.md` على الباك الحقيقي، ثم إصلاح ما يظهر. ينتظر الباك: `docs/api/BACKEND_OPEN_ITEMS.md`.
 - **ينتظر خارج الكود:** أسئلة §12 في الخطة (أهمها س1، س2، س17، س20، س26)، وإبلاغ A بتعديل `part-a-routes.tsx` وعقود C4–C8.
 - **معلّق:** خطأ Lint واحد في `chart-area-interactive.tsx` (غير معروض، ADM-30)؛ هوية Dark mode؛ Pagination Contract (س9). قاعدة `only-export-components` موقوفة لـ `components/ui` فقط.
-- **تشغيل للمعاينة:** `D:\mouneh\.claude\launch.json` (اسم `admin-dev`).
+- **التشغيل:** `npm run dev` من `admin/` مع `.env.local`: `VITE_API_BASE_URL=/api/v1` و`DEV_API_TARGET=http://localhost:3000` (proxy لأن CORS الباك لا يسمح لـ 5174). الباك: `D:\mouneh-backend\mouna`.

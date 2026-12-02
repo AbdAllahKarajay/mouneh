@@ -48,6 +48,8 @@ type Dialog =
 function BoxesTab() {
   const { can } = usePermission()
   const canEdit = can(PERMISSIONS.productsCreateEdit)
+  // The Backend requires the price key to create (there is no product without a price).
+  const canAdd = canEdit && can(PERMISSIONS.productsManagePriceStock)
   const list = useBoxes()
   const [dialog, setDialog] = useState<Dialog>(null)
 
@@ -150,7 +152,7 @@ function BoxesTab() {
           />
         }
         actions={
-          canEdit ? (
+          canAdd ? (
             <Button size="sm" onClick={() => setDialog({ kind: "form", boxId: null })}>
               <PlusIcon />
               {L.add}

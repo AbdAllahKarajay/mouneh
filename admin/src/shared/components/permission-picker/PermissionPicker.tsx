@@ -6,7 +6,7 @@
  * @props catalog (labeled groups), value (selected keys), onChange, readOnly.
  * @rules - Generic: the catalog is passed in (app/config/permission-catalog.ts); no keys here.
  *        - Dependencies come from the catalog (`implies`): checking a key also checks the view key
- *          it requires, and unchecking a view key unchecks the keys that require it (concept §12).
+ *          it requires (named under it), and unchecking a view key unchecks the keys that require it (concept §12).
  * @uses Checkbox, Label, Button, Badge
  * @used-by AdminFormDialog, EditPermissionsDialog, admin details
  */
@@ -121,7 +121,7 @@ export function PermissionPicker({
                   )
                 }
                 return (
-                  <div key={permission.key} className="flex items-center gap-2">
+                  <div key={permission.key} className="flex items-start gap-2">
                     <Checkbox
                       id={itemId}
                       checked={isChecked}
@@ -129,10 +129,17 @@ export function PermissionPicker({
                       onCheckedChange={(checked) => apply([permission.key], checked === true)}
                     />
                     <Label htmlFor={itemId} className={cn("font-normal", isChecked && "font-medium")}>
-                      {permission.label}
-                      {permission.implies && !readOnly && (
-                        <span className="sr-only"> — {labels.requires(labelOf.get(permission.implies) ?? permission.implies)}</span>
-                      )}
+                      <span className="flex flex-col gap-0.5">
+                        {permission.label}
+                        {!readOnly && permission.implies && (
+                          <span className="text-xs font-normal text-muted-foreground">
+                            {labels.requires(labelOf.get(permission.implies) ?? permission.implies)}
+                          </span>
+                        )}
+                        {!readOnly && permission.hint && (
+                          <span className="text-xs font-normal text-muted-foreground">{permission.hint}</span>
+                        )}
+                      </span>
                     </Label>
                   </div>
                 )

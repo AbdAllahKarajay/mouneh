@@ -33,6 +33,7 @@ export function ProductDetailPage() {
       <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-10">
         <DetailSummary item={product} className="order-2 lg:order-1">
           <PurchasePanel
+            productId={product.id}
             price={product.price}
             unit={product.unit}
             channels={product.channels}

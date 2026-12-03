@@ -5,6 +5,7 @@ import { ASSETS } from "@/lib/assets"
 import { PRIMARY_BUTTON_HOVER } from "@/lib/button-styles"
 import { ROUTES } from "@/lib/routes"
 import { cn } from "@/lib/utils"
+import { useAddToCart } from "@/shared/cart" // Part B (E5)
 
 export type ProductAvailability = "available" | "preorder" | "unavailable"
 
@@ -35,6 +36,7 @@ type ProductCardProps = {
 
 export function ProductCard({ product, variant = "default" }: ProductCardProps) {
     const badge = AVAILABILITY[product.availability]
+    const { add, busy } = useAddToCart() // Part B (E5)
     const isHome = variant === "home"
     const isCatalog = variant === "catalog"
     const hasDesignLayout = isHome || isCatalog
@@ -120,6 +122,8 @@ export function ProductCard({ product, variant = "default" }: ProductCardProps) 
             <Button
             type="button"
             disabled={isUnavailable}
+            aria-busy={busy}
+            onClick={() => void add(product.id)}
             className={cn(
                 "relative z-10 mt-auto w-full",
                 hasDesignLayout ? "h-[50px] rounded-[10px] text-xl! leading-none! font-bold! text-[#fbfbfb]!" : "h-10 rounded-lg text-xl leading-none font-bold",

@@ -5,6 +5,8 @@
  * @rules - Every change goes through cart-rules; nothing is removed or replaced without an explicit call
  *          (replaceWith / clear) that the UI triggers only after the customer chooses.
  *        - setSchedule keeps the slot chosen at checkout; adding/removing items drops it. updatePrices applies accepted new prices.
+ *        - What is read from localStorage is validated (cart-storage): broken lines are dropped, the rest is kept.
+ *          Another tab's changes are picked up through the storage event.
  *        - adoptGuestCart(userId) runs on login/registration (س14): empty account cart → take the guest cart;
  *          compatible → merge; incompatible → keep both and set mergeConflict for the UI to ask.
  * @used-by useCart, auth-store (adoptGuestCart)
@@ -13,6 +15,7 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import type { Id, OrderType, Product } from "@/shared/types/api"
+import { sanitizeCarts } from "./cart-storage"
 import { canMerge, checkAdd, mergeCarts, toCartItem } from "./cart-rules"
 import type { AddItemResult, Cart, CartOwner, CartSchedule, MergeChoice } from "./cart-types"
 
@@ -122,6 +125,14 @@ export const useCartStore = create<CartState>()(
         })
       },
     }),
-    { name: "mouneh.carts", version: 1 },
+    {
+      name: "mouneh.carts",
+      version: 1,
+      merge: (saved, current) => ({ ...current, ...sanitizeCarts(saved) }),
+    },
   ),
 )
+
+window.addEventListener("storage", (event) => {
+  if (event.key === "mouneh.carts") void useCartStore.persist.rehydrate()
+})

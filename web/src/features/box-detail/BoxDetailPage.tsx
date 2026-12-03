@@ -34,6 +34,7 @@ export function BoxDetailPage() {
           className="order-2 lg:col-start-1 lg:row-start-1 lg:row-span-2"
         >
           <PurchasePanel
+            productId={box.id}
             price={box.price}
             unit={box.unit}
             channels={box.channels}

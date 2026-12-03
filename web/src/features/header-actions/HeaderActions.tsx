@@ -3,17 +3,26 @@
  * @feature header-actions
  * @purpose Contract #3: header buttons — profile, notifications (unread count), cart (line count), in Figma order.
  * @rules The icon of the current page is burgundy (Figma). /account* and /notifications are guarded: a guest goes to login first.
+ *        Also mounts what every page needs: CartFeedback, the session cache guard and (dev only) the query devtools.
  * @data useCart().cartCount, useUnreadCount
  * @used-by layouts/Navbar (A)
  * @spec Figma header · concept §3.9-هـ
  */
+import { lazy, Suspense } from "react"
 import { Bell, ShoppingCart, User, type LucideIcon } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import { cn } from "@/lib/utils"
+import { useSessionCache } from "@/shared/auth/useSessionCache"
 import { useCart } from "@/shared/cart"
+import { CartFeedback } from "@/shared/cart/CartFeedback"
 import { useUnreadCount } from "@/shared/notifications/notifications"
 
+const Devtools = import.meta.env.DEV
+  ? lazy(() => import("@tanstack/react-query-devtools").then((m) => ({ default: m.ReactQueryDevtools })))
+  : null
+
 export function HeaderActions() {
+  useSessionCache()
   const { cartCount } = useCart()
   const unread = useUnreadCount()
   const { pathname } = useLocation()
@@ -23,6 +32,12 @@ export function HeaderActions() {
       <Action to="/account" label="حسابي" icon={User} active={pathname.startsWith("/account")} />
       <Action to="/notifications" label="الإشعارات" icon={Bell} count={unread} active={onNotifications} />
       <Action to="/cart" label="سلة التسوق" icon={ShoppingCart} count={cartCount} active={pathname === "/cart"} />
+      <CartFeedback />
+      {Devtools && (
+        <Suspense>
+          <Devtools buttonPosition="bottom-left" />
+        </Suspense>
+      )}
     </div>
   )
 }

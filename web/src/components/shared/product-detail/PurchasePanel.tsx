@@ -3,6 +3,7 @@ import { Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PRIMARY_BUTTON_HOVER } from "@/lib/button-styles"
 import { cn } from "@/lib/utils"
+import { useAddToCart } from "@/shared/cart" // Part B (E5)
 import {
   CHANNEL_LABELS,
   CHANNEL_ORDER,
@@ -20,6 +21,7 @@ const ACTIONS: Record<OrderChannel, { label: string; primary: boolean }> = {
 }
 
 type PurchasePanelProps = {
+  productId: string
   price: number
   unit: string
   channels: ChannelAvailability
@@ -30,6 +32,7 @@ type PurchasePanelProps = {
 }
 
 export function PurchasePanel({
+  productId,
   price,
   unit,
   channels,
@@ -44,6 +47,7 @@ export function PurchasePanel({
     CHANNEL_ORDER.find((c) => channels[c]) ?? "regular"
   )
   const action = ACTIONS[channel]
+  const { add, busy } = useAddToCart() // Part B (E5)
 
   return (
     <div className="flex flex-col gap-4">
@@ -158,6 +162,8 @@ export function PurchasePanel({
         <Button
           key={channel}
           type="button"
+          aria-busy={busy}
+          onClick={() => void add(productId, { quantity, orderType: channel === "events" ? "event" : channel })}
           variant={action.primary ? "default" : "outline"}
           className={cn(
             "mt-4 h-11 w-full cursor-pointer rounded-lg text-xl leading-none font-bold transition-all",

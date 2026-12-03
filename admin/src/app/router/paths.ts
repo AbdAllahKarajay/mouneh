@@ -27,6 +27,10 @@ export const ROUTES = {
   boxes: "/admin/products/boxes",
   taxonomy: "/admin/products/categories-seasons",
   subscriptions: "/admin/subscriptions",
+  subscriptionPlans: "/admin/subscriptions/plans",
+  subscriptionDeliveries: "/admin/subscriptions/deliveries",
+  subscriptionCancellations: "/admin/subscriptions/cancellations",
+  subscriptionDetails: "/admin/subscriptions/:subscriptionId",
   reports: "/admin/reports",
 
   // Super Admin (Part B, role only)
@@ -60,4 +64,8 @@ export function customerOrdersPath(customerId: string) {
 /** Contract C5: Part A subscriptions list filtered by customer (Part A reads `?customer=`). */
 export function customerSubscriptionsPath(customerId: string) {
   return `${ROUTES.subscriptions}?customer=${encodeURIComponent(customerId)}`
+}
+
+export function subscriptionDetailsPath(subscriptionId: string) {
+  return ROUTES.subscriptionDetails.replace(":subscriptionId", encodeURIComponent(subscriptionId))
 }

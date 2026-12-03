@@ -47,8 +47,8 @@ export function useCategories() {
   return useApiQuery({ queryKey: queryKeys.categories(), queryFn: fetchCategories, policy: QUERY_POLICY.taxonomy })
 }
 
-export function useSeasons() {
-  return useApiQuery({ queryKey: queryKeys.seasons(), queryFn: fetchSeasons, policy: QUERY_POLICY.taxonomy })
+export function useSeasons(enabled = true) {
+  return useApiQuery({ queryKey: queryKeys.seasons(), queryFn: fetchSeasons, policy: QUERY_POLICY.taxonomy, enabled })
 }
 
 export function useGrandmaOptions(enabled: boolean, allPages = false) {

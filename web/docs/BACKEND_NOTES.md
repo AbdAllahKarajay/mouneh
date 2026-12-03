@@ -57,7 +57,7 @@
 | POST `/me/phone/change-request`، `/verify-otp` | `/account` | `accountApi` | عميل | جاهز |
 | GET, POST `/me/addresses`؛ PUT, DELETE `/{id}` | `/account/addresses`، Checkout | `shared/address/hooks` | عميل | جاهز |
 | GET `/delivery-zones` | العناوين، Checkout | `shared/address/hooks` | عام | قُرئ حقيقي (200) |
-| GET `/shipping-countries` | Checkout شحن | `useShippingCountries` | عام | قُرئ حقيقي (200) |
+| GET `/shipping-countries` | Checkout شحن | `useCountries` | عام | قُرئ حقيقي (200) |
 | GET `/payment-methods` | Checkout | `checkout/hooks/queries` | عام | قُرئ حقيقي (200) |
 | GET `/delivery/availability` | Checkout مجدول | `checkout/hooks/queries` | عام | جاهز |
 | POST `/orders/preview`، `/orders` | `/cart` ← `/checkout` | `useCheckout` | عميل | جاهز |
@@ -67,7 +67,7 @@
 | GET `/subscriptions`، `/{id}`؛ POST `/{id}/cancellation-requests` | `/account/subscriptions` | `my-subscriptions/api` | عميل | جاهز |
 | GET `/products/{id}` | صور الأصناف في الطلبات | `orders/hooks/queries` | عام | جاهز |
 
-**شاشات/عناصر بلا Endpoint:** خيارات التغليف (س12)، صفحة العودة من الدفع (س7)، زر «تعليم الكل كمقروء» يُنفَّذ بطلب لكل إشعار إن وُجد، إعادة إرسال OTP (عبر register/forgot).
+**شاشات/عناصر بلا Endpoint:** خيارات التغليف (س12)، صفحة العودة من الدفع (س7)، زر «تعليم الكل كمقروء» (بلا bulk: طلب لكل إشعار بالصفحة)، إعادة إرسال OTP (عبر register/forgot).
 
 **Endpoints في Swagger بلا شاشة عندي:** GET `/me/addresses/{id}` (القائمة تكفي)، GET `/settings/public` (عامة، لـ A)، POST `/subscriptions` (شراء الخطة، A)، POST `/payments` للاشتراك (من شاشة A)، `/payments/webhook` (خادم لخادم).
 

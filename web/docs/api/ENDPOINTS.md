@@ -1,6 +1,6 @@
 # ENDPOINTS.md — فهرس swagger.yaml (مولَّد)
 
-> مولَّد من `swagger.yaml` (v3.4.0) عبر `python -I docs/api/gen-endpoints-index.py`. لا تعدّله يدوياً.
+> مولَّد من `swagger.yaml` (v3.5.0) عبر `python -I docs/api/gen-endpoints-index.py`. لا تعدّله يدوياً.
 > `L` = رقم سطر الـ path في swagger.yaml. اقرأ التفاصيل بـ `sed -n 'L,+60p' docs/api/swagger.yaml`.
 
 **111 operations · 90 paths · 22 permission keys**
@@ -27,91 +27,91 @@
 
 | Method | Path | Permission | Summary | L |
 |---|---|---|---|---|
-| GET | `/admin/categories` | products.view \| products.create_edit | List all categories (incl. hidden) | 2112 |
-| POST | `/admin/categories` | products.create_edit | Add a category | 2112 |
-| PUT | `/admin/categories/{categoryId}` | products.create_edit | Update a category (name, active/hidden) | 2163 |
-| GET | `/admin/products` | products.view | List products (any status) | 2282 |
-| POST | `/admin/products` | products.create_edit | Create a product or a box | 2282 |
-| GET | `/admin/products/{productId}` | products.view | Get a product (admin view) | 2367 |
-| PUT | `/admin/products/{productId}` | products.create_edit | Update a product or box | 2367 |
-| POST | `/admin/products/{productId}/images` | products.create_edit | Add a product image | 2417 |
-| DELETE | `/admin/products/{productId}/images/{imageId}` | products.create_edit | Remove a product image | 2447 |
-| GET | `/admin/seasons` | products.view \| products.create_edit | List seasons | 2199 |
-| POST | `/admin/seasons` | products.create_edit | Create a season | 2199 |
-| PUT | `/admin/seasons/{seasonId}` | products.create_edit | Update a season | 2248 |
-| POST | `/admin/uploads/images` | products.create_edit \| subscriptions.manage_plans | Upload a product or subscription plan image | 2026 |
+| GET | `/admin/categories` | products.view \| products.create_edit | List all categories (incl. hidden) | 2136 |
+| POST | `/admin/categories` | products.create_edit | Add a category | 2136 |
+| PUT | `/admin/categories/{categoryId}` | products.create_edit | Update a category (name, active/hidden) | 2187 |
+| GET | `/admin/products` | products.view | List products (any status) | 2306 |
+| POST | `/admin/products` | products.create_edit | Create a product or a box | 2306 |
+| GET | `/admin/products/{productId}` | products.view | Get a product (admin view) | 2391 |
+| PUT | `/admin/products/{productId}` | products.create_edit | Update a product or box | 2391 |
+| POST | `/admin/products/{productId}/images` | products.create_edit | Add a product image | 2441 |
+| DELETE | `/admin/products/{productId}/images/{imageId}` | products.create_edit | Remove a product image | 2471 |
+| GET | `/admin/seasons` | products.view \| products.create_edit | List seasons | 2223 |
+| POST | `/admin/seasons` | products.create_edit | Create a season | 2223 |
+| PUT | `/admin/seasons/{seasonId}` | products.create_edit | Update a season | 2272 |
+| POST | `/admin/uploads/images` | products.create_edit \| subscriptions.manage_plans | Upload a product or subscription plan image | 2050 |
 
 ## Admin - Customers
 
 | Method | Path | Permission | Summary | L |
 |---|---|---|---|---|
-| GET | `/admin/customers` | customers.view | List customer accounts | 2867 |
-| GET | `/admin/customers/{customerId}` | customers.view | Customer account with active addresses | 2898 |
+| GET | `/admin/customers` | customers.view | List customer accounts | 2891 |
+| GET | `/admin/customers/{customerId}` | customers.view | Customer account with active addresses | 2922 |
 
 ## Admin - Dashboard
 
 | Method | Path | Permission | Summary | L |
 |---|---|---|---|---|
-| GET | `/admin/dashboard` | dashboard.view_stats \| dashboard.view_attention_orders \| dashboard.view_upcoming_deliveries | Dashboard home | 1305 |
+| GET | `/admin/dashboard` | dashboard.view_stats \| dashboard.view_attention_orders \| dashboard.view_upcoming_deliveries | Dashboard home | 1329 |
 
 ## Admin - Grandmas
 
 | Method | Path | Permission | Summary | L |
 |---|---|---|---|---|
-| GET | `/admin/grandmas` | grandmas.view | List grandmas | 1667 |
-| POST | `/admin/grandmas` | grandmas.create_edit | Add a grandma | 1667 |
-| GET | `/admin/grandmas/{grandmaId}` | grandmas.view | Get a grandma (admin view) | 1726 |
-| PUT | `/admin/grandmas/{grandmaId}` | grandmas.create_edit | Update a grandma | 1726 |
-| PUT | `/admin/grandmas/{grandmaId}/grandma-of-month` | grandmas.set_of_month | Make this grandma the grandma of the month | 1778 |
-| GET | `/admin/grandmas/{grandmaId}/recipes` | grandmas.view | List a grandma's recipes | 1803 |
-| POST | `/admin/grandmas/{grandmaId}/recipes` | grandmas.create_edit | Add a recipe | 1803 |
-| GET | `/admin/grandmas/{grandmaId}/voice-messages` | grandmas.view | List a grandma's voice messages (with QR uuid) | 1903 |
-| POST | `/admin/grandmas/{grandmaId}/voice-messages` | grandmas.create_edit | Add a voice message | 1903 |
-| PUT | `/admin/recipes/{recipeId}` | grandmas.create_edit | Update a recipe | 1854 |
-| DELETE | `/admin/recipes/{recipeId}` | grandmas.create_edit | Delete a recipe | 1854 |
-| POST | `/admin/uploads/audio` | grandmas.create_edit | Upload a grandma voice recording | 2070 |
-| PUT | `/admin/voice-messages/{voiceMessageId}` | grandmas.create_edit | Update a voice message (incl. active/inactive) | 1955 |
-| GET | `/admin/voice-messages/{voiceMessageId}/qr` | grandmas.view | Download a printable QR image for a voice message | 1990 |
+| GET | `/admin/grandmas` | grandmas.view | List grandmas | 1691 |
+| POST | `/admin/grandmas` | grandmas.create_edit | Add a grandma | 1691 |
+| GET | `/admin/grandmas/{grandmaId}` | grandmas.view | Get a grandma (admin view) | 1750 |
+| PUT | `/admin/grandmas/{grandmaId}` | grandmas.create_edit | Update a grandma | 1750 |
+| PUT | `/admin/grandmas/{grandmaId}/grandma-of-month` | grandmas.set_of_month | Make this grandma the grandma of the month | 1802 |
+| GET | `/admin/grandmas/{grandmaId}/recipes` | grandmas.view | List a grandma's recipes | 1827 |
+| POST | `/admin/grandmas/{grandmaId}/recipes` | grandmas.create_edit | Add a recipe | 1827 |
+| GET | `/admin/grandmas/{grandmaId}/voice-messages` | grandmas.view | List a grandma's voice messages (with QR uuid) | 1927 |
+| POST | `/admin/grandmas/{grandmaId}/voice-messages` | grandmas.create_edit | Add a voice message | 1927 |
+| PUT | `/admin/recipes/{recipeId}` | grandmas.create_edit | Update a recipe | 1878 |
+| DELETE | `/admin/recipes/{recipeId}` | grandmas.create_edit | Delete a recipe | 1878 |
+| POST | `/admin/uploads/audio` | grandmas.create_edit | Upload a grandma voice recording | 2094 |
+| PUT | `/admin/voice-messages/{voiceMessageId}` | grandmas.create_edit | Update a voice message (incl. active/inactive) | 1979 |
+| GET | `/admin/voice-messages/{voiceMessageId}/qr` | grandmas.view | Download a printable QR image for a voice message | 2014 |
 
 ## Admin - Orders
 
 | Method | Path | Permission | Summary | L |
 |---|---|---|---|---|
-| GET | `/admin/orders` | orders.view | All orders (single table, every type) | 1329 |
-| GET | `/admin/orders/{orderId}` | orders.view | Order details (admin view) | 1415 |
-| PATCH | `/admin/orders/{orderId}` | orders.manage_payment_shipping | Update delivery note or mark a cash order as paid | 1415 |
-| POST | `/admin/orders/{orderId}/approve` | orders.accept_reject | Approve a pending order | 1474 |
-| POST | `/admin/orders/{orderId}/cancel` | orders.cancel | Cancel an order with a reason | 1598 |
-| POST | `/admin/orders/{orderId}/refunds` | orders.manage_payment_shipping | Record a refund (full or partial) | 1631 |
-| POST | `/admin/orders/{orderId}/reject` | orders.accept_reject | Reject a pending order with a reason | 1499 |
-| PUT | `/admin/orders/{orderId}/shipment` | orders.manage_payment_shipping | Record shipping company and tracking number | 1565 |
-| POST | `/admin/orders/{orderId}/status` | orders.update_status | Advance the preparation or delivery status | 1532 |
+| GET | `/admin/orders` | orders.view | All orders (single table, every type) | 1353 |
+| GET | `/admin/orders/{orderId}` | orders.view | Order details (admin view) | 1439 |
+| PATCH | `/admin/orders/{orderId}` | orders.manage_payment_shipping | Update delivery note or mark a cash order as paid | 1439 |
+| POST | `/admin/orders/{orderId}/approve` | orders.accept_reject | Approve a pending order | 1498 |
+| POST | `/admin/orders/{orderId}/cancel` | orders.cancel | Cancel an order with a reason | 1622 |
+| POST | `/admin/orders/{orderId}/refunds` | orders.manage_payment_shipping | Record a refund (full or partial) | 1655 |
+| POST | `/admin/orders/{orderId}/reject` | orders.accept_reject | Reject a pending order with a reason | 1523 |
+| PUT | `/admin/orders/{orderId}/shipment` | orders.manage_payment_shipping | Record shipping company and tracking number | 1589 |
+| POST | `/admin/orders/{orderId}/status` | orders.update_status | Advance the preparation or delivery status | 1556 |
 
 ## Admin - Reports
 
 | Method | Path | Permission | Summary | L |
 |---|---|---|---|---|
-| GET | `/admin/reports/grandma-dues` | reports.grandma_dues | Grandma dues report (manual settlement) | 2983 |
-| GET | `/admin/reports/sales` | reports.orders_sales | Orders and sales report | 2924 |
-| GET | `/admin/reports/subscriptions` | reports.subscriptions | Subscriptions report | 2960 |
+| GET | `/admin/reports/grandma-dues` | reports.grandma_dues | Grandma dues report (manual settlement) | 3007 |
+| GET | `/admin/reports/sales` | reports.orders_sales | Orders and sales report | 2948 |
+| GET | `/admin/reports/subscriptions` | reports.subscriptions | Subscriptions report | 2984 |
 
 ## Admin - Subscriptions
 
 | Method | Path | Permission | Summary | L |
 |---|---|---|---|---|
-| GET | `/admin/subscription-cancellation-requests` | subscriptions.view | List cancellation requests | 2700 |
-| POST | `/admin/subscription-cancellation-requests/{requestId}/approve` | subscriptions.update_delivery_status | Approve a cancellation request | 2728 |
-| POST | `/admin/subscription-cancellation-requests/{requestId}/reject` | subscriptions.update_delivery_status | Reject a cancellation request | 2761 |
-| GET | `/admin/subscription-deliveries` | subscriptions.view_deliveries | Subscription deliveries by date ("upcoming deliveries") | 2785 |
-| PATCH | `/admin/subscription-deliveries/{deliveryId}` | subscriptions.update_delivery_status | Change a delivery's status | 2830 |
-| GET | `/admin/subscription-plans` | subscriptions.view | List plans (any availability) | 2470 |
-| POST | `/admin/subscription-plans` | subscriptions.manage_plans | Create a plan | 2470 |
-| GET | `/admin/subscription-plans/{planId}` | subscriptions.view | Get a plan | 2534 |
-| PUT | `/admin/subscription-plans/{planId}` | subscriptions.manage_plans | Update a plan | 2534 |
-| DELETE | `/admin/subscription-plans/{planId}` | subscriptions.manage_plans | Delete a plan | 2534 |
-| GET | `/admin/subscriptions` | subscriptions.view | List customer subscriptions | 2602 |
-| GET | `/admin/subscriptions/{subscriptionId}` | subscriptions.view | Subscription with deliveries, requests, transactions and refunds | 2645 |
-| POST | `/admin/subscriptions/{subscriptionId}/refunds` | subscriptions.update_delivery_status | Record a subscription refund | 2667 |
+| GET | `/admin/subscription-cancellation-requests` | subscriptions.view | List cancellation requests | 2724 |
+| POST | `/admin/subscription-cancellation-requests/{requestId}/approve` | subscriptions.update_delivery_status | Approve a cancellation request | 2752 |
+| POST | `/admin/subscription-cancellation-requests/{requestId}/reject` | subscriptions.update_delivery_status | Reject a cancellation request | 2785 |
+| GET | `/admin/subscription-deliveries` | subscriptions.view_deliveries | Subscription deliveries by date ("upcoming deliveries") | 2809 |
+| PATCH | `/admin/subscription-deliveries/{deliveryId}` | subscriptions.update_delivery_status | Change a delivery's status | 2854 |
+| GET | `/admin/subscription-plans` | subscriptions.view | List plans (any availability) | 2494 |
+| POST | `/admin/subscription-plans` | subscriptions.manage_plans | Create a plan | 2494 |
+| GET | `/admin/subscription-plans/{planId}` | subscriptions.view | Get a plan | 2558 |
+| PUT | `/admin/subscription-plans/{planId}` | subscriptions.manage_plans | Update a plan | 2558 |
+| DELETE | `/admin/subscription-plans/{planId}` | subscriptions.manage_plans | Delete a plan | 2558 |
+| GET | `/admin/subscriptions` | subscriptions.view | List customer subscriptions | 2626 |
+| GET | `/admin/subscriptions/{subscriptionId}` | subscriptions.view | Subscription with deliveries, requests, transactions and refunds | 2669 |
+| POST | `/admin/subscriptions/{subscriptionId}/refunds` | subscriptions.update_delivery_status | Record a subscription refund | 2691 |
 
 ## Auth
 
@@ -152,50 +152,50 @@
 
 | Method | Path | Permission | Summary | L |
 |---|---|---|---|---|
-| GET | `/orders` |  | My orders | 934 |
-| POST | `/orders` |  | Create an order (unified checkout) | 934 |
+| GET | `/orders` |  | My orders | 937 |
+| POST | `/orders` |  | Create an order (unified checkout) | 937 |
 | POST | `/orders/preview` |  | Re-validate the cart and price it (no order is created) | 906 |
-| GET | `/orders/{orderId}` |  | My order details and timeline | 1015 |
-| POST | `/orders/{orderId}/cancel` |  | Cancel my order | 1038 |
+| GET | `/orders/{orderId}` |  | My order details and timeline | 1019 |
+| POST | `/orders/{orderId}/cancel` |  | Cancel my order | 1042 |
 
 ## Payments
 
 | Method | Path | Permission | Summary | L |
 |---|---|---|---|---|
-| POST | `/payments` |  | Start an electronic payment | 1071 |
-| POST | `/payments/webhook` | public | Payment gateway callback (server-to-server) | 1123 |
-| GET | `/payments/{paymentId}` |  | Get a payment transaction status | 1099 |
+| POST | `/payments` |  | Start or resume an electronic payment | 1075 |
+| POST | `/payments/webhook` | public | Payment gateway callback (server-to-server) | 1147 |
+| GET | `/payments/{paymentId}` |  | Get a payment transaction status | 1123 |
 
 ## Reviews
 
 | Method | Path | Permission | Summary | L |
 |---|---|---|---|---|
-| POST | `/orders/{orderId}/reviews` |  | Review selected products in a delivered order | 3264 |
+| POST | `/orders/{orderId}/reviews` |  | Review selected products in a delivered order | 3288 |
 
 ## Subscriptions
 
 | Method | Path | Permission | Summary | L |
 |---|---|---|---|---|
-| GET | `/subscription-plans` | public | List available plans | 1144 |
-| GET | `/subscription-plans/{planId}` | public | Plan details | 1174 |
-| GET | `/subscriptions` |  | My subscriptions (current and past) | 1195 |
-| POST | `/subscriptions` |  | Subscribe to a plan | 1195 |
-| GET | `/subscriptions/{subscriptionId}` |  | One of my subscriptions with deliveries | 1254 |
-| POST | `/subscriptions/{subscriptionId}/cancellation-requests` |  | Request cancellation of my subscription | 1273 |
+| GET | `/subscription-plans` | public | List available plans | 1168 |
+| GET | `/subscription-plans/{planId}` | public | Plan details | 1198 |
+| GET | `/subscriptions` |  | My subscriptions (current and past) | 1219 |
+| POST | `/subscriptions` |  | Subscribe to a plan | 1219 |
+| GET | `/subscriptions/{subscriptionId}` |  | One of my subscriptions with deliveries | 1278 |
+| POST | `/subscriptions/{subscriptionId}/cancellation-requests` |  | Request cancellation of my subscription | 1297 |
 
 ## Super Admin
 
 | Method | Path | Permission | Summary | L |
 |---|---|---|---|---|
-| GET | `/super-admin/activity-logs` | role:super_admin | Admin activity log (newest first) | 3217 |
-| GET | `/super-admin/admins` | role:super_admin | List admins | 3019 |
-| POST | `/super-admin/admins` | role:super_admin | Add an admin | 3019 |
-| GET | `/super-admin/admins/{adminId}` | role:super_admin | Get an admin with permissions | 3074 |
-| PATCH | `/super-admin/admins/{adminId}` | role:super_admin | Edit or suspend / reactivate an admin | 3074 |
-| PUT | `/super-admin/admins/{adminId}/permissions` | role:super_admin | Replace an admin's permissions | 3126 |
-| GET | `/super-admin/payment-methods` | role:super_admin | List all payment methods (incl. inactive) | 3196 |
-| GET | `/super-admin/permissions` | role:super_admin | Permission catalogue | 3157 |
-| GET | `/super-admin/settings/system` | role:super_admin | Get all system settings | 3178 |
+| GET | `/super-admin/activity-logs` | role:super_admin | Admin activity log (newest first) | 3241 |
+| GET | `/super-admin/admins` | role:super_admin | List admins | 3043 |
+| POST | `/super-admin/admins` | role:super_admin | Add an admin | 3043 |
+| GET | `/super-admin/admins/{adminId}` | role:super_admin | Get an admin with permissions | 3098 |
+| PATCH | `/super-admin/admins/{adminId}` | role:super_admin | Edit or suspend / reactivate an admin | 3098 |
+| PUT | `/super-admin/admins/{adminId}/permissions` | role:super_admin | Replace an admin's permissions | 3150 |
+| GET | `/super-admin/payment-methods` | role:super_admin | List all payment methods (incl. inactive) | 3220 |
+| GET | `/super-admin/permissions` | role:super_admin | Permission catalogue | 3181 |
+| GET | `/super-admin/settings/system` | role:super_admin | Get all system settings | 3202 |
 
 ## Permission keys (x-required-permission)
 
@@ -226,165 +226,165 @@
 
 | Schema | L |
 |---|---|
-| Id | 3549 |
-| Money | 3553 |
-| Timestamp | 3560 |
-| TimeOfDay | 3564 |
-| PhoneNumber | 3568 |
-| ErrorResponse | 3574 |
-| ErrorDetail | 3598 |
-| PageMeta | 3611 |
-| OptionalReasonRequest | 3628 |
-| RequiredReasonRequest | 3635 |
-| UserRole | 3645 |
-| UserStatus | 3651 |
-| GrandmaStatus | 3656 |
-| CategoryStatus | 3662 |
-| SeasonStatus | 3667 |
-| ProductStatus | 3674 |
-| FulfillmentType | 3680 |
-| AvailabilityLabel | 3685 |
-| OrderType | 3692 |
-| OrderStatus | 3698 |
-| PaymentStatus | 3708 |
-| PaymentMethodType | 3714 |
-| PaymentTransactionStatus | 3719 |
-| PlanType | 3725 |
-| PlanAvailabilityStatus | 3730 |
-| SubscriptionStatus | 3735 |
-| SubscriptionDeliveryStatus | 3742 |
-| CancellationRequestStatus | 3749 |
-| VoiceMessageStatus | 3755 |
-| PermissionKey | 3760 |
-| NotificationStatus | 3790 |
-| NotificationType | 3795 |
-| EventType | 3804 |
-| RegisterRequest | 3814 |
-| LoginRequest | 3850 |
-| PhoneRequest | 3862 |
-| OtpVerifyRequest | 3870 |
-| OtpSentResponse | 3885 |
-| ResetTokenResponse | 3895 |
-| ResetPasswordRequest | 3902 |
-| ChangePasswordRequest | 3920 |
-| AuthResponse | 3939 |
-| RefreshTokenRequest | 3959 |
-| UpdateProfileRequest | 3968 |
-| User | 3983 |
-| MyProfile | 4012 |
-| UserPage | 4030 |
-| CustomerDetail | 4042 |
-| Permission | 4053 |
-| PermissionAssignment | 4091 |
-| AdminUser | 4102 |
-| AdminUserPage | 4114 |
-| AdminCreateInput | 4126 |
-| AdminUpdateInput | 4155 |
-| ActivityLog | 4177 |
-| ActivityLogPage | 4201 |
-| Address | 4213 |
-| AdminAddress | 4252 |
-| AddressInput | 4259 |
-| Notification | 4286 |
-| NotificationPage | 4313 |
-| NotificationStatusUpdate | 4325 |
-| Category | 4335 |
-| CategoryAdmin | 4353 |
-| CategoryInput | 4362 |
-| Season | 4378 |
-| SeasonAdmin | 4405 |
-| SeasonInput | 4411 |
-| GrandmaRef | 4429 |
-| GrandmaAdminRef | 4439 |
-| Grandma | 4445 |
-| GrandmaPage | 4471 |
-| GrandmaDetail | 4483 |
-| GrandmaAdmin | 4500 |
-| GrandmaAdminPage | 4526 |
-| GrandmaInput | 4538 |
-| Recipe | 4564 |
-| RecipeAdmin | 4584 |
-| RecipeInput | 4590 |
-| VoiceMessage | 4602 |
-| VoiceMessagePublic | 4638 |
-| VoiceMessageInput | 4663 |
-| MediaUploadResult | 4679 |
-| ProductImage | 4688 |
-| ProductImageInput | 4699 |
-| ProductChannels | 4708 |
-| Product | 4723 |
-| AdminProduct | 4806 |
-| ProductPage | 4824 |
-| AdminProductPage | 4836 |
-| ProductInput | 4848 |
-| Box | 4908 |
-| BoxItem | 4928 |
-| BoxItemAdmin | 4949 |
-| AdminBox | 4955 |
-| BoxInput | 4965 |
-| BoxItemInput | 4980 |
-| DeliveryZone | 4997 |
-| ShippingCountry | 5013 |
-| DeliveryPeriod | 5029 |
-| DeliveryAvailability | 5045 |
-| PaymentMethod | 5081 |
-| PublicSettings | 5097 |
-| SystemSettings | 5107 |
-| PaymentTransaction | 5129 |
-| CustomerOrderPaymentTransaction | 5169 |
-| CreatePaymentRequest | 5207 |
-| PaymentInitiation | 5227 |
-| PaymentWebhookEvent | 5241 |
-| Refund | 5259 |
-| CustomerOrderRefund | 5286 |
-| RefundInput | 5313 |
-| OrderItemInput | 5330 |
-| GiftDetailInput | 5345 |
-| ShippingDetailInput | 5378 |
-| EventDetailInput | 5412 |
-| CheckoutRequest | 5446 |
-| CreateOrderRequest | 5489 |
-| OrderPreviewItem | 5505 |
-| OrderPreview | 5525 |
-| PriceChangedErrorResponse | 5570 |
-| OrderItem | 5581 |
-| OrderShippingDetail | 5614 |
-| AdminOrderShippingDetail | 5647 |
-| ShipmentInput | 5658 |
-| OrderEventDetail | 5672 |
-| AdminOrderEventDetail | 5701 |
-| OrderGiftDetail | 5708 |
-| AdminOrderGiftDetail | 5738 |
-| OrderStatusHistory | 5747 |
-| OrderStatusUpdateRequest | 5768 |
-| AdminOrderUpdate | 5784 |
-| OrderSummary | 5799 |
-| OrderSummaryPage | 5844 |
-| AdminOrderSummary | 5856 |
-| AdminOrderSummaryPage | 5865 |
-| Order | 5877 |
-| AdminOrder | 5985 |
-| Review | 6027 |
-| OrderReviewsInput | 6058 |
-| SubscriptionPlan | 6084 |
-| AdminSubscriptionPlan | 6133 |
-| SubscriptionPlanPage | 6144 |
-| AdminSubscriptionPlanPage | 6156 |
-| SubscriptionPlanInput | 6168 |
-| CreateSubscriptionRequest | 6209 |
-| SubscriptionDelivery | 6229 |
-| SubscriptionDeliveryPage | 6248 |
-| SubscriptionDeliveryStatusUpdate | 6260 |
-| SubscriptionCancellationRequest | 6272 |
-| CancellationRequestPage | 6299 |
-| Subscription | 6311 |
-| AdminSubscription | 6395 |
-| SubscriptionPage | 6410 |
-| AdminSubscriptionPage | 6422 |
-| UpcomingDelivery | 6434 |
-| DashboardStats | 6456 |
-| Dashboard | 6475 |
-| SalesReport | 6511 |
-| SubscriptionsReport | 6551 |
-| GrandmaDuesReport | 6572 |
-| SeasonPage | 6620 |
+| Id | 3574 |
+| Money | 3578 |
+| Timestamp | 3585 |
+| TimeOfDay | 3589 |
+| PhoneNumber | 3593 |
+| ErrorResponse | 3599 |
+| ErrorDetail | 3623 |
+| PageMeta | 3636 |
+| OptionalReasonRequest | 3653 |
+| RequiredReasonRequest | 3660 |
+| UserRole | 3670 |
+| UserStatus | 3676 |
+| GrandmaStatus | 3681 |
+| CategoryStatus | 3687 |
+| SeasonStatus | 3692 |
+| ProductStatus | 3699 |
+| FulfillmentType | 3705 |
+| AvailabilityLabel | 3710 |
+| OrderType | 3717 |
+| OrderStatus | 3723 |
+| PaymentStatus | 3733 |
+| PaymentMethodType | 3739 |
+| PaymentTransactionStatus | 3744 |
+| PlanType | 3750 |
+| PlanAvailabilityStatus | 3755 |
+| SubscriptionStatus | 3760 |
+| SubscriptionDeliveryStatus | 3767 |
+| CancellationRequestStatus | 3774 |
+| VoiceMessageStatus | 3780 |
+| PermissionKey | 3785 |
+| NotificationStatus | 3815 |
+| NotificationType | 3820 |
+| EventType | 3829 |
+| RegisterRequest | 3839 |
+| LoginRequest | 3875 |
+| PhoneRequest | 3887 |
+| OtpVerifyRequest | 3895 |
+| OtpSentResponse | 3910 |
+| ResetTokenResponse | 3920 |
+| ResetPasswordRequest | 3927 |
+| ChangePasswordRequest | 3945 |
+| AuthResponse | 3964 |
+| RefreshTokenRequest | 3984 |
+| UpdateProfileRequest | 3993 |
+| User | 4008 |
+| MyProfile | 4037 |
+| UserPage | 4055 |
+| CustomerDetail | 4067 |
+| Permission | 4078 |
+| PermissionAssignment | 4116 |
+| AdminUser | 4127 |
+| AdminUserPage | 4139 |
+| AdminCreateInput | 4151 |
+| AdminUpdateInput | 4180 |
+| ActivityLog | 4202 |
+| ActivityLogPage | 4226 |
+| Address | 4238 |
+| AdminAddress | 4277 |
+| AddressInput | 4284 |
+| Notification | 4311 |
+| NotificationPage | 4338 |
+| NotificationStatusUpdate | 4350 |
+| Category | 4360 |
+| CategoryAdmin | 4378 |
+| CategoryInput | 4387 |
+| Season | 4403 |
+| SeasonAdmin | 4430 |
+| SeasonInput | 4436 |
+| GrandmaRef | 4454 |
+| GrandmaAdminRef | 4464 |
+| Grandma | 4470 |
+| GrandmaPage | 4496 |
+| GrandmaDetail | 4508 |
+| GrandmaAdmin | 4525 |
+| GrandmaAdminPage | 4551 |
+| GrandmaInput | 4563 |
+| Recipe | 4589 |
+| RecipeAdmin | 4609 |
+| RecipeInput | 4615 |
+| VoiceMessage | 4627 |
+| VoiceMessagePublic | 4663 |
+| VoiceMessageInput | 4688 |
+| MediaUploadResult | 4704 |
+| ProductImage | 4713 |
+| ProductImageInput | 4724 |
+| ProductChannels | 4733 |
+| Product | 4748 |
+| AdminProduct | 4831 |
+| ProductPage | 4849 |
+| AdminProductPage | 4861 |
+| ProductInput | 4873 |
+| Box | 4933 |
+| BoxItem | 4953 |
+| BoxItemAdmin | 4974 |
+| AdminBox | 4980 |
+| BoxInput | 4990 |
+| BoxItemInput | 5005 |
+| DeliveryZone | 5022 |
+| ShippingCountry | 5038 |
+| DeliveryPeriod | 5054 |
+| DeliveryAvailability | 5070 |
+| PaymentMethod | 5106 |
+| PublicSettings | 5122 |
+| SystemSettings | 5132 |
+| PaymentTransaction | 5154 |
+| CustomerOrderPaymentTransaction | 5194 |
+| CreatePaymentRequest | 5232 |
+| PaymentInitiation | 5252 |
+| PaymentWebhookEvent | 5277 |
+| Refund | 5295 |
+| CustomerOrderRefund | 5322 |
+| RefundInput | 5349 |
+| OrderItemInput | 5366 |
+| GiftDetailInput | 5381 |
+| ShippingDetailInput | 5414 |
+| EventDetailInput | 5448 |
+| CheckoutRequest | 5482 |
+| CreateOrderRequest | 5527 |
+| OrderPreviewItem | 5543 |
+| OrderPreview | 5563 |
+| PriceChangedErrorResponse | 5608 |
+| OrderItem | 5619 |
+| OrderShippingDetail | 5652 |
+| AdminOrderShippingDetail | 5685 |
+| ShipmentInput | 5696 |
+| OrderEventDetail | 5710 |
+| AdminOrderEventDetail | 5739 |
+| OrderGiftDetail | 5746 |
+| AdminOrderGiftDetail | 5776 |
+| OrderStatusHistory | 5785 |
+| OrderStatusUpdateRequest | 5806 |
+| AdminOrderUpdate | 5822 |
+| OrderSummary | 5837 |
+| OrderSummaryPage | 5882 |
+| AdminOrderSummary | 5894 |
+| AdminOrderSummaryPage | 5903 |
+| Order | 5915 |
+| AdminOrder | 6023 |
+| Review | 6065 |
+| OrderReviewsInput | 6096 |
+| SubscriptionPlan | 6122 |
+| AdminSubscriptionPlan | 6171 |
+| SubscriptionPlanPage | 6182 |
+| AdminSubscriptionPlanPage | 6194 |
+| SubscriptionPlanInput | 6206 |
+| CreateSubscriptionRequest | 6247 |
+| SubscriptionDelivery | 6267 |
+| SubscriptionDeliveryPage | 6286 |
+| SubscriptionDeliveryStatusUpdate | 6298 |
+| SubscriptionCancellationRequest | 6310 |
+| CancellationRequestPage | 6337 |
+| Subscription | 6349 |
+| AdminSubscription | 6433 |
+| SubscriptionPage | 6448 |
+| AdminSubscriptionPage | 6460 |
+| UpcomingDelivery | 6472 |
+| DashboardStats | 6494 |
+| Dashboard | 6513 |
+| SalesReport | 6549 |
+| SubscriptionsReport | 6589 |
+| GrandmaDuesReport | 6610 |
+| SeasonPage | 6658 |

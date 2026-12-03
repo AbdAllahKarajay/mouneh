@@ -131,9 +131,8 @@ function ResumePayment({ order }: { order: Order }) {
   const key = queryKeys.orders.one(userId, String(order.id))
   const start = useMutation({
     mutationFn: (paymentMethodId: string) => createPayment({ order_id: String(order.id), payment_method_id: paymentMethodId }),
-    onSuccess: ({ gateway_action }) => {
-      const url = gateway_action?.payment_url
-      if (typeof url === "string" && /^https?:\/\//.test(url)) window.location.assign(url)
+    onSuccess: ({ payment_url: url }) => {
+      if (url && /^https?:\/\//.test(url)) window.location.assign(url)
     },
     onSettled: () => client.invalidateQueries({ queryKey: key }),
   })

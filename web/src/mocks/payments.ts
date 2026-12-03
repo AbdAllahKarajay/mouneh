@@ -30,7 +30,7 @@ export const paymentHandlers = [
     payments.set(transaction.id, { customerId: account.user.id, payment: transaction })
     if (order) order.payment_transactions.push(transaction)
     if (subscription) subscription.payment_transactions = [...(subscription.payment_transactions ?? []), transaction]
-    return HttpResponse.json<Schemas["PaymentInitiation"]>({ transaction, gateway_action: null }, { status: 201 })
+    return HttpResponse.json<Schemas["PaymentInitiation"]>({ transaction, payment_url: null, gateway_action: null }, { status: 201 })
   }),
   http.get<{ paymentId: string }>("/api/v1/payments/:paymentId", ({ request, params }) => {
     const account = mockAccount(request)

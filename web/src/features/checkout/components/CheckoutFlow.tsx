@@ -3,7 +3,7 @@
  * @feature checkout
  * @purpose One unified checkout (stepper + 5 accordion steps + summary) whose fields depend on the cart's order type.
  * @data useCheckout (state, preview, order), reference queries for fee labels
- * @rules regular = address → slot → gift → payment → review · shipping = recipient → send date → (no gift, ب1) → payment → review ·
+ * @rules regular = address → slot → gift → payment → review · shipping = recipient → send date → gift → payment → review ·
  *        event = event info → date/time → (no gift) → payment → review. When `placed`, every step shows as done.
  * @used-by CheckoutPage
  * @spec concept §5 · Figma «إتمام الطلب (عادي + مجدول)»، «إتمام طلب شحن»، «إتمام طلب مناسبة»
@@ -190,7 +190,6 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
         ? L.schedule.requiredTitle
         : titles.open[number - 1]
   const noGift = !GIFT_ALLOWED[orderType]
-  const noGiftNote = orderType === "shipping" ? L.gift.notForShipping : L.event.noGift
 
   return (
     <>
@@ -207,7 +206,7 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
                   openTitle={openTitle(number)}
                   state={state}
                   summary={summaries[number - 1]}
-                  fixedNote={number === 3 && noGift && state === "done" ? noGiftNote : undefined}
+                  fixedNote={number === 3 && noGift && state === "done" ? L.event.noGift : undefined}
                   onEdit={placed ? undefined : () => checkout.edit(number)}
                 >
                   {checkout.error && <FormAlert className="mb-4">{checkout.error}</FormAlert>}

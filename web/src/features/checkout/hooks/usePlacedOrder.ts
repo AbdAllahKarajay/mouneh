@@ -5,7 +5,7 @@
  * @data POST /payments then GET /payments/{id} every 3 s while pending.
  * @returns status ("confirmed" | "starting" | "pending" | "failed"), retry
  * @rules - Cash orders need no payment → "confirmed" (Figma popup).
- *        - Contract #8: redirects only when gateway_action.payment_url is an http(s) URL; the shape is TBD (M-05, س7).
+ *        - Contract #8: redirects only when payment_url is an http(s) URL. The mock gateway sends null (no return URL).
  *          Without it, the popup says the order is waiting for payment and polling shows the result.
  *        - Plain state (not useMutation): a mutation fired from an effect loses its observer under StrictMode.
  * @used-by OrderPlacedDialog
@@ -24,8 +24,8 @@ export type PlacedStatus = "confirmed" | "starting" | "pending" | "failed"
 type Start = { state: "starting" } | { state: "failed" } | { state: "started"; paymentId: Id | null } | { state: "paid" }
 
 function redirectUrl(initiation: PaymentInitiation): string | null {
-  const url = initiation.gateway_action?.payment_url
-  return typeof url === "string" && /^https?:\/\//.test(url) ? url : null
+  const url = initiation.payment_url
+  return url && /^https?:\/\//.test(url) ? url : null
 }
 
 async function stateOfOrder(orderId: Id): Promise<Start> {

@@ -2,8 +2,8 @@
  * @component ScheduleStep
  * @feature checkout
  * @purpose Regular order, step 2: automatic nearest slot, optional scheduling switch, or the mandatory date + period picker.
- * @rules - "required" (a made-to-order item): the switch starts on; off = the backend assigns the nearest slot (follows the
- *          backend, ب2; concept §4 makes the choice mandatory). "optional": the switch; off = nearest slot.
+ * @rules - "required" (a made-to-order item): date and period are mandatory, no switch (concept §4; the API answers
+ *          SCHEDULING_REQUIRED). "optional": the switch; off = nearest slot.
  *          "unavailable": nearest slot only, nothing is sent.
  *        - Only dates returned by the API can be picked; the days before min_date are shown disabled.
  *        - A slot saved with the cart is kept only if it is still available.
@@ -54,10 +54,11 @@ type SlotPickerProps = ScheduleStepProps & { availability: DeliveryAvailability 
 
 function SlotPicker({ items, scheduling, value, busy, onSubmit, availability }: SlotPickerProps) {
   const kept = stillAvailable(value, availability)
-  const [scheduled, setScheduled] = useState(scheduling === "required" || (scheduling === "optional" && kept !== null))
+  const [wanted, setWanted] = useState(scheduling === "optional" && kept !== null)
   const [date, setDate] = useState<string | null>(kept?.date ?? null)
   const [periodId, setPeriodId] = useState<Id | null>(kept ? String(kept.period.id) : null)
   const [error, setError] = useState<string | null>(null)
+  const scheduled = scheduling === "required" || (scheduling === "optional" && wanted)
 
   const { earliest, dates } = availability
   const lead = longestLeadDays(items)
@@ -82,14 +83,7 @@ function SlotPicker({ items, scheduling, value, busy, onSubmit, availability }: 
           <RequiredNotice parts={L.requiredNotice(madeToOrder.name, leadDays(lead).replace(/^ \((.*)\)$/, " · $1"), formatDay(earliest.date))} />
         </Notice>
       )}
-      {scheduling !== "unavailable" && (
-        <Switch
-          checked={scheduled}
-          onChange={setScheduled}
-          label={L.toggle}
-          hint={scheduling === "required" ? L.toggleHintMadeToOrder : L.toggleHint}
-        />
-      )}
+      {scheduling === "optional" && <Switch checked={scheduled} onChange={setWanted} label={L.toggle} hint={L.toggleHint} />}
 
       {!scheduled && earliest && (
         <div className="flex min-h-[146px] flex-wrap items-center gap-x-4 gap-y-2 rounded-[16px] border border-brand-olive/25 bg-brand-olive/18 px-7 py-5 text-brand-olive">
@@ -142,7 +136,7 @@ function SlotPicker({ items, scheduling, value, busy, onSubmit, availability }: 
               ))}
             </div>
           )}
-          {scheduling === "required" && scheduled && date && lead > 0 && (
+          {scheduling === "required" && date && lead > 0 && (
             <Notice tone="sand">{L.prepStart(items[0].grandma.name, formatDay(addDays(date, -lead)))}</Notice>
           )}
         </>

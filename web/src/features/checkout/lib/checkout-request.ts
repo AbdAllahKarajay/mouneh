@@ -1,15 +1,14 @@
 /**
  * @module features/checkout/lib/checkout-request
  * @purpose The draft collected by the steps, and its conversion to the Swagger CheckoutRequest.
- * @rules - regular: address_id unless gift; delivery_date + delivery_period_id both or neither.
+ * @rules - regular: address_id unless gift; delivery_date + delivery_period_id both or neither (both with a made-to-order item).
  *        - shipping / event: their own object only; no address_id, no scheduling fields; event is never a gift.
- *        - gift on shipping omits the recipient fields. Empty optional texts are omitted.
+ *        - gift on shipping omits the recipient fields (the API refuses them): the recipient is in `shipping`. Empty optional texts are omitted.
  *        - payment_method_id is not part of the preview; it is added on POST /orders only.
  * @spec swagger CheckoutRequest · concept §5, §7, §8
  */
 import type { CartItem, CartSchedule } from "@/shared/cart"
 import { toApiPhone } from "@/shared/lib/phone"
-import { API_MOCKING_ENABLED } from "@/shared/api/env"
 import type { Address, CheckoutRequest, OrderType, PaymentMethod } from "@/shared/types/api"
 import type { EventDateValues, EventInfoValues, GiftValues, ShippingDateValues, ShippingInfoValues } from "../schemas"
 
@@ -37,11 +36,8 @@ export const EMPTY_DRAFT: CheckoutDraft = {
   customerNotes: "",
 }
 
-/**
- * Order types that can be a gift. Shipping: concept §7, Swagger and Figma allow it but the backend answers
- * GIFT_NOT_ALLOWED (ب1); set it to true once the backend accepts — the shipping gift form is still in GiftStep.
- */
-export const GIFT_ALLOWED: Record<OrderType, boolean> = { regular: true, shipping: API_MOCKING_ENABLED, event: false }
+/** Order types that can be a gift (concept §7). Events answer GIFT_NOT_ALLOWED. */
+export const GIFT_ALLOWED: Record<OrderType, boolean> = { regular: true, shipping: true, event: false }
 
 const optional = (value: string) => value || undefined
 

@@ -70,7 +70,6 @@ export const CHECKOUT_LABELS = {
     requiredTitle: "اختيار موعد التسليم",
     earliest: "أقرب موعد متاح",
     toggle: "جدولة الطلب",
-    toggleHintMadeToOrder: "إذا طفّيته بنسلّمك بأقرب موعد بعد مدة التحضير.",
     toggleHint: "كل منتجات سلتك جاهزة وبتسمح بالجدولة، فاختيار الموعد اختياري. إذا طفّيته بنسلّمك بأقرب موعد متاح.",
     requiredNotice: (item: string, days: string, date: string) =>
       ["طلبك صار مجدول", ` لأنه فيه ${item} (يُحضَّر عند الطلب${days}). أقرب تاريخ ممكن: ${date}.`] as const,
@@ -117,7 +116,6 @@ export const CHECKOUT_LABELS = {
     sender: "اسم المرسل",
     hideSender: "إخفاء اسمي",
     none: "بدون هدية",
-    notForShipping: "الهدية غير متاحة لطلبات الشحن حالياً",
     giftFor: (name: string) => `هدية لـ ${name}`,
   },
   payment: {
@@ -186,6 +184,7 @@ export const CHECKOUT_LABELS = {
     MULTIPLE_GRANDMAS: "منتجات الطلب لازم تكون من جدّة واحدة.",
     GRANDMA_UNAVAILABLE: "الجدّة غير متاحة حالياً لاستقبال الطلبات.",
     COUNTRY_NOT_SUPPORTED: "بلد الوجهة غير مدعوم حالياً.",
+    SCHEDULING_REQUIRED: "اختر تاريخ التسليم وفترته، لأن طلبك فيه منتج يُحضَّر عند الطلب.",
     GIFT_NOT_ALLOWED: "خيار الهدية غير متاح لهذا الطلب.",
     CASH_NOT_ALLOWED: "الدفع النقدي غير متاح لهذا الطلب.",
     PAYMENT_METHOD_INACTIVE: "طريقة الدفع لم تعد متاحة. اختر طريقة أخرى.",

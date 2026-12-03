@@ -77,8 +77,8 @@
 
 | # | التعارض | المرجع |
 |---|---|---|
-| ب1 | **هدية على الشحن:** Swagger (السطر 5353) والـ concept وFigma يسمحون؛ الباك يرفض `GIFT_NOT_ALLOWED` | `order-checkout.service.ts:437` |
-| ب2 | **صُنع بالطلب بلا موعد:** concept: الاختيار إلزامي؛ الباك يقبله ويعيّن أقرب موعد | `order-checkout.service.ts:121` |
+| ب1 | ✅ حُلّ (3.5.0). **هدية على الشحن:** Swagger (السطر 5353) والـ concept وFigma يسمحون؛ الباك يرفض `GIFT_NOT_ALLOWED` | `order-checkout.service.ts:437` |
+| ب2 | ✅ حُلّ (3.5.0): `SCHEDULING_REQUIRED`. **صُنع بالطلب بلا موعد:** concept: الاختيار إلزامي؛ الباك يقبله ويعيّن أقرب موعد | `order-checkout.service.ts:121` |
 | ب3 | جدولة منتج جاهز لا يسمح بالجدولة: الباك لا يرفضها | `order-checkout.service.ts:276` |
 | ب4 | `prepare_start_date` دائماً null | `orders.service.ts:196`، `order-checkout.service.ts:372` |
 | ب5 | `preferred_send_date` للشحن بلا تحقق (يقبل الماضي) | `M/orders/dto/checkout-request.dto.ts` |

@@ -1,17 +1,16 @@
 /**
  * @module features/cart/lib/demo-cart
- * @purpose DEV ONLY: /cart?demo=regular|scheduled|shipping|event fills the cart from GET /products, because the
- *          «أضف إلى السلة» buttons (Part A) are not wired to useCart yet. Remove once A wires contract #1.
+ * @purpose DEV ONLY: /cart?demo=regular|scheduled|shipping|event fills the cart for checkout walkthroughs.
  * @rules Runs only under import.meta.env.DEV; uses the normal cart rules (one grandma, channel, scheduling).
  * @used-by CartPage
  */
-import { apiRequest, type PaginatedResponse } from "@/shared/api"
+import { listProducts } from "@/features/products/api"
 import type { UseCartResult } from "@/shared/cart"
-import type { OrderType, Product } from "@/shared/types/api"
+import type { OrderType } from "@/shared/types/api"
 
 export async function fillDemoCart(kind: string, cart: Pick<UseCartResult, "clear" | "addItem">) {
-  const { data } = await apiRequest<PaginatedResponse<Product>>({ url: "/products", params: { limit: 50 } })
   const orderType: OrderType = kind === "shipping" || kind === "event" ? kind : "regular"
+  const { data } = await listProducts({ channel: orderType, limit: 50 })
   const wanted = data.filter(
     (p) => p.channels[orderType] && (orderType !== "regular" || (p.fulfillment_type === "made_to_order") === (kind === "scheduled")),
   )

@@ -5,7 +5,9 @@ import { ASSETS } from "@/lib/assets"
 import { PRIMARY_BUTTON_HOVER } from "@/lib/button-styles"
 import { ROUTES } from "@/lib/routes"
 import { cn } from "@/lib/utils"
-import { useAddToCart } from "@/shared/cart" // Part B (E5)
+import type { Schemas } from "@/api/contract"
+import { useAddToCart } from "@/shared/cart"
+import { useFormatPrice } from "@/features/checkout/useFormatPrice"
 
 export type ProductAvailability = "available" | "preorder" | "unavailable"
 
@@ -13,11 +15,14 @@ export type ProductCardData = {
     id: string
     name: string
     grandmaName: string
-    rating: number
-    price: string
+    rating?: number
+    price: number | string
     unit: string
     availability: ProductAvailability
     image: string
+    grandma?: Schemas["GrandmaRef"]
+    channels?: Schemas["ProductChannels"]
+    isBox?: boolean
 }
 
 const AVAILABILITY: Record<
@@ -32,15 +37,19 @@ const AVAILABILITY: Record<
 type ProductCardProps = {
     product: ProductCardData
     variant?: "default" | "home" | "catalog"
+    channel?: Schemas["OrderType"]
 }
 
-export function ProductCard({ product, variant = "default" }: ProductCardProps) {
+export function ProductCard({ product, variant = "default", channel = "regular" }: ProductCardProps) {
+    const formatPrice = useFormatPrice()
     const badge = AVAILABILITY[product.availability]
-    const { add, busy } = useAddToCart() // Part B (E5)
     const isHome = variant === "home"
     const isCatalog = variant === "catalog"
     const hasDesignLayout = isHome || isCatalog
     const isUnavailable = product.availability === "unavailable"
+    const canAdd = Boolean(product.grandma && product.channels?.[channel])
+    const { add, busy } = useAddToCart()
+    const href = product.isBox ? ROUTES.box(product.id) : ROUTES.product(product.id)
 
     return (
         <article className={cn(
@@ -51,7 +60,7 @@ export function ProductCard({ product, variant = "default" }: ProductCardProps) 
         <div className="relative">
             <div className="overflow-hidden rounded-b-none">
             <img
-            src={product.image}
+            src={product.image || undefined}
             alt={product.name}
             loading="lazy"
             className={cn(
@@ -64,7 +73,7 @@ export function ProductCard({ product, variant = "default" }: ProductCardProps) 
             {/* 16px / 400 / أبيض #FFFFFF — حشو 5×16 — نصف قطر 16px */}
             <span
             className={cn(
-                "absolute top-3 right-3 rounded-[16px] px-4 py-1.25 text-base leading-none font-normal text-white",
+                "absolute top-3 right-3 rounded-lg px-4 py-1.25 text-base leading-none font-normal text-white",
                 badge.className
             )}
             >
@@ -76,13 +85,13 @@ export function ProductCard({ product, variant = "default" }: ProductCardProps) 
             <div className="flex items-center justify-between gap-2">
             <h3 className={cn("text-2xl font-bold text-[#39251E]", isHome ? "leading-[29px]" : "leading-none")}>
                 <Link
-                to={ROUTES.product(product.id)}
+                to={href}
                 className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-brand-burgundy focus-visible:after:ring-inset"
                 >
                 {product.name}
                 </Link>
             </h3>
-            <Rating
+            {product.rating != null && <Rating
                 value={product.rating}
                 starPosition="right"
                 className={cn(
@@ -92,7 +101,7 @@ export function ProductCard({ product, variant = "default" }: ProductCardProps) 
                     isHome && "text-base",
                     isCatalog && "text-sm/none"
                 )}
-            />
+            />}
             </div>
 
             <p className={cn(
@@ -110,7 +119,7 @@ export function ProductCard({ product, variant = "default" }: ProductCardProps) 
                 isHome && "text-xl leading-[25px]",
                 !hasDesignLayout && "text-base"
             )}>
-                {product.price}
+                {formatPrice(product.price)}
             </span>
             <span className={cn(
                 hasDesignLayout ? "text-[#766357]" : "text-xs text-brand-ink/60",
@@ -121,19 +130,20 @@ export function ProductCard({ product, variant = "default" }: ProductCardProps) 
 
             <Button
             type="button"
+            asChild={!isUnavailable && !canAdd}
             disabled={isUnavailable}
             aria-busy={busy}
-            onClick={() => void add(product.id)}
+            onClick={canAdd ? () => void add(product.id, { orderType: channel }) : undefined}
             className={cn(
                 "relative z-10 mt-auto w-full",
-                hasDesignLayout ? "h-[50px] rounded-[10px] text-xl! leading-none! font-bold! text-[#fbfbfb]!" : "h-10 rounded-lg text-xl leading-none font-bold",
+                hasDesignLayout ? "h-[50px] rounded-lg text-xl! leading-none! font-bold! text-[#fbfbfb]!" : "h-10 rounded-lg text-xl leading-none font-bold",
                 isCatalog && "gap-2.5 bg-brand-burgundy px-6 py-2.5",
                 isUnavailable
                     ? "bg-brand-burgundy/20 hover:bg-brand-burgundy/20 disabled:pointer-events-auto disabled:opacity-100"
                     : cn("cursor-pointer", PRIMARY_BUTTON_HOVER)
             )}
             >
-            أضف إلى السلة
+            {!isUnavailable && !canAdd ? <Link to={href}>عرض التفاصيل</Link> : "أضف إلى السلة"}
             </Button>
         </div>
         </article>

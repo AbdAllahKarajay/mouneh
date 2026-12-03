@@ -37,7 +37,7 @@ export function GrandmaProfileHero({ grandma }: GrandmaProfileHeroProps) {
               {grandma.name}
             </h1>
             {grandma.productsCount !== undefined && (
-              <span className="shrink-0 rounded-full bg-[#FAFAFA] px-5 py-1.5 text-[19.99px] leading-none font-light text-brand-olive">
+              <span className="shrink-0 rounded-lg bg-[#FAFAFA] px-5 py-1.5 text-[19.99px] leading-none font-light text-brand-olive">
                 {grandma.productsCount} منتج
               </span>
             )}

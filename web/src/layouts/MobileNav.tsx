@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet"
 import { ASSETS } from "@/lib/assets"
 import { cn } from "@/lib/utils"
-import { BOXES_LINK, MENU_LINKS, PROMO_NAV_LINKS } from "./NavLinks"
+import { MENU_LINKS, navLinkTypography } from "./NavLinks"
 
 export function MobileNav() {
     const [open, setOpen] = useState(false)
@@ -59,27 +59,16 @@ export function MobileNav() {
                     onClick={() => setOpen(false)}
                     className={({ isActive }) =>
                         cn(
-                        "block rounded-lg px-3 py-3 text-base font-medium transition-colors",
+                        "block rounded-lg px-3 py-3 transition-colors",
+                        navLinkTypography,
                         isActive
-                            ? "bg-brand-sand text-brand-burgundy"
-                            : "text-brand-ink hover:bg-brand-sand/60"
+                            ? "bg-brand-sand font-normal text-brand-burgundy underline underline-offset-4"
+                            : "font-light text-brand-ink hover:bg-brand-sand/60 hover:text-brand-burgundy"
                         )
                     }
                     >
                     {link.label}
                     </NavLink>
-                </li>
-                ))}
-                {[...PROMO_NAV_LINKS, BOXES_LINK].map((link) => (
-                <li key={link.to}>
-                    <Link
-                        to={link.to}
-                        reloadDocument={link.to === BOXES_LINK.to}
-                        onClick={() => setOpen(false)}
-                        className="block rounded-lg px-3 py-3 text-base font-medium text-brand-ink transition-colors hover:bg-brand-sand/60"
-                    >
-                        {link.label}
-                    </Link>
                 </li>
                 ))}
             </ul>

@@ -12,9 +12,9 @@ export function SubscriptionsPage() {
   if (!plans) return <SubscriptionLoading pending={isPending} retry={() => refetch()} />
 
   return (
-    <div className="min-h-full bg-[#fffdf8]">
+    <div className="min-h-full bg-brand-paper">
       <Container className="flex max-w-[1324px] flex-col gap-8 pt-6 pb-9 md:gap-12 md:pb-[52px]">
-        <section className="grid overflow-hidden rounded-[22px] bg-[#f4e8d7] md:min-h-[240px] md:grid-cols-[52.5%_47.5%] xl:aspect-[1260/287.44]">
+        <section className="grid overflow-hidden rounded-lg bg-[#f4e8d7] md:min-h-[240px] md:grid-cols-[52.5%_47.5%] xl:aspect-[1260/287.44]">
           <div className="relative isolate flex flex-col justify-center gap-3.5 px-5 py-7 sm:px-8 xl:ps-[12.25%]">
             <img
               src={ASSETS.subscriptionDecoration}
@@ -64,7 +64,7 @@ export function SubscriptionsPage() {
           </section>
         ))}
 
-        <p className="flex items-center gap-2 rounded-[10px] bg-brand-sand px-5 pt-5 pb-[17px] text-lg leading-[22px] font-light text-[#5c473e]">
+        <p className="flex items-center gap-2 rounded-lg bg-brand-sand px-5 pt-5 pb-[17px] text-lg leading-[22px] font-light text-[#5c473e]">
           <Info aria-hidden="true" className="size-[18px] shrink-0 text-brand-ink" />
           <span><span className="text-brand-ink">ملاحظة:</span> الأسعار لا تشمل رسوم التوصيل.</span>
         </p>

@@ -1,25 +1,46 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { http } from "@/api/client"
-import type { components } from "@/api/schema"
+import { request, type Query, type Schemas } from "@/api/contract"
+import { queryKeys } from "@/shared/api"
 import { toCardData } from "./mappers"
 import type { FiltersState, ProductAvailability } from "./types"
 
-type ProductPage = components["schemas"]["ProductPage"]
+export function listProducts(params: Query<"listProducts">, signal?: AbortSignal) {
+  return request<"listProducts">("get", "/products", { params, signal })
+}
 
+export function getProduct(id: string, signal?: AbortSignal) {
+  return request<"getProduct">("get", `/products/${encodeURIComponent(id)}`, { signal })
+}
 
-export const CATEGORY_IDS: Record<string, string> = { cooked: "1", mouneh: "2", boxes: "3" }
-const GRANDMA_IDS: Record<string, string> = { "um-ahmad": "1", "um-khaled": "2" }
-const SEASON_IDS: Record<string, string> = { winter: "1", eid: "2" }
+export function useCatalogProduct(id: string) {
+  return useQuery({
+    queryKey: queryKeys.product(id),
+    enabled: Boolean(id),
+    queryFn: ({ signal }) => getProduct(id, signal),
+  })
+}
 
-const toApiAvailability = (a: ProductAvailability) =>
+export async function listAllProducts(params: Query<"listProducts">, signal?: AbortSignal) {
+  const products: Schemas["Product"][] = []
+  for (let page = 1; ; page++) {
+    const { data, meta } = await listProducts({ ...params, page, limit: 100 }, signal)
+    products.push(...data)
+    if (page >= meta.total_pages) return products
+  }
+}
+
+const toApiAvailability = (a: ProductAvailability): "available" | "unavailable" | "made_to_order" =>
   a === "preorder" ? "made_to_order" : a
 
-export function useProducts(filters: FiltersState, query: string) {
+export function useProducts(filters: FiltersState, query: string, options: { enabled: boolean; isBox?: boolean; channel?: Schemas["OrderType"] }) {
   const params = {
-    q: query.trim() || undefined,
-    category_id: CATEGORY_IDS[filters.category],
-    grandma_id: GRANDMA_IDS[filters.grandmaId],
-    season_id: SEASON_IDS[filters.seasonId],
+    q: Array.from(query.trim()).slice(0, 100).join("") || undefined,
+    category_id: filters.category === "all" ? undefined : filters.category,
+    grandma_id: filters.grandmaId === "all" ? undefined : filters.grandmaId,
+    season_id: filters.seasonId === "all" ? undefined : filters.seasonId,
+    is_box: options.isBox,
+    channel: options.channel,
+    sort: filters.sort,
     availability:
       filters.availability.length === 1
         ? toApiAvailability(filters.availability[0])
@@ -29,9 +50,10 @@ export function useProducts(filters: FiltersState, query: string) {
 
   return useQuery({
     queryKey: ["products", params, filters.availability],
-    queryFn: async () => {
-      const { data } = await http.get<ProductPage>("/products", { params })
-      return data.data
+    enabled: options.enabled,
+    queryFn: async ({ signal }) => {
+      const data = await listAllProducts(params, signal)
+      return data
         .map(toCardData)
         .filter(
           (p) =>
@@ -39,6 +61,6 @@ export function useProducts(filters: FiltersState, query: string) {
             filters.availability.includes(p.availability)
         )
     },
-    placeholderData: keepPreviousData, 
+    placeholderData: keepPreviousData,
   })
 }

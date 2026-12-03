@@ -12,14 +12,23 @@
  * @used-by shared/auth, feature api services
  * @spec swagger: bearerAuth, POST /auth/refresh (ADR-008), ErrorResponse, PageMeta
  */
-import axios, { type AxiosRequestConfig, type InternalAxiosRequestConfig } from "axios"
+import axios, { type AxiosRequestConfig } from "axios"
 import type { AuthResponse, PageMeta } from "@/shared/types/api"
 import { API_BASE_URL } from "./env"
 import { toApiError } from "./api-error"
 
 export type PaginatedResponse<T> = { data: T[]; meta: PageMeta }
 
+declare module "axios" {
+  interface AxiosRequestConfig {
+    authenticated?: boolean
+    sessionKey?: string | null
+    retried?: boolean
+  }
+}
+
 export type SessionAdapter = {
+  getSessionKey: () => string | null
   getAccessToken: () => string | null
   getRefreshToken: () => string | null
   /** Re-reads the persisted session, in case another tab rotated the tokens. */
@@ -38,6 +47,7 @@ export function configureSession(adapter: SessionAdapter) {
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  paramsSerializer: { indexes: null },
   headers: { "Content-Type": "application/json" },
 })
 
@@ -48,6 +58,10 @@ const refreshClient = axios.create({
 })
 
 apiClient.interceptors.request.use((config) => {
+  if (config.authenticated === false) return config
+  const key = session?.getSessionKey() ?? null
+  if (config.retried && config.sessionKey !== key) throw new Error("Session changed")
+  config.sessionKey = key
   const token = session?.getAccessToken()
   if (token && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`
@@ -55,15 +69,24 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
-let refreshing: Promise<string | null> | null = null
+const refreshes = new Map<string, Promise<string | null>>()
 
-async function refreshAccessToken(failedAuthorization: string): Promise<string | null> {
-  const run = () => refreshUnderLock(failedAuthorization)
-  return navigator.locks ? await navigator.locks.request("mouneh.auth.refresh", run) : run()
+function refreshCustomerAccessToken(key: string, failedAuthorization: string) {
+  const pending = refreshes.get(key)
+  if (pending) return pending
+  const next = refreshAccessToken(key, failedAuthorization).finally(() => refreshes.delete(key))
+  refreshes.set(key, next)
+  return next
 }
 
-async function refreshUnderLock(failedAuthorization: string): Promise<string | null> {
+async function refreshAccessToken(key: string, failedAuthorization: string): Promise<string | null> {
+  const run = () => refreshUnderLock(key, failedAuthorization)
+  return globalThis.navigator?.locks ? await navigator.locks.request("mouneh.auth.refresh", run) : run()
+}
+
+async function refreshUnderLock(key: string, failedAuthorization: string): Promise<string | null> {
   await session?.syncFromStorage()
+  if (session?.getSessionKey() !== key) return null
   const current = session?.getAccessToken()
   if (current && `Bearer ${current}` !== failedAuthorization) return current // another tab already refreshed
 
@@ -73,29 +96,32 @@ async function refreshUnderLock(failedAuthorization: string): Promise<string | n
     const { data } = await refreshClient.post<AuthResponse>("/auth/refresh", {
       refresh_token: refreshToken,
     })
+    if (session?.getSessionKey() !== key || session.getRefreshToken() !== refreshToken) return null
     session?.onRefreshed(data)
     return data.access_token
   } catch (err) {
     const status = axios.isAxiosError(err) ? err.response?.status : undefined
-    if (status === 401 || status === 403 || status === 422) session?.onExpired()
+    if (session?.getSessionKey() === key && session.getRefreshToken() === refreshToken && (status === 401 || status === 403 || status === 422)) session.onExpired()
     return null
   }
 }
 
-type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean }
-
-apiClient.interceptors.response.use(undefined, async (error: unknown) => {
+apiClient.interceptors.response.use((response) => {
+  if (response.config.sessionKey && response.config.sessionKey !== session?.getSessionKey()) throw new Error("Session changed")
+  if (response.status === 204) response.data = undefined
+  return response
+}, async (error: unknown) => {
   if (!axios.isAxiosError(error) || !error.config) throw error
-  const config = error.config as RetriableConfig
+  const config = error.config
   const isLogout = config.url === "/auth/logout"
   const isPublicAuthCall = !isLogout && (config.url ?? "").startsWith("/auth/")
 
-  if (error.response?.status === 401 && !config._retried && !isPublicAuthCall && session?.getRefreshToken()) {
-    config._retried = true
-    refreshing ??= refreshAccessToken(String(config.headers.Authorization ?? "")).finally(() => {
-      refreshing = null
-    })
-    const newToken = await refreshing
+  const key = config.sessionKey
+  if (key && key !== session?.getSessionKey()) throw new Error("Session changed")
+  if (error.response?.status === 401 && key && !config.retried && !isPublicAuthCall && session?.getRefreshToken()) {
+    config.retried = true
+    const newToken = await refreshCustomerAccessToken(key, String(config.headers.Authorization ?? ""))
+    if (key !== session?.getSessionKey() && session?.getSessionKey()) throw new Error("Session changed")
     if (newToken) {
       config.headers.Authorization = `Bearer ${newToken}`
       if (isLogout) config.data = JSON.stringify({ refresh_token: session.getRefreshToken() })

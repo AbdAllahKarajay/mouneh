@@ -12,11 +12,12 @@
  * @spec swagger createPayment, getPayment
  */
 import { useCallback, useEffect, useRef, useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { QUERY_POLICY, queryKeys, toApiError } from "@/shared/api"
+import { useQueryClient } from "@tanstack/react-query"
+import { queryKeys, toApiError } from "@/shared/api"
 import { useAuth } from "@/shared/auth"
 import type { Id, PaymentInitiation, PaymentMethod } from "@/shared/types/api"
 import { checkoutApi } from "../api"
+import { usePaymentStatus } from "@/features/payments/usePaymentStatus"
 
 export type PlacedStatus = "confirmed" | "starting" | "pending" | "failed"
 
@@ -63,13 +64,7 @@ export function usePlacedOrder(orderId: Id, method: PaymentMethod) {
   }, [electronic, orderId, begin])
 
   const paymentId = start.state === "started" ? start.paymentId : null
-  const payment = useQuery({
-    ...QUERY_POLICY.live,
-    queryKey: queryKeys.payment(paymentId),
-    queryFn: ({ signal }) => checkoutApi.payment(paymentId ?? "", signal),
-    enabled: paymentId !== null,
-    refetchInterval: (query) => (query.state.data && query.state.data.status !== "pending" ? false : 3000),
-  })
+  const payment = usePaymentStatus(paymentId ?? undefined, paymentId !== null)
 
   let status: PlacedStatus = "starting"
   if (!electronic || start.state === "paid" || payment.data?.status === "succeeded") status = "confirmed"

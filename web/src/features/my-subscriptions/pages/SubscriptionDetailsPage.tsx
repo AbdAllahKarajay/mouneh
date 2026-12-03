@@ -12,6 +12,7 @@ import { useId, useState, type ReactNode } from "react"
 import { ArrowRight, CalendarDays, CircleX, Package, ShoppingBasket, Truck, Wallet, type LucideIcon } from "lucide-react"
 import { Link, useParams } from "react-router-dom"
 import { ASSETS } from "@/lib/assets"
+import { ROUTES } from "@/lib/routes"
 import { cn } from "@/lib/utils"
 import { toApiError } from "@/shared/api"
 import { dayOf, formatDay, formatMoney, formatNumericDay, timeOf } from "@/shared/lib/format"
@@ -86,7 +87,10 @@ function Details({ subscription: s }: { subscription: Subscription }) {
         </div>
       </div>
 
-      {s.status === "active" && (
+      {s.status === "pending_payment" && (
+        <Link className="self-start font-bold text-brand-burgundy underline" to={ROUTES.subscriptionPayment(String(s.plan.id), String(s.id))}>متابعة الدفع</Link>
+      )}
+      {(s.status === "active" || s.status === "pending_payment") && (
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <button
             type="button"

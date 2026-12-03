@@ -9,20 +9,17 @@
  * @spec swagger GET /subscriptions, GET /subscriptions/{id}, POST /subscriptions/{id}/cancellation-requests
  */
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
-import { apiRequest, QUERY_POLICY, queryKeys, type PaginatedResponse } from "@/shared/api"
+import { QUERY_POLICY, queryKeys } from "@/shared/api"
+import { listMySubscriptions, getMySubscription, requestSubscriptionCancellation } from "@/features/subscriptions/api"
 import { useAuth } from "@/shared/auth"
-import type { Id, Subscription, SubscriptionCancellationRequest, SubscriptionStatus } from "@/shared/types/api"
+import type { Id, Subscription, SubscriptionStatus } from "@/shared/types/api"
 
 const mySubscriptionsApi = {
   list: (status: SubscriptionStatus, signal?: AbortSignal) =>
-    apiRequest<PaginatedResponse<Subscription>>({ url: "/subscriptions", params: { status, page: 1, limit: 100 }, signal }),
-  get: (id: Id, signal?: AbortSignal) => apiRequest<Subscription>({ url: `/subscriptions/${id}`, signal }),
+    listMySubscriptions({ status, page: 1, limit: 100 }, signal),
+  get: getMySubscription,
   requestCancellation: (id: Id, reason?: string) =>
-    apiRequest<SubscriptionCancellationRequest>({
-      method: "POST",
-      url: `/subscriptions/${id}/cancellation-requests`,
-      data: reason ? { reason } : {},
-    }),
+    requestSubscriptionCancellation(id, reason ? { reason } : {}),
 }
 
 export type SubscriptionTab = "current" | "past"

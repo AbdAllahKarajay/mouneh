@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from "react-router-dom"
+import { createBrowserRouter, Navigate, replace, type LoaderFunctionArgs } from "react-router-dom"
 import { HomePage } from "@/features/home/HomePage"
 import { ProductsPage } from "@/features/products/ProductsPage"
 import { ProductDetailPage } from "@/features/product-detail/ProductDetailPage"
@@ -27,6 +27,14 @@ import { OrderDetailsPage } from "@/features/orders/pages/OrderDetailsPage" // P
 import { NotificationsPage } from "@/features/notifications/pages/NotificationsPage" // Part B (E4)
 import { MySubscriptionsPage } from "@/features/my-subscriptions/pages/MySubscriptionsPage" // Part B (E4)
 import { SubscriptionDetailsPage } from "@/features/my-subscriptions/pages/SubscriptionDetailsPage" // Part B (E4)
+import { ShippingPage } from "@/features/shipping/ShippingPage"
+import { VoiceMessagePage } from "@/features/grandma-detail/VoiceMessagePage"
+
+function redirectLegacyOrders({ params: { orderId }, request }: LoaderFunctionArgs) {
+  const { search } = new URL(request.url)
+  const pathname = orderId ? "/account/orders/" + encodeURIComponent(orderId) : "/account/orders"
+  return replace(pathname + search)
+}
 
 export const router = createBrowserRouter([
   {
@@ -35,14 +43,16 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: "products", element: <ProductsPage /> },
+      { path: ROUTES.shipping, element: <ShippingPage /> },
+      { path: "boxes", element: <Navigate to={ROUTES.boxes} replace /> },
       { path: "products/boxes/:boxId", element: <BoxDetailPage /> },
       { path: "products/:productId", element: <ProductDetailPage /> },
       { path: "grandmas", element: <GrandmasPage /> },
       { path: "grandmas/:grandmaId", element: <GrandmaDetailPage /> },
       { path: "subscriptions", element: <SubscriptionsPage /> },
       { path: "subscriptions/:planId", element: <SubscriptionDetailPage /> },
-      { path: "subscriptions/:planId/checkout", element: <SubscriptionCheckoutPage /> },
-      { path: ROUTES.subscriptionPayment(":planId"), element: <SubscriptionPaymentPage /> },
+      { path: "voice-messages/:uuid", element: <VoiceMessagePage /> },
+      { path: "orders/:orderId?", loader: redirectLegacyOrders },
       { path: "*", element: <Navigate to="/" replace /> },
       { path: "events", element: <OccasionsPage /> },
       { path: "cart", element: <CartPage /> }, // Part B (E4)
@@ -50,6 +60,8 @@ export const router = createBrowserRouter([
         element: <RequireAuth />, // Part B (E4)
         children: [
           { path: "checkout", element: <CheckoutPage /> },
+          { path: "subscriptions/:planId/checkout", element: <SubscriptionCheckoutPage /> },
+          { path: ROUTES.subscriptionPayment(":planId"), element: <SubscriptionPaymentPage /> },
           { path: "notifications", element: <NotificationsPage /> },
           {
             path: "account",

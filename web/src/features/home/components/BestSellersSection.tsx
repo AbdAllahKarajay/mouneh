@@ -14,8 +14,8 @@ export function BestSellersSection() {
         <section aria-labelledby="best-sellers-title">
         <Container className="max-w-[1404px]">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                <SectionTitle id="best-sellers-title" className="xl:leading-10">الأكثر طلباً من عند التيتة</SectionTitle>
-                <Link to="/products" className="text-lg text-[#5c473e] hover:underline">
+                <SectionTitle id="best-sellers-title">الأكثر طلباً من عند التيتة</SectionTitle>
+                <Link to="/products" className="text-2xl/none font-bold tracking-normal text-[#5c473e] hover:underline">
                     كل منتجات جدّاتنا
                 </Link>
             </div>

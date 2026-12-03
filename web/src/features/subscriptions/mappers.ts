@@ -1,4 +1,4 @@
-import type { components } from "@/api/schema"
+import type { components } from "@/shared/types/api/schema"
 import { PLAN_COPY } from "@/features/subscriptions/data"
 import type { SubscriptionPlanView } from "@/features/subscriptions/types"
 
@@ -37,9 +37,8 @@ export function toSubscriptionPlanView(plan: components["schemas"]["Subscription
       ...(coverImage ? [{ src: coverImage, alt: plan.box.name }] : []),
       ...boxGallery.filter((image) => image.image_url !== coverImage).map((image) => ({ src: image.image_url, alt: plan.box.name })),
     ],
-    contents: (plan.box.box?.items ?? []).flatMap((item) => item.item_name
-      ? [{ id: item.id, name: item.item_name, quantity: String(item.quantity) }]
-      : []),
+    contents: plan.box.box?.items ?? [],
+    available: plan.availability_status === "active",
     grandma: { name: plan.grandma.name },
     boxId: plan.box.id,
   }

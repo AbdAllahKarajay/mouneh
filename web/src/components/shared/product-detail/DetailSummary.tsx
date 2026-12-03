@@ -3,7 +3,8 @@ import { Link } from "react-router-dom"
 import { Star } from "lucide-react"
 import { ROUTES } from "@/lib/routes"
 import { cn } from "@/lib/utils"
-import { formatPrice, type DetailSummaryData } from "./detail"
+import { useFormatPrice } from "@/features/checkout/useFormatPrice"
+import type { DetailSummaryData } from "./detail"
 
 type DetailSummaryProps = {
   item: DetailSummaryData
@@ -13,6 +14,7 @@ type DetailSummaryProps = {
 }
 
 export function DetailSummary({ item, className, facts, children }: DetailSummaryProps) {
+  const formatPrice = useFormatPrice()
   return (
     <section
       aria-labelledby="detail-title"
@@ -30,11 +32,11 @@ export function DetailSummary({ item, className, facts, children }: DetailSummar
       </h1>
 
       <div className="flex items-center gap-3">
-        <img
+        {item.grandma.image && <img
           src={item.grandma.image}
           alt=""
-          className="size-12 rounded-full object-cover"
-        />
+          className="size-12 rounded-lg object-cover"
+        />}
         <p className="text-2xl leading-none font-bold text-[#5C473E]">
           من مطبخ{" "}
           <Link
@@ -46,9 +48,9 @@ export function DetailSummary({ item, className, facts, children }: DetailSummar
         </p>
       </div>
 
-      <div
+      {item.rating != null && <div
         role="img"
-        aria-label={`التقييم ${item.rating.toFixed(1)} من 5، ${item.reviewsCount} تقييم`}
+        aria-label={`التقييم ${item.rating.toFixed(1)} من 5`}
         className="flex items-center gap-2"
       >
         <span aria-hidden="true" className="flex gap-0.5">
@@ -65,13 +67,13 @@ export function DetailSummary({ item, className, facts, children }: DetailSummar
         >
           {item.rating.toFixed(1)}
         </span>
-        <span
+        {item.reviewsCount != null && <span
           aria-hidden="true"
           className="text-base leading-none font-light text-[#767676]"
         >
           ({item.reviewsCount} تقييم)
-        </span>
-      </div>
+        </span>}
+      </div>}
 
       <p className="flex items-baseline gap-2 text-[#843B3C]">
         <span className="text-2xl leading-none font-normal">
@@ -90,7 +92,7 @@ export function DetailSummary({ item, className, facts, children }: DetailSummar
         {item.facts.map((fact) => (
           <li
             key={fact.label}
-            className="flex min-h-[51px] max-w-full items-center gap-1 rounded-[10px] border border-[#dfceb2] bg-brand-cream p-3 font-sans first:min-w-[176px]"
+            className="flex min-h-[51px] max-w-full items-center gap-1 rounded-lg border border-[#dfceb2] bg-brand-cream p-3 font-sans first:min-w-[176px]"
           >
             <span className="text-xl leading-none font-normal text-brand-olive">
               {fact.label} :

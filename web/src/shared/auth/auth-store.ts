@@ -20,6 +20,7 @@ type AuthState = {
   user: User | null
   accessToken: string | null
   refreshToken: string | null
+  sessionKey: string | null
   startSession: (auth: AuthResponse) => void
   updateTokens: (auth: AuthResponse) => void
   /** After the customer edits their profile or phone. */
@@ -33,27 +34,34 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       accessToken: null,
       refreshToken: null,
+      sessionKey: null,
       startSession: (auth) => {
-        set({ user: auth.user, accessToken: auth.access_token, refreshToken: auth.refresh_token })
-        useCartStore.getState().adoptGuestCart(auth.user.id)
+        set({ user: auth.user, accessToken: auth.access_token, refreshToken: auth.refresh_token, sessionKey: crypto.randomUUID() })
+        useCartStore.getState().adoptGuestCart(String(auth.user.id))
       },
       updateTokens: (auth) =>
         set({ user: auth.user, accessToken: auth.access_token, refreshToken: auth.refresh_token }),
       setUser: (user) => set({ user }),
-      endSession: () => set({ user: null, accessToken: null, refreshToken: null }),
+      endSession: () => set({ user: null, accessToken: null, refreshToken: null, sessionKey: null }),
     }),
     { name: "mouneh.auth" },
   ),
 )
 
 configureSession({
+  getSessionKey: () => {
+    const { sessionKey, user } = useAuthStore.getState()
+    return sessionKey ?? (user ? String(user.id) : null)
+  },
   getAccessToken: () => useAuthStore.getState().accessToken,
   getRefreshToken: () => useAuthStore.getState().refreshToken,
-  syncFromStorage: () => useAuthStore.persist.rehydrate(),
+  syncFromStorage: () => useAuthStore.persist?.rehydrate(),
   onRefreshed: (auth) => useAuthStore.getState().updateTokens(auth),
   onExpired: () => useAuthStore.getState().endSession(),
 })
 
-window.addEventListener("storage", (event) => {
-  if (event.key === "mouneh.auth") void useAuthStore.persist.rehydrate()
-})
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === "mouneh.auth") void useAuthStore.persist?.rehydrate()
+  })
+}

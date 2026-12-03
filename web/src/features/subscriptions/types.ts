@@ -1,5 +1,5 @@
 import type { DetailImage } from "@/components/shared/product-detail/detail"
-import type { BoxItem } from "@/features/box-detail/data"
+import type { Schemas } from "@/api/contract"
 
 export type SubscriptionPlanView = {
   id: string
@@ -15,7 +15,8 @@ export type SubscriptionPlanView = {
   deliveriesQuantity: string
   cardFacts: string[]
   gallery: DetailImage[]
-  contents: BoxItem[]
+  contents: Schemas["BoxItem"][]
+  available: boolean
   coverImage?: string
   cardImage?: string
   grandma: {

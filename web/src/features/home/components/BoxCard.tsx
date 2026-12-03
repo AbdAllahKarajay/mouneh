@@ -2,6 +2,7 @@ import { Link } from "react-router-dom"
 import { Rating } from "@/components/shared/Rating"
 import { ASSETS } from "@/lib/assets"
 import { ROUTES } from "@/lib/routes"
+import { useFormatPrice } from "@/features/checkout/useFormatPrice"
 import type { SeasonBox } from "../types"
 
 type BoxCardProps = {
@@ -9,6 +10,7 @@ type BoxCardProps = {
 }
 
 export function BoxCard({ box }: BoxCardProps) {
+  const formatPrice = useFormatPrice()
   return (
     <article className="relative flex h-full flex-col rounded-2xl bg-brand-cream text-start font-sans tracking-normal transition-all duration-200 hover:-translate-y-1 hover:bg-brand-sand/60 hover:shadow-lg hover:shadow-brand-ink/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <img
@@ -24,13 +26,13 @@ export function BoxCard({ box }: BoxCardProps) {
             {box.tags.map((tag) => (
               <li
                 key={tag}
-                className="rounded-full bg-brand-sand px-4 py-[7px] text-base leading-none font-normal text-brand-olive"
+                className="rounded-lg bg-brand-sand px-4 py-[7px] text-base leading-none font-normal text-brand-olive"
               >
                 {tag}
               </li>
             ))}
           </ul>
-          <span className="text-xl leading-none font-normal text-brand-burgundy">{box.price}</span>
+          <span className="text-xl leading-none font-normal text-brand-burgundy">{formatPrice(box.price)}</span>
         </div>
 
         <h3 className="text-2xl leading-none font-bold text-brand-burgundy">

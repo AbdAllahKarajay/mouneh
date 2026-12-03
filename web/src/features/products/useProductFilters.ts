@@ -1,8 +1,10 @@
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { CATEGORY_OPTIONS } from "./data"
 import { useProducts } from "./api"
-import type { CategoryFilter, FiltersState } from "./types"
+import { useCategories, useSeasons } from "./catalog-api"
+import { CATEGORY_LINK_NAMES } from "./data"
+import type { FiltersState } from "./types"
+import { useGrandmas } from "@/features/grandmas/api"
 
 const DEFAULT_FILTERS: FiltersState = {
   category: "all",
@@ -11,26 +13,33 @@ const DEFAULT_FILTERS: FiltersState = {
   availability: [],
 }
 
-function readCategory(value: string | null): CategoryFilter {
-  return CATEGORY_OPTIONS.find((option) => option.id === value)?.id ?? "all"
-}
-
 export function useProductFilters() {
   const [searchParams] = useSearchParams()
+  const categories = useCategories()
+  const seasons = useSeasons()
+  const grandmas = useGrandmas("")
+  const categoryParam = searchParams.get("category") ?? "all"
+  const categoryOptions = categories.data?.map(({ id, name }) => ({ id: String(id), label: name })) ?? []
+  const seasonOptions = seasons.data?.map(({ id, name }) => ({ id: String(id), label: name })) ?? []
+  const initialCategory = categoryOptions.find(({ id, label }) =>
+    id === categoryParam || label === CATEGORY_LINK_NAMES[categoryParam],
+  )?.id ?? "all"
+  const initial = { ...DEFAULT_FILTERS, category: initialCategory }
 
-  const [initial] = useState<FiltersState>(() => ({
-    ...DEFAULT_FILTERS,
-    category: readCategory(searchParams.get("category")),
-  }))
-
-  const [draft, setDraft] = useState<FiltersState>(initial)
-  const [applied, setApplied] = useState<FiltersState>(initial)
+  const [draftOverride, setDraft] = useState<FiltersState>()
+  const [appliedOverride, setApplied] = useState<FiltersState>()
   const [query, setQuery] = useState("")
 
-  const { data, isPending, isError, refetch } = useProducts(applied, query)
+  const draft = draftOverride ?? initial
+  const waitingForCategory = !appliedOverride && categoryParam !== "all" && !categories.data
+  const products = useProducts(appliedOverride ?? initial, query, {
+    enabled: !waitingForCategory,
+    isBox: searchParams.get("is_box") === "true" || undefined,
+    channel: searchParams.get("channel") === "shipping" ? "shipping" : undefined,
+  })
 
   const updateDraft = (patch: Partial<FiltersState>) =>
-    setDraft((prev) => ({ ...prev, ...patch }))
+    setDraft((prev) => ({ ...(prev ?? initial), ...patch }))
 
   const apply = () => setApplied(draft)
 
@@ -44,10 +53,16 @@ export function useProductFilters() {
     draft,
     query,
     setQuery,
-    products: data ?? [],
-    isPending,
-    isError,
-    refetch,
+    categoryOptions,
+    seasonOptions,
+    grandmaOptions: grandmas.data?.map(({ id, name }) => ({ id, label: name })) ?? [],
+    grandmas,
+    categories,
+    seasons,
+    products: products.data ?? [],
+    isPending: waitingForCategory ? categories.isPending : products.isPending,
+    isError: waitingForCategory ? categories.isError : products.isError,
+    refetch: waitingForCategory ? categories.refetch : products.refetch,
     updateDraft,
     apply,
     reset,

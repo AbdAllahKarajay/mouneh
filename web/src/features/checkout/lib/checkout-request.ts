@@ -9,6 +9,7 @@
  */
 import type { CartItem, CartSchedule } from "@/shared/cart"
 import { toApiPhone } from "@/shared/lib/phone"
+import { API_MOCKING_ENABLED } from "@/shared/api/env"
 import type { Address, CheckoutRequest, OrderType, PaymentMethod } from "@/shared/types/api"
 import type { EventDateValues, EventInfoValues, GiftValues, ShippingDateValues, ShippingInfoValues } from "../schemas"
 
@@ -21,6 +22,7 @@ export type CheckoutDraft = {
   eventDate: EventDateValues | null
   gift: GiftValues | null
   paymentMethod: PaymentMethod | null
+  customerNotes: string
 }
 
 export const EMPTY_DRAFT: CheckoutDraft = {
@@ -32,13 +34,14 @@ export const EMPTY_DRAFT: CheckoutDraft = {
   eventDate: null,
   gift: null,
   paymentMethod: null,
+  customerNotes: "",
 }
 
 /**
  * Order types that can be a gift. Shipping: concept §7, Swagger and Figma allow it but the backend answers
  * GIFT_NOT_ALLOWED (ب1); set it to true once the backend accepts — the shipping gift form is still in GiftStep.
  */
-export const GIFT_ALLOWED: Record<OrderType, boolean> = { regular: true, shipping: false, event: false }
+export const GIFT_ALLOWED: Record<OrderType, boolean> = { regular: true, shipping: API_MOCKING_ENABLED, event: false }
 
 const optional = (value: string) => value || undefined
 
@@ -65,6 +68,7 @@ export function buildCheckoutRequest(orderType: OrderType, items: CartItem[], dr
     order_type: orderType,
     items: items.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
     is_gift: gift !== null,
+    customer_notes: optional(draft.customerNotes.trim()),
   }
   if (gift) request.gift = giftDetail(gift, orderType)
 

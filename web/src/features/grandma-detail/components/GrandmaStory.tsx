@@ -22,7 +22,7 @@ export function GrandmaStory({ grandma }: GrandmaStoryProps) {
         </section>
       )}
 
-      {grandma.audio && <AudioStory audio={grandma.audio} />}
+      {grandma.audio.map((audio) => <AudioStory key={audio.uuid} audio={audio} />)}
 
       {grandma.recipes.length > 0 && (
         <section aria-labelledby="recipes-title">
@@ -42,6 +42,7 @@ export function GrandmaStory({ grandma }: GrandmaStoryProps) {
                 <span className="text-2xl leading-tight font-light wrap-break-word text-brand-sand">
                   {recipe.title}
                 </span>
+                {recipe.description && <p className="mt-2 text-sm text-brand-sand">{recipe.description}</p>}
               </li>
             ))}
           </ul>

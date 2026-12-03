@@ -3,11 +3,12 @@ import { Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PRIMARY_BUTTON_HOVER } from "@/lib/button-styles"
 import { cn } from "@/lib/utils"
-import { useAddToCart } from "@/shared/cart" // Part B (E5)
+import type { Schemas } from "@/api/contract"
+import { useAddToCart } from "@/shared/cart"
+import { useFormatPrice } from "@/features/checkout/useFormatPrice"
 import {
   CHANNEL_LABELS,
   CHANNEL_ORDER,
-  formatPrice,
   type ChannelAvailability,
   type OrderChannel,
 } from "./detail"
@@ -21,10 +22,9 @@ const ACTIONS: Record<OrderChannel, { label: string; primary: boolean }> = {
 }
 
 type PurchasePanelProps = {
-  productId: string
   price: number
   unit: string
-  channels: ChannelAvailability
+  product: Schemas["Product"]
   /** true: القنوات غير المتاحة لا تظهر أصلاً (صفحة الصندوق) */
   hideUnavailable?: boolean
   /** ملاحظة اختيارية فوق المجموع (مثل مدة التحضير) */
@@ -32,13 +32,14 @@ type PurchasePanelProps = {
 }
 
 export function PurchasePanel({
-  productId,
   price,
   unit,
-  channels,
+  product,
   hideUnavailable = false,
   note,
 }: PurchasePanelProps) {
+  const formatPrice = useFormatPrice()
+  const channels: ChannelAvailability = { ...product.channels, events: product.channels.event }
   const visibleChannels = CHANNEL_ORDER.filter(
     (c) => !hideUnavailable || channels[c]
   )
@@ -47,7 +48,7 @@ export function PurchasePanel({
     CHANNEL_ORDER.find((c) => channels[c]) ?? "regular"
   )
   const action = ACTIONS[channel]
-  const { add, busy } = useAddToCart() // Part B (E5)
+  const { add, busy } = useAddToCart()
 
   return (
     <div className="flex flex-col gap-4">
@@ -79,7 +80,7 @@ export function PurchasePanel({
                   aria-pressed={selected}
                   onClick={() => setChannel(item)}
                   className={cn(
-                    "w-full rounded-full px-3 py-2 text-base leading-none font-normal whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-olive/50",
+                    "w-full rounded-lg px-3 py-2 text-base leading-none font-normal whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-olive/50",
                     selected
                       ? "cursor-pointer bg-brand-olive text-white"
                       : enabled
@@ -162,9 +163,10 @@ export function PurchasePanel({
         <Button
           key={channel}
           type="button"
-          aria-busy={busy}
-          onClick={() => void add(productId, { quantity, orderType: channel === "events" ? "event" : channel })}
           variant={action.primary ? "default" : "outline"}
+          disabled={!channels[channel] || product.availability === "unavailable"}
+          aria-busy={busy}
+          onClick={() => void add(String(product.id), { quantity, orderType: channel === "events" ? "event" : channel })}
           className={cn(
             "mt-4 h-11 w-full cursor-pointer rounded-lg text-xl leading-none font-bold transition-all",
             action.primary

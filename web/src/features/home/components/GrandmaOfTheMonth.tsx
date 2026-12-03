@@ -1,12 +1,19 @@
 import { Link } from "react-router-dom"
 import { Rating } from "@/components/shared/Rating"
+import { StatusMessage } from "@/components/shared/StatusMessage"
 import { Button } from "@/components/ui/button"
 import { ASSETS } from "@/lib/assets"
 import { ROUTES } from "@/lib/routes"
 import { useGrandmaOfTheMonth } from "../api"
 
 export function GrandmaOfTheMonth() {
-    const { data: grandma } = useGrandmaOfTheMonth()
+    const { data: grandma, isError, refetch } = useGrandmaOfTheMonth()
+
+    if (isError && !grandma) return (
+        <div className="mt-8">
+            <StatusMessage onRetry={() => void refetch()}>تعذّر تحميل جدّة الشهر.</StatusMessage>
+        </div>
+    )
 
     if (!grandma) return null
 
@@ -16,14 +23,14 @@ export function GrandmaOfTheMonth() {
         className="mt-8 flex flex-col items-center gap-8 rounded-3xl bg-brand-sand p-6 sm:flex-row sm:items-center sm:gap-10 sm:p-10"
         >
         <div className="flex shrink-0 flex-col items-center gap-3">
-            <span className="rounded-full bg-brand-olive px-3 py-0.5 xl:min-w-40 xl:text-center text-xs font-bold whitespace-nowrap text-brand-cream">
+            <span className="rounded-lg bg-brand-olive px-3 py-0.5 xl:min-w-40 xl:text-center text-xs font-bold whitespace-nowrap text-brand-cream">
             جدة الشهر
             </span>
             <img
             src={grandma.image ?? ASSETS.grandmaKitchen}
             alt={grandma.image ? grandma.name : "الجدة تقطّع الخضار في مطبخها"}
             loading="lazy"
-            className="size-40 rounded-full object-cover object-[50%_20%] md:size-44 xl:size-50"
+            className="size-40 rounded-lg object-cover object-[50%_20%] md:size-44 xl:size-50"
             />
         </div>
 
@@ -59,4 +66,4 @@ export function GrandmaOfTheMonth() {
         </div>
         </article>
     )
-} 
+}

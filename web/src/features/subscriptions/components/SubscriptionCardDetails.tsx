@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button"
 import { ROUTES } from "@/lib/routes"
 import { cn } from "@/lib/utils"
 
-const fieldClass = "h-[44px] w-full min-w-0 rounded-[8px] border border-[#dfceb2] bg-brand-paper px-3 pt-3 pb-[11px] font-[family-name:Inter,var(--font-sans)] text-[15px] leading-none font-normal text-brand-ink placeholder:text-[#9c9288] focus-visible:outline-2 focus-visible:outline-brand-olive"
+const fieldClass = "h-[44px] w-full min-w-0 rounded-lg border border-[#dfceb2] bg-brand-paper px-3 pt-3 pb-[11px] font-[family-name:Inter,var(--font-sans)] text-[15px] leading-none font-normal text-brand-ink placeholder:text-[#9c9288] focus-visible:outline-2 focus-visible:outline-brand-olive"
 const rowClass = "grid gap-2 sm:grid-cols-[minmax(23%,1fr)_minmax(0,556.5px)] sm:items-center sm:gap-4"
-const actionClass = "h-[50px] rounded-[10px] px-6 text-lg leading-none font-bold"
+const actionClass = "h-[50px] rounded-lg px-6 text-lg leading-none font-bold"
 
 const monthFormat = new Intl.DateTimeFormat("ar-SY", { month: "long" })
 const months = Array.from({ length: 12 }, (_, index) => monthFormat.format(new Date(2000, index, 1)))
@@ -103,7 +103,8 @@ export function SubscriptionCardDetails({ planId, isPaying, paymentDisabled }: {
         <Database aria-hidden="true" className="size-[22px] shrink-0" />
         بيانات البطاقة
       </h2>
-      <div className="mt-6 grid gap-[18px] text-lg leading-none font-light">
+      <p className="mt-3 text-sm text-brand-ink">يُتاح إدخال بيانات البطاقة عند ربط مزوّد الدفع.</p>
+      <fieldset disabled className="mt-6 grid gap-[18px] text-lg leading-none font-light">
         <label className={rowClass}>
           <span>اسم حامل البطاقة</span>
           <input dir="auto" autoComplete="off" placeholder="أدخل اسم حامل البطاقة كما يظهر على البطاقة" className={`${fieldClass} placeholder:text-right`} />
@@ -144,10 +145,10 @@ export function SubscriptionCardDetails({ planId, isPaying, paymentDisabled }: {
             />
           </label>
         </div>
-      </div>
+      </fieldset>
       <div className="mt-[18px] flex flex-wrap gap-3.5">
         <Button type="submit" disabled={paymentDisabled} className={`${actionClass} cursor-pointer bg-brand-burgundy text-brand-paper hover:bg-brand-burgundy/90`}>
-          {isPaying ? "جاري بدء الدفع…" : "تأكيد الدفع"}
+          {isPaying ? "جاري بدء الدفع…" : "بدء الدفع"}
         </Button>
         <Button asChild variant="outline" className={`${actionClass} border-brand-burgundy bg-brand-cream text-brand-burgundy hover:bg-brand-sand hover:text-brand-burgundy`}>
           <Link to={ROUTES.subscriptionCheckout(planId)}>العودة لإتمام الاشتراك</Link>

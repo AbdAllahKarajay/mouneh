@@ -1,14 +1,11 @@
-import type { components } from "@/api/schema"
-import type { GrandmaCardData } from "./types"
+import type { GrandmaCardData, GrandmaResponse } from "./types"
 
-type ApiGrandma = components["schemas"]["Grandma"]
-
-export function toCardData(g: ApiGrandma): GrandmaCardData {
+export function toCardData(g: GrandmaResponse): GrandmaCardData {
   return {
-    id: g.id,
+    id: String(g.id),
     name: g.name,
     description: g.bio ?? g.story ?? "",
     rating: null,
-    image: g.image_url ?? undefined,
+    image: g.image_url?.trim() || undefined,
   }
 }

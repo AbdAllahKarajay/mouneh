@@ -4,7 +4,7 @@ export function GrandmasBanner() {
   return (
     <section
       aria-labelledby="grandmas-title"
-      className="relative isolate overflow-hidden rounded-[22px] bg-[#f2e8d6]"
+      className="relative isolate overflow-hidden rounded-lg bg-[#f2e8d6]"
     >
       <img
         src={ASSETS.mosque}

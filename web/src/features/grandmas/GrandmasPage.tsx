@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Container } from "@/components/shared/Container"
 import { Button } from "@/components/ui/button"
 import { GrandmaProfileCard } from "./components/GrandmaProfileCard"
-import { GrandmaSearch } from "./components/GrandmaSearch"
+import { SearchField } from "@/components/shared/SearchField"
 import { GrandmasBanner } from "./components/GrandmasBanner"
 import { useGrandmas } from "./api"
 
@@ -31,7 +31,8 @@ export function GrandmasPage() {
             >
               تعرّفوا على جداتنا
             </h2>
-            <GrandmaSearch value={query} onChange={setQuery} />
+            <SearchField value={query} onChange={setQuery} label="ابحث عن الجدّة بالاسم"
+              placeholder="ابحث عن الجدّة بالاسم...." />
           </div>
 
           {isPending ? (
@@ -45,7 +46,7 @@ export function GrandmasPage() {
             </div>
           ) : grandmas.length === 0 ? (
             <p role="status" className={messageClass}>
-              ما لقينا جدة بهذا الاسم. جرّب تغيّر البحث.
+              {query.trim() ? "ما لقينا جدة بهذا الاسم. جرّب تغيّر البحث." : "ما في جدّات متاحات للعرض حالياً."}
             </p>
           ) : (
             <>

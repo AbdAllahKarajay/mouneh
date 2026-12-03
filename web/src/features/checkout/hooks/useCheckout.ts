@@ -19,8 +19,9 @@ import { useQueryClient } from "@tanstack/react-query"
 import { queryKeys, toApiError } from "@/shared/api"
 import { useAuth } from "@/shared/auth"
 import { useCart, type CartItem } from "@/shared/cart"
-import type { Order, OrderPreview, OrderType, PriceChangedErrorResponse } from "@/shared/types/api"
+import type { Order, OrderPreview, OrderType } from "@/shared/types/api"
 import { checkoutApi } from "../api"
+import { getCart, useCartStore } from "@/shared/cart/cart-store"
 import { CHECKOUT_LABELS } from "../labels"
 import { buildCheckoutRequest, EMPTY_DRAFT, GIFT_ALLOWED, type CheckoutDraft } from "../lib/checkout-request"
 import { staleReferences, toCheckoutProblem, type CheckoutProblem } from "../lib/checkout-errors"
@@ -49,7 +50,13 @@ function priceChanges(items: CartItem[], preview: OrderPreview): PriceChange[] {
 
 export function useCheckout({ orderType, items, onPlaced }: Options) {
   const cart = useCart()
-  const [draft, setDraft] = useState<CheckoutDraft>(() => ({ ...EMPTY_DRAFT, schedule: cart.schedule ?? null }))
+  const [draft, setDraft] = useState<CheckoutDraft>(() => {
+    const shippingCountryId = useCartStore.getState().shippingCountryId
+    const shippingInfo = orderType === "shipping" && shippingCountryId
+      ? { shipping_country_id: shippingCountryId, recipient_city: "", recipient_name: "", recipient_phone: "", recipient_address: "" }
+      : null
+    return { ...EMPTY_DRAFT, schedule: cart.schedule ?? null, shippingInfo }
+  })
   const [step, setStep] = useState(1)
   const [preview, setPreview] = useState<OrderPreview | null>(null)
   const [popup, setPopup] = useState<CheckoutPopup | null>(null)
@@ -125,15 +132,14 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
         expected_total_amount: preview.total_amount,
       })
       onPlaced(order, draft)
-      cart.clear()
+      const current = getCart(useCartStore.getState().carts, user ? String(user.id) : "guest")
+      if (current.orderType === orderType && current.items === items) cart.clear()
       void client.invalidateQueries({ queryKey: queryKeys.orders.lists(user?.id) })
     } catch (err) {
       const apiError = toApiError(err)
-      const fresh =
-        apiError.code === "PRICE_CHANGED" ? (apiError.body as PriceChangedErrorResponse | undefined)?.preview : undefined
-      if (fresh) {
-        setPreview(fresh)
-        setPopup({ kind: "price", preview: fresh, changes: priceChanges(items, fresh), nextStep: 5 })
+      if (apiError.code === "PRICE_CHANGED") {
+        const fresh = await priceDraft(draft, 5)
+        if (fresh) setPopup({ kind: "price", preview: fresh, changes: [], nextStep: 5 })
       } else {
         if (apiError.status === 0 || apiError.status >= 500) setError(CHECKOUT_LABELS.errors.maybePlaced)
         else report(apiError)

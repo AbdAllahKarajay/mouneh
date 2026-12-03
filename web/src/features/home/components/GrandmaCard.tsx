@@ -13,7 +13,7 @@ export function GrandmaCard({ grandma }: GrandmaCardProps) {
   const href = ROUTES.grandma(grandma.id)
 
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-brand-sand bg-brand-cream p-4 xl:min-h-[430px] xl:justify-center transition-all duration-200 hover:-translate-y-1 hover:border-brand-burgundy/30 hover:shadow-lg hover:shadow-brand-ink/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <article className="flex h-full flex-col rounded-2xl border border-[#d9c9b5] bg-brand-cream p-4 xl:min-h-[430px] xl:justify-center transition-all duration-200 hover:-translate-y-1 hover:border-brand-burgundy/30 hover:shadow-lg hover:shadow-brand-ink/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <img
         src={grandma.image ?? ASSETS.grandmaIcon}
         alt=""
@@ -25,13 +25,13 @@ export function GrandmaCard({ grandma }: GrandmaCardProps) {
         {grandma.name}
       </h3>
       {grandma.description && (
-        <p className="mt-2 text-xl leading-[26px] font-light text-[#766357]">
+        <p className="mt-2 text-lg leading-6 font-light text-[#766357]">
           {grandma.description}
         </p>
       )}
 
       {(grandma.rating !== null || grandma.productsCount !== undefined) && (
-        <div className="mt-4 flex items-center justify-between border-t border-brand-sand pt-3 text-xl leading-[26px]">
+        <div className="mt-4 flex items-center justify-between border-t border-brand-sand pt-3 text-lg leading-6">
           {grandma.rating !== null ? (
             <Rating
               value={grandma.rating}

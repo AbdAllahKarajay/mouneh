@@ -31,7 +31,7 @@ export function SubscriptionStepper({ currentStep }: { currentStep: 1 | 2 }) {
                 isPayment ? "-start-[16.5%] w-[33%] bg-[#e6d8c0]" : "-start-[18%] w-[36%] bg-[#bba78f]",
               )} />}
               <span className={cn(
-                "grid size-[34px] place-items-center rounded-full",
+                "grid size-[34px] place-items-center rounded-lg",
                 isPayment ? "text-xl" : "text-[17px]",
                 current && "bg-brand-burgundy text-white",
                 current && !isPayment && "font-bold",

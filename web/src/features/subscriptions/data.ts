@@ -27,14 +27,6 @@ export const SUBSCRIPTION_SECTIONS = [
 ] as const
 
 export const CHECKOUT_STEPS = ["بيانات الاشتراك", "الدفع", "تأكيد الاشتراك"]
-export const EXAMPLE_ADDRESSES = [
-  { id: "1", label: "دمشق، المزة، شارع الفيلات، بناء رقم 12" },
-  { id: "2", label: "دمشق، البرامكة، مقابل وزارة المالية" },
-]
-
-// TODO: Use the selected address delivery zone fee.
-export const DELIVERY_FEE_PER_DELIVERY = 5000
-
 export function todayInDamascus() {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Damascus" }).format(new Date())
 }

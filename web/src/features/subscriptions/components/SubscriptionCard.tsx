@@ -1,12 +1,14 @@
 import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
-import { formatPrice } from "@/components/shared/product-detail/detail"
+import { useFormatPrice } from "@/features/checkout/useFormatPrice"
+import { PRIMARY_BUTTON_HOVER } from "@/lib/button-styles"
 import { ROUTES } from "@/lib/routes"
 import type { SubscriptionPlanView } from "@/features/subscriptions/types"
 
-const detailsButtonClass = "h-[45px] w-full rounded-[10px] text-xl font-bold text-[#fbfbfb]"
+const detailsButtonClass = "h-[45px] w-full rounded-lg text-xl font-bold text-[#fbfbfb]"
 
 export function SubscriptionCard({ plan }: { plan: SubscriptionPlanView }) {
+  const formatPrice = useFormatPrice()
   return (
     <article className="overflow-hidden rounded-2xl border border-[#dfceb2] bg-brand-cream text-center text-brand-ink">
       {plan.cardImage && (
@@ -25,10 +27,10 @@ export function SubscriptionCard({ plan }: { plan: SubscriptionPlanView }) {
         <div className="rounded-xl bg-brand-sand px-2 py-3 leading-5.25 text-[#5c473e]">
           {plan.cardFacts.map((fact) => <p key={fact}>{fact}</p>)}
         </div>
-        <p className="rounded-[7px] bg-brand-sand px-3 pt-3.5 pb-3.25 leading-5 text-brand-burgundy">
+        <p className="rounded-lg bg-brand-sand px-3 pt-3.5 pb-3.25 leading-5 text-brand-burgundy">
           السعر: {formatPrice(plan.price)}
         </p>
-        <Button asChild className={detailsButtonClass}>
+        <Button asChild className={detailsButtonClass + " " + PRIMARY_BUTTON_HOVER}>
           <Link to={ROUTES.subscriptionPlan(plan.id)}>
             عرض التفاصيل
             <span className="sr-only"> — {plan.name}</span>

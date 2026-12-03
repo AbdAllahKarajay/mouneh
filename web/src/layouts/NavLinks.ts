@@ -1,3 +1,7 @@
+import { ROUTES } from "@/lib/routes"
+
+export const navLinkTypography = "font-sans text-xl leading-none tracking-normal"
+
 export type NavLinkItem = {
   to: string
   label: string
@@ -11,13 +15,10 @@ export const NAV_LINKS: readonly NavLinkItem[] = [
   { to: "/subscriptions", label: "الاشتراكات" },
 ]
 
-export const PROMO_NAV_LINKS = [
-  { to: "/#shipping-banner-title", label: "الشحن الخارجي" },
-] as const
-
-export const BOXES_LINK = { to: "/products?category=boxes", label: "الصناديق" }
+export const BOXES_LINK = { to: ROUTES.boxes, label: "الصناديق" }
 
 export const MENU_LINKS: readonly NavLinkItem[] = [
   ...NAV_LINKS,
+  { to: ROUTES.shipping, label: "الشحن الخارجي" },
   { to: "/events", label: "المناسبات" },
 ]

@@ -9,7 +9,7 @@ export type SeasonBox = {
   title: string
   grandmaName: string
   rating: number | null
-  price: string
+  price: number | string
   tags: string[]
   description?: string
   image?: string

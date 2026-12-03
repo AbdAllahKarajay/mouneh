@@ -1,0 +1,53 @@
+تقرير ربط الواجهة | Moneh API 3.3.4
+
+النطاق
+اعتمدت المراجعة docs/swagger.yaml بعد تأكيده مرجعًا للمهمة. تشمل 46 عملية عامة أو خاصة بالزبون. مسارات الإدارة وعمليات الدفع بين الخوادم خارج مسارات الواجهة. ملف العقد كان محدّثًا في نسخة العمل قبل بدء التنفيذ.
+
+المسارات الموجودة التي حُدّثت
+- الكتالوج والرئيسية والجدّات. GET /categories وGET /seasons وGET /grandmas وGET /grandmas/{grandmaId} وGET /products وGET /voice-messages/{voiceMessageUuid}. أصبحت فلاتر الجدّات والمواسم مبنية على معرّفات الخادم. يستخدم البحث q وجدّة الشهر is_grandma_of_month. فرز المنتجات يتبع القيم المنشورة.
+- الاشتراكات. GET /subscription-plans وGET /subscription-plans/{planId} وPOST /subscriptions وPOST /payments. تُجلب العناوين المحفوظة وتُعرض رسوم منطقة التوصيل، ويعتمد الملخص بعد الإنشاء على مبالغ الخادم. يبدأ الدفع بمعرّف الاشتراك ويستعاد من رابط صفحة الدفع.
+- GET /payment-methods. تستخدم صفحتا الطلب والاشتراك الخدمة نفسها وتطبّقان أهلية الطريقة بحسب قناة الطلب.
+
+العمليات التي أضيف ربطها
+- التسجيل والدخول والخروج والتجديد. POST /auth/register وPOST /auth/register/verify-otp وPOST /auth/login وPOST /auth/logout وPOST /auth/refresh.
+- الاستعادة. POST /auth/password/forgot وPOST /auth/password/verify-otp وPOST /auth/password/reset.
+- الحساب. GET وPATCH /me، وPOST /me/phone/change-request، وPOST /me/phone/verify-otp، وPUT /me/password.
+- العناوين. GET وPOST /me/addresses، وGET وPUT وDELETE /me/addresses/{addressId}.
+- الإشعارات. GET /me/notifications وPATCH /me/notifications/{notificationId}.
+- تفاصيل المنتج والصندوق. GET /products/{productId}. تُجلب المنتجات المرتبطة داخل محتويات الصندوق بالمعرّفات الواردة في الاستجابة. تتصل صفحة المناسبات أيضًا بالكتالوج عبر GET /products مع channel=event، ويستخدم كتالوج الشحن channel=shipping.
+- معلومات العرض والتوصيل. GET /settings/public وGET /delivery-zones وGET /shipping-countries وGET /delivery/availability.
+- الطلبات. POST /orders/preview وGET وPOST /orders وGET /orders/{orderId} وPOST /orders/{orderId}/cancel. تُرسل expected_total_amount وطريقة الدفع عند الإنشاء. عند PRICE_CHANGED تظهر المعاينة المحدّثة قبل إعادة التأكيد. تُعرض العناصر وسجل الحالات بحسب تفاصيل الطلب.
+- الدفع. POST /payments لطلب إلكتروني باستخدام order_id، وGET /payments/{paymentId} لمتابعة الدفع للطلبات والاشتراكات.
+- اشتراكات الزبون. GET /subscriptions وGET /subscriptions/{subscriptionId} وPOST /subscriptions/{subscriptionId}/cancellation-requests. تتضمن التفاصيل التوصيلات وحالات طلبات الإلغاء.
+- التقييم. POST /orders/{orderId}/reviews. تأتي بيانات أهلية التقييم والمهلة والتقييم السابق من GET /orders/{orderId}، ويظهر متوسط تقييم المنتج من الكتالوج.
+
+اختلافات مؤثرة في التنفيذ
+- معرّفات الموارد أصبحت نصوصًا. أزيل تحويل أرقام الجدّات والتصنيفات وخلط الأسماء المختصرة بمعرّفات API.
+- بقيت استجابات القوائم المرقّمة على data وmeta، وتفاصيل الموارد ككائنات مباشرة. تُقرأ التصنيفات والعناوين ومراجع الدفع والتوصيل كمصفوفات مباشرة بحسب كل مخطط.
+- إعدادات .env الحالية تقود عميل Axios. يرسل العميل Bearer في المسارات المحمية ويشارك طلب تجديد واحدًا بين أخطاء 401 المتزامنة. التوكنات في الذاكرة، لذلك يلزم تسجيل الدخول عند إعادة تحميل التطبيق.
+- السلة السابقة كانت واجهة وأزرارًا دون مسار أو تخزين محلي في هذه النسخة. أضيف مخزن LocalStorage للسلال حسب قناة البيع، وتبقى الأسعار والمخزون وقواعد الطلب ضمن معاينة الخادم.
+- الطلب الجديد يبدأ pending وunpaid مع أول سجل زمني. يعتمد الإلغاء على can_cancel، وcancel_deadline تساوي null في 3.3.4. الاسترداد الجزئي يبقي الحالة paid إلى حين استرداد المبلغ المؤهل كاملًا.
+- حُدّث MSW لاستخدام العقود الجديدة وحالات الخطأ وحسابات التطوير المعزولة. يعمل في التطوير عند ضبط VITE_USE_MOCKS=true.
+
+جرد الملفات التي شملها التنفيذ
+- الإعدادات. package.json، tsconfig.app.json، eslint.config.js، vite.config.ts.
+- التطبيق والعميل. src/App.tsx، src/main.tsx، src/app/router.tsx، src/lib/routes.ts، src/lib/forms.ts، src/api/client.ts، src/api/contract.ts، src/api/schema.d.ts.
+- المكوّنات المشتركة. src/components/shared/ApiForm.tsx، PageControls.tsx، ProductCard.tsx، ومجلد product-detail وفيه DetailSummary.tsx وProductGallery.tsx وPurchasePanel.tsx وdetail.ts. إزالة صادرات غير مستخدمة في src/components/ui/badge.tsx وbutton.tsx وtabs.tsx لإصلاح أخطاء ESLint. src/layouts/Navbar.tsx يضيف رابط الحساب.
+- الجدّات. src/features/grandmas/api.ts وtypes.ts. src/features/grandma-detail/api.ts وdata.ts وmappers.ts وVoiceMessagePage.tsx وcomponents/AudioStory.tsx وcomponents/GrandmaStory.tsx.
+- المنتجات. src/features/products/api.ts وcatalog-api.ts وtypes.ts وmappers.ts وuseProductFilters.ts وProductsPage.tsx وcomponents/ProductFilters.tsx. src/features/product-detail/ProductDetailPage.tsx وmappers.ts وuseRelatedProducts.ts.
+- الصناديق. src/features/box-detail/BoxDetailPage.tsx وdata.ts وmappers.ts وcomponents/BoxContents.tsx.
+- الرئيسية والمناسبات. src/features/home/data.ts وtypes.ts وmappers.ts وcomponents/BoxCard.tsx وcomponents/CategoriesSection.tsx وcomponents/CategoryCard.tsx. src/features/occasions/OccasionsPage.tsx وOccasionCard.tsx.
+- الاشتراكات. src/features/subscriptions/api.ts وdata.ts وtypes.ts وmappers.ts وMySubscriptionsPage.tsx وSubscriptionCheckoutPage.tsx وSubscriptionDetailPage.tsx وSubscriptionPaymentPage.tsx وcomponents/SubscriptionCard.tsx وcomponents/SubscriptionCardDetails.tsx وcomponents/SubscriptionSummary.tsx.
+- المصادقة والحساب. src/features/auth/api.ts وsession.ts وAuthPage.tsx وRequireSession.tsx. src/features/account/api.ts وAccountPage.tsx وuseAddresses.ts.
+- السلة وإتمام الطلب. src/features/cart/store.ts. src/features/checkout/api.ts وCartPage.tsx وCheckoutPage.tsx وorderTypes.ts وuseFormatPrice.ts.
+- الطلبات والدفع والتقييمات. src/features/orders/api.ts وOrdersPage.tsx وOrderDetailPage.tsx وlabels.ts. src/features/payments/api.ts وusePaymentStatus.ts. src/features/reviews/api.ts.
+- المحاكاة. src/mocks/handlers.ts وsubscriptions.ts وauth.ts وaccount.ts وorders.ts وpayments.ts وsupport.ts وdata/grandmas.ts وdata/products.ts.
+- التحقق والتوثيق. scripts/api.integration.ts وscripts/test-api.mjs، وهذا التقرير وملف api-3.3.4-backend-questions.txt.
+
+نتائج الاختبار
+- نجح TypeScript Type Check وESLint وBuild. بقي تحذير Vite لحجم حزمة JavaScript الرئيسية.
+- نجحت سبعة سيناريوهات تكامل عبر Axios وMSW تغطي شكل الطلبات والاستجابات، التوكنات، الحساب، معاينة الطلبات بأنواعها، حالات الأسعار والمخزون، التقييمات، ودفع الاشتراك والطلب.
+- أظهر فحص حزمة الإنتاج غياب بصمات بيانات MSW التجريبية. أعاد خادم الواجهة 200 للرئيسية ورابط تفاصيل منتج، وأعاد الوكيل 502 لطلب التصنيفات بسبب رفض الاتصال بالخادم المحلي.
+
+حالة التسليم
+المصادقة والكتالوج والسلة والطلبات والحساب والاشتراكات وإنشاء معاملة الدفع ومتابعتها جاهزة للتجربة مع باك إند متاح. إتمام الدفع لدى المزوّد وعرض قائمة تقييمات عامة يعتمدان على ما ينشره فريق الباك إند في العقد. يتضمن تقرير الأسئلة المنفصل تفاصيل التحقق المطلوبة.

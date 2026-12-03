@@ -7,14 +7,14 @@ export function ProductsBanner() {
         className="overflow-hidden rounded-2xl bg-brand-sand"
         >
         <div className="grid items-stretch md:min-h-44 md:grid-cols-2">
-            <div className="flex flex-col justify-center gap-2 p-6 md:p-10">
+            <div className="flex flex-col justify-center gap-5 p-6 text-right md:p-10">
             <h1
                 id="products-title"
-                className="text-2xl font-bold text-brand-ink md:text-3xl"
+                className="text-[32px] leading-none font-bold tracking-normal text-brand-burgundy md:text-[48px]"
             >
-                من خيرات <span className="text-brand-olive">إيدين</span> التيتة
+                من خيرات <span className="text-brand-olive">إيدين التيتة</span>
             </h1>
-            <p className="text-sm leading-6 text-brand-ink/75">
+            <p className="text-lg leading-none font-light tracking-normal text-[#5C473E]">
                 تصفح أطيب الطبخات والمونة البيتية، محضّرة بحب وعلى أصول الشام.
             </p>
             </div>

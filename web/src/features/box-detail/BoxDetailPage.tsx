@@ -1,20 +1,28 @@
-import { Navigate, useParams } from "react-router-dom"
+import { Link, Navigate, useParams } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { Breadcrumb } from "@/components/shared/product-detail/Breadcrumb"
 import { DetailSummary } from "@/components/shared/product-detail/DetailSummary"
 import { ProductGallery } from "@/components/shared/product-detail/ProductGallery"
 import { PurchasePanel } from "@/components/shared/product-detail/PurchasePanel"
 import { RelatedProducts } from "@/components/shared/product-detail/RelatedProducts"
-import { getRelatedProducts } from "@/components/shared/product-detail/related"
+import { StatusMessage } from "@/components/shared/StatusMessage"
+import { apiErrorMessage } from "@/api/contract"
+import { useCatalogProduct } from "@/features/products/api"
+import { toDetail } from "@/features/product-detail/mappers"
+import { useRelatedProducts } from "@/features/product-detail/useRelatedProducts"
+import { ROUTES } from "@/lib/routes"
 import { BoxContents } from "./components/BoxContents"
 import { BoxFacts } from "./components/BoxFacts"
-import { findBox } from "./data"
+import { useBoxContents } from "./mappers"
 
 export function BoxDetailPage() {
   const { boxId = "" } = useParams()
-  const box = findBox(boxId)
-
-  if (!box) return <Navigate to="/products" replace />
+  const query = useCatalogProduct(boxId)
+  const related = useRelatedProducts(query.data)
+  const contents = useBoxContents(query.data?.box?.items)
+  if (!query.data) return <Container className="py-8"><StatusMessage onRetry={query.isError ? () => void query.refetch() : undefined}>{query.isError ? apiErrorMessage(query.error) : "جاري تحميل الصندوق…"}</StatusMessage></Container>
+  if (!query.data.is_box) return <Navigate to={ROUTES.product(query.data.id)} replace />
+  const box = toDetail(query.data)
 
   return (
     <Container className="flex max-w-[1440px] flex-col gap-10 py-8 md:py-10">
@@ -23,37 +31,40 @@ export function BoxDetailPage() {
           { label: "الرئيسية", to: "/" },
           { label: "المنتجات", to: "/products" },
           { label: box.category.label, to: box.category.href },
-          { label: box.shortName },
+          { label: box.name },
         ]}
       />
 
       <div className="grid items-start gap-8 lg:grid-cols-[367fr_423fr] lg:gap-x-11 lg:gap-y-6">
         <DetailSummary
           item={box}
-          facts={<BoxFacts facts={box.facts} />}
+          facts={<BoxFacts facts={box.facts.map((fact) => ({
+            ...fact,
+            kind: fact.label === "مدة التحضير" ? "preparation" : "storage",
+          }))} />}
           className="order-2 lg:col-start-1 lg:row-start-1 lg:row-span-2"
         >
           <PurchasePanel
-            productId={box.id}
             price={box.price}
             unit={box.unit}
-            channels={box.channels}
+            product={query.data}
             hideUnavailable
           />
         </DetailSummary>
 
         <div className="order-1 lg:col-start-2 lg:row-start-1">
-          <ProductGallery images={box.images} layout="box" />
+          <ProductGallery key={query.data.id} images={box.images} layout="box" />
         </div>
 
         <div className="order-3 lg:col-start-2 lg:row-start-2">
-          <BoxContents items={box.contents} />
+          <BoxContents items={contents} />
+          {query.data.box?.voice_message && <Link className="mt-2 inline-block text-brand-burgundy underline" to={"/voice-messages/" + encodeURIComponent(query.data.box.voice_message.uuid)}>استمع إلى رسالة الصندوق</Link>}
         </div>
       </div>
 
       <RelatedProducts
         title={`منتجات أخرى من ${box.grandma.name}`}
-        products={getRelatedProducts(box.relatedIds)}
+        products={related.data ?? []}
       />
     </Container>
   )

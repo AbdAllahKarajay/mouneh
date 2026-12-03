@@ -1,3 +1,4 @@
+import type { components, operations } from "@/shared/types/api/schema"
 import type {
     ProductAvailability,
     ProductCardData,
@@ -6,7 +7,8 @@ import type {
 export type { ProductAvailability }
 
 export type ProductCategory = "cooked" | "mouneh" | "boxes"
-export type CategoryFilter = ProductCategory | "all"
+export type CatalogProductResult = components["schemas"]["Product"]
+export type ProductSort = NonNullable<NonNullable<operations["listProducts"]["parameters"]["query"]>["sort"]>
 
 export type Option<T extends string = string> = {
     id: T
@@ -20,8 +22,9 @@ export type CatalogProduct = ProductCardData & {
 }
 
 export type FiltersState = {
-    category: CategoryFilter
+    category: string
     grandmaId: string
     seasonId: string
+    sort?: ProductSort
     availability: ProductAvailability[]
 }

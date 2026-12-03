@@ -1,5 +1,6 @@
 import type { BoxItem } from "../data"
 import { cn } from "@/lib/utils"
+import { Link } from "react-router-dom"
 
 type BoxContentsProps = {
   items: readonly BoxItem[]
@@ -15,7 +16,7 @@ export function BoxContents({ items, layout = "box" }: BoxContentsProps) {
       className={cn(
         "border",
         subscription
-          ? "rounded-[18px] border-[#dfceb2] bg-brand-cream px-[18px] py-[17px]"
+          ? "rounded-lg border-[#dfceb2] bg-brand-cream px-[18px] py-[17px]"
           : "rounded-xl border-brand-sand bg-brand-sand/30 p-4"
       )}
     >
@@ -44,7 +45,7 @@ export function BoxContents({ items, layout = "box" }: BoxContentsProps) {
               />
             )}
             <span className={cn("flex-1 font-cocon font-bold text-[#382B24]", subscription ? "text-base" : "text-[11.8px] leading-[27.2px]")}>
-              {item.name}
+              {item.href ? <Link to={item.href} className="hover:underline">{item.name}</Link> : item.name}
             </span>
             <span className={cn("font-cocon text-[#67594D]", subscription ? "text-base font-light" : "text-[13.3px] leading-[23.8px] font-normal")}>
               {item.quantity}

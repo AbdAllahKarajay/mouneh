@@ -2,8 +2,8 @@ import { useEffect, useState } from "react"
 import type { FormEvent } from "react"
 import { useIsMutating, useQueryClient } from "@tanstack/react-query"
 import { CreditCard } from "lucide-react"
-import { Navigate, useLocation, useParams } from "react-router-dom"
-import type { components } from "@/api/schema"
+import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router-dom"
+import type { components } from "@/shared/types/api/schema"
 import { Container } from "@/components/shared/Container"
 import { Breadcrumb } from "@/components/shared/product-detail/Breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -12,6 +12,8 @@ import { SubscriptionCardDetails } from "@/features/subscriptions/components/Sub
 import { SubscriptionStepper } from "@/features/subscriptions/components/SubscriptionStepper"
 import { SubscriptionSummary } from "@/features/subscriptions/components/SubscriptionSummary"
 import { ROUTES } from "@/lib/routes"
+import { usePaymentStatus } from "@/features/payments/usePaymentStatus"
+import { SubscriptionLoading } from "@/features/subscriptions/components/SubscriptionLoading"
 
 type Schemas = components["schemas"]
 const expiredMessage = "انتهت مهلة الدفع لهذا الاشتراك."
@@ -19,14 +21,15 @@ const expiredMessage = "انتهت مهلة الدفع لهذا الاشتراك
 export function SubscriptionPaymentPage() {
   const { planId = "" } = useParams()
   const { state } = useLocation()
-  const subscriptionId = typeof state?.subscriptionId === "string" ? state.subscriptionId : ""
-  const { data: checkout } = usePendingSubscription(subscriptionId)
+  const [params] = useSearchParams()
+  const subscriptionId = params.get("subscription_id") ?? (typeof state?.subscriptionId === "string" ? state.subscriptionId : "")
+  const { data: checkout, isPending, refetch } = usePendingSubscription(subscriptionId)
   const subscription = checkout?.subscription
 
   if (!planId) return <Navigate to={ROUTES.subscriptions} replace />
-  if (!subscriptionId || !subscription || subscription.plan.id !== planId || subscription.status !== "pending_payment") {
-    return <Navigate to={ROUTES.subscriptionCheckout(planId)} replace />
-  }
+  if (!subscriptionId) return <Navigate to={ROUTES.subscriptionCheckout(planId)} replace />
+  if (!subscription) return <SubscriptionLoading pending={isPending} retry={() => refetch()} />
+  if (String(subscription.plan.id) !== planId || subscription.status !== "pending_payment") return <Navigate to={"/account/subscriptions/" + subscription.id} replace />
 
   return <PaymentContent key={subscription.id} subscription={subscription} transaction={checkout.transaction} />
 }
@@ -38,6 +41,8 @@ function PaymentContent({ subscription, transaction }: {
   const { id, plan, payment_deadline, payment_method } = subscription
   const methods = usePaymentMethods()
   const initiatePayment = useInitiatePayment(id)
+  const payment = usePaymentStatus(transaction?.id, transaction?.status === "pending")
+  const confirmedTransaction = payment.data ?? transaction
   const queryClient = useQueryClient()
   const mutationFilter = { mutationKey: subscriptionPaymentKey(id), exact: true }
   const isPaying = useIsMutating(mutationFilter) > 0
@@ -45,7 +50,7 @@ function PaymentContent({ subscription, transaction }: {
   const [now, setNow] = useState(Date.now)
   const deadline = payment_deadline ? Date.parse(payment_deadline) : Infinity
   const expired = deadline <= now
-  const hasTransaction = Boolean(transaction && transaction.status !== "failed")
+  const hasTransaction = Boolean(confirmedTransaction && confirmedTransaction.status !== "failed")
   const selectedMethod = methods.data?.find((method) => method.id === selectedId) ?? methods.data?.[0]
   const displayedMethodId = hasTransaction ? transaction?.payment_method_id : selectedMethod?.id
   const paymentError = initiatePayment.error && getSubscriptionErrorMessage(initiatePayment.error)
@@ -69,11 +74,11 @@ function PaymentContent({ subscription, transaction }: {
     }
     if (!selectedMethod || selectedMethod.type !== "electronic" || !selectedMethod.is_active) return
 
-    initiatePayment.mutate({ payment_method_id: selectedMethod.id, subscription_id: id })
+    initiatePayment.mutate(selectedMethod.id)
   }
 
   return (
-    <div dir="rtl" className="min-h-full bg-brand-paper font-sans text-brand-ink">
+    <div dir="rtl" className="min-h-full font-sans text-brand-ink">
       <Container className="max-w-[1384px] pt-3 pb-8">
         <Breadcrumb className="gap-1 text-sm leading-5 text-[#5c473e] lg:ps-2.5" items={[
           { label: "الرئيسية", to: ROUTES.home },
@@ -106,9 +111,9 @@ function PaymentContent({ subscription, transaction }: {
               {methods.isSuccess && methods.data.length > 0 && (
                 <fieldset aria-labelledby="subscription-payment-methods" disabled={expired || hasTransaction || isPaying} className="mt-4 grid gap-2">
                   {methods.data.map((method) => (
-                    <label key={method.id} className="flex min-h-[69px] cursor-pointer items-center gap-3 rounded-[10px] border border-[#dfceb2] bg-brand-paper px-[15px] py-3 has-checked:border-brand-olive has-checked:bg-[#edf0e2]">
+                    <label key={method.id} className="flex min-h-[69px] cursor-pointer items-center gap-3 rounded-lg border border-[#dfceb2] bg-brand-paper px-[15px] py-3 has-checked:border-brand-olive has-checked:bg-[#edf0e2]">
                       <input type="radio" name="payment-method" value={method.id} checked={displayedMethodId === method.id} onChange={() => setSelectedId(method.id)} className="size-[18px] shrink-0 accent-brand-olive" />
-                      <span className="grid size-[42px] shrink-0 place-items-center rounded-[9px] bg-brand-paper text-brand-olive">
+                      <span className="grid size-[42px] shrink-0 place-items-center rounded-lg bg-brand-paper text-brand-olive">
                         <CreditCard aria-hidden="true" className="size-[22px]" />
                       </span>
                       <span className="text-lg leading-none font-light">{method.name}</span>
@@ -124,9 +129,10 @@ function PaymentContent({ subscription, transaction }: {
             </section>
             {expired && !hasTransaction && <p role="alert" className="text-brand-burgundy">{expiredMessage}</p>}
             {paymentError && !expired && <p role="alert" className="text-brand-burgundy">{paymentError}</p>}
-            {transaction?.status === "pending" && <p role="status" className="text-brand-olive">تم إنشاء اشتراكك وهو بانتظار إتمام الدفع.</p>}
-            {transaction?.status === "succeeded" && <p role="status" className="text-brand-olive">تم تأكيد معاملة الدفع، والاشتراك بانتظار التفعيل.</p>}
-            {transaction?.status === "failed" && !paymentError && !expired && <p role="alert" className="text-brand-burgundy">تعذّر إتمام الدفع. جرّب مرة ثانية.</p>}
+            {confirmedTransaction?.status === "pending" && <p role="status" className="text-brand-olive">معاملة الدفع قيد الانتظار.</p>}
+            {confirmedTransaction?.status === "succeeded" && <p role="status" className="text-brand-olive">تم تأكيد معاملة الدفع. <Link className="underline" to={"/account/subscriptions/" + id}>عرض الاشتراك</Link></p>}
+            {confirmedTransaction?.status === "failed" && !paymentError && !expired && <p role="alert" className="text-brand-burgundy">{confirmedTransaction.failure_reason || "تعذّر إتمام الدفع. جرّب مرة ثانية."}</p>}
+            {payment.isError && <p role="alert">{getSubscriptionErrorMessage(payment.error)} <button type="button" className="underline" onClick={() => void payment.refetch()}>إعادة التحقق</button></p>}
           </form>
 
           <SubscriptionSummary subscription={subscription} />

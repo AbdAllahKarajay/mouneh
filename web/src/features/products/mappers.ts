@@ -1,16 +1,16 @@
-import type { components } from "@/api/schema"
 import type { ProductCardData } from "@/components/shared/ProductCard"
-import { formatPrice } from "@/components/shared/product-detail/detail"
+import type { CatalogProductResult } from "./types"
 
-type ApiProduct = components["schemas"]["Product"]
-
-export function toCardData(p: ApiProduct): ProductCardData {
+export function toCardData(p: CatalogProductResult): ProductCardData {
   return {
-    id: p.id,
+    id: String(p.id),
     name: p.name,
     grandmaName: p.grandma.name,
-    rating: p.rating_avg ?? 0,
-    price: formatPrice(p.price),
+    grandma: p.grandma,
+    channels: p.channels,
+    isBox: p.is_box,
+    rating: p.rating_avg ?? undefined,
+    price: p.price,
     unit: p.sale_unit,
     availability: p.availability === "made_to_order" ? "preorder" : p.availability,
     image: p.images[0]?.image_url ?? "",

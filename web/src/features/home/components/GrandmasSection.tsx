@@ -15,8 +15,8 @@ export function GrandmasSection() {
         <section aria-labelledby="grandmas-title">
         <Container className="max-w-[1376px]">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                <SectionTitle id="grandmas-title" className="xl:leading-10">جدّاتنا</SectionTitle>
-                <Link to="/grandmas" className="text-lg text-[#5c473e] hover:underline">
+                <SectionTitle id="grandmas-title">جدّاتنا</SectionTitle>
+                <Link to="/grandmas" className="text-2xl/none font-light tracking-normal text-[#5c473e] hover:underline">
                     تعرّف على جداتنا
                 </Link>
             </div>

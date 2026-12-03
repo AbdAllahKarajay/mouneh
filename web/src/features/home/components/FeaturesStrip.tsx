@@ -8,7 +8,7 @@ export function FeaturesStrip() {
             <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[1fr_1fr_1fr_1.12fr] xl:gap-8 min-[1400px]:gap-12">
             {FEATURES.map((feature) => (
                 <li key={feature.id} className="flex items-start gap-3 xl:gap-5">
-                <div aria-hidden="true" className="flex h-14.25 w-14.75 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-brand-sand bg-neutral-50">
+                <div aria-hidden="true" className="flex h-14.25 w-14.75 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-brand-sand bg-neutral-50">
                     {feature.icon && (
                     <img
                     src={feature.icon}

@@ -11,22 +11,15 @@
  */
 import { useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { API_MOCKING_ENABLED, apiRequest, queryKeys, retryTransient, toApiError } from "@/shared/api"
-import type { Id, Product } from "@/shared/types/api"
+import { queryKeys, retryTransient, toApiError } from "@/shared/api"
+import { getProduct } from "@/features/products/api"
+import type { Id } from "@/shared/types/api"
 import { useAddToCartStore } from "./add-to-cart-store"
 import { useCart, type AddItemOptions } from "./useCart"
 
 const L = {
   missing: "هذا المنتج لم يعد متاحاً.",
   failed: "ما قدرنا نضيف المنتج. تحقق من الاتصال وحاول مرة ثانية.",
-}
-
-async function loadProduct(id: Id, signal: AbortSignal): Promise<Product> {
-  if (import.meta.env.DEV && API_MOCKING_ENABLED && !/^\d+$/.test(id)) {
-    const mock = (await import("./dev-mock-product")).findDevMockProduct(id)
-    if (mock) return mock
-  }
-  return apiRequest<Product>({ url: `/products/${encodeURIComponent(id)}`, signal })
 }
 
 export function useAddToCart() {
@@ -36,7 +29,7 @@ export function useAddToCart() {
   const locked = useRef(false)
   const [busy, setBusy] = useState(false)
 
-  async function add(productId: Id, options: AddItemOptions = {}) {
+  async function add(productId: Id, options: AddItemOptions & { feedbackOnSuccess?: boolean } = {}) {
     if (locked.current) return
     locked.current = true
     setBusy(true)
@@ -44,14 +37,17 @@ export function useAddToCart() {
     try {
       const product = await client.fetchQuery({
         queryKey: queryKeys.product(String(productId)),
-        queryFn: ({ signal }) => loadProduct(String(productId), signal),
+        queryFn: ({ signal }) => getProduct(String(productId), signal),
         staleTime: 30_000,
         retry: retryTransient,
       })
       const result = addItem(product, { quantity, orderType })
-      if (result.status === "added") show({ kind: "added", name: product.name })
+      if (result.status === "added") {
+        if (options.feedbackOnSuccess !== false) show({ kind: "added", name: product.name })
+      }
       else if (result.status === "conflict") show({ kind: "conflict", reason: result.reason, product, quantity, orderType })
       else show({ kind: "ineligible", reason: result.reason })
+      return result
     } catch (err) {
       const { status } = toApiError(err)
       show({ kind: "failed", text: status >= 400 && status < 500 ? L.missing : L.failed })

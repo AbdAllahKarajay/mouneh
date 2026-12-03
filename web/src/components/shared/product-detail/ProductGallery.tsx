@@ -9,7 +9,9 @@ type ProductGalleryProps = {
 
 export function ProductGallery({ images, layout = "default" }: ProductGalleryProps) {
   const [active, setActive] = useState(0)
-  const current = images[active]
+  const activeIndex = active < images.length ? active : 0
+  const current = images[activeIndex]
+  if (!current) return null
 
   return (
     <div className="flex flex-col gap-3">
@@ -22,16 +24,16 @@ export function ProductGallery({ images, layout = "default" }: ProductGalleryPro
 
       <ul dir="rtl" className="flex flex-wrap items-center justify-start gap-3">
         {images.map((image, index) => (
-          <li key={image.src} className={layout === "box" ? "w-[calc((100%-2.25rem)/4)] max-w-[116px]" : undefined}>
+          <li key={index} className={layout === "box" ? "w-[calc((100%-2.25rem)/4)] max-w-[116px]" : undefined}>
             <button
               type="button"
               onClick={() => setActive(index)}
               aria-label={`عرض الصورة ${index + 1} من ${images.length}`}
-              aria-pressed={index === active}
+              aria-pressed={index === activeIndex}
               className={cn(
                 "block cursor-pointer overflow-hidden rounded-lg border-2 bg-white p-0.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-burgundy/50",
                 layout === "box" ? "aspect-[7/5] w-full" : "size-12",
-                index === active
+                index === activeIndex
                   ? "border-brand-burgundy"
                   : "border-brand-sand hover:border-brand-burgundy/40"
               )}

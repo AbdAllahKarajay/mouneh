@@ -30,6 +30,7 @@ export const FEATURES: readonly FeatureItem[] = [
   },
   {
     id: "delivery",
+    icon: ASSETS.deliveryIcon,
     title: "توصيل محلي وشحن للمغتربين",
     description: "توصيل آمن ومحكم لكل مكان",
   },
@@ -41,7 +42,6 @@ export type CategoryItem = {
   id: string
   title: string
   description: string
-  href: string
   /** خلفية البطاقة ولون النص */
   className: string
   /** لون السهم داخل الدائرة البيج (نفس لون البطاقة) */
@@ -54,7 +54,6 @@ export const CATEGORIES: readonly CategoryItem[] = [
     title: "طبخات",
     description:
       "طبخات بيتية على نار هادية، بتنعمل بالطلب لتوصلك طازجة.",
-    href: "/products?category=cooked",
     className: "bg-brand-burgundy text-brand-cream",
     arrowClassName: "text-brand-burgundy",
   },
@@ -63,7 +62,6 @@ export const CATEGORIES: readonly CategoryItem[] = [
     title: "مونة",
     description:
       "اختار وجبتك لليوم، وخلي حنية إيدين جداتنا تكمل سفرتك.",
-    href: "/products?category=mouneh",
     className: "bg-brand-olive text-brand-cream",
     arrowClassName: "text-brand-olive",
   },
@@ -72,7 +70,6 @@ export const CATEGORIES: readonly CategoryItem[] = [
     title: "صناديق",
     description:
       "هدايا ومواسم بتحكي قصة، مليانة بركة ورسالة صوتية بتلمس القلب.",
-    href: "/products?category=boxes",
     className: "bg-brand-orange text-brand-cream",
     arrowClassName: "text-brand-orange",
   },

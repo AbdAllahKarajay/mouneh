@@ -1,11 +1,12 @@
+
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { API_MOCKING_ENABLED } from '@/shared/api/env'
 
 async function enableMocking() {
-  // Part B (E2): VITE_API_MOCKING=false turns MSW off in dev to hit the real backend.
-  if (!import.meta.env.DEV || import.meta.env.VITE_API_MOCKING === 'false') {
+  if (!API_MOCKING_ENABLED) {
     return
   }
 

@@ -7,10 +7,12 @@ export const ASSETS = {
   subscriptionSteps: "/images/done-sup-img.jpg",
   heroPantry: "/images/hero-pantry.webp",
   grandmaIcon: "/images/grandma-icon.png",
+  deliveryIcon: "/images/Group.png",
 
   hospitalityTable: "/images/hospitality-table.png",
   occasions: "/images/occasions.png",
   shippingDots: "/images/shipping-dots.png",
+  shippingHero: "/images/شحن.png",
   shippingRoutes: "/images/shipping-routes.png",
 
   grandmaKitchen: "/images/grandma-kitchen.webp",

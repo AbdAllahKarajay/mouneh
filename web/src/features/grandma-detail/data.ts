@@ -1,9 +1,14 @@
-import type { components } from "@/api/schema"
-import type { ProductCategory } from "@/features/products/types"
+import type { components } from "@/shared/types/api/schema"
+
+type Schemas = components["schemas"]
+
+export type VoiceMessageResponse = Schemas["VoiceMessagePublic"]
+export type GrandmaDetailResponse = Schemas["GrandmaDetail"]
 
 export type GrandmaRecipe = {
   id: string
   title: string
+  description?: string | null
 }
 
 export type GrandmaDetail = {
@@ -12,20 +17,12 @@ export type GrandmaDetail = {
   image?: string
   rating: number | null
   story?: string
-  audio?: Pick<components["schemas"]["VoiceMessagePublic"], "uuid"> & {
+  audio: (Pick<VoiceMessageResponse, "uuid"> & {
     title: string
-    src: string
-    publicUrl: components["schemas"]["VoiceMessagePublic"]["public_url"]
     quote?: string
     duration?: string
-  }
+  })[]
   recipes: readonly GrandmaRecipe[]
   productsCount?: number
   reviewsCount?: number
 }
-
-export const PRODUCT_TABS: readonly { id: ProductCategory; label: string }[] = [
-  { id: "cooked", label: "طبخات" },
-  { id: "mouneh", label: "مونة" },
-  { id: "boxes", label: "صناديق" },
-]

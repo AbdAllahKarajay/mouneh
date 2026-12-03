@@ -1,3 +1,7 @@
+import type { components } from "@/shared/types/api/schema"
+
+export type GrandmaResponse = components["schemas"]["Grandma"]
+
 export type GrandmaCardData = {
   id: string
   name: string

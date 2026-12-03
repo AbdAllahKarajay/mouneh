@@ -5,19 +5,20 @@ import { DetailSummary } from "@/components/shared/product-detail/DetailSummary"
 import { ProductGallery } from "@/components/shared/product-detail/ProductGallery"
 import { PurchasePanel } from "@/components/shared/product-detail/PurchasePanel"
 import { RelatedProducts } from "@/components/shared/product-detail/RelatedProducts"
-import { getRelatedProducts } from "@/components/shared/product-detail/related"
-import { findBox } from "@/features/box-detail/data"
+import { StatusMessage } from "@/components/shared/StatusMessage"
+import { apiErrorMessage } from "@/api/contract"
+import { useCatalogProduct } from "@/features/products/api"
 import { ROUTES } from "@/lib/routes"
-import { PRODUCT_DETAILS } from "./data"
+import { toDetail } from "./mappers"
+import { useRelatedProducts } from "./useRelatedProducts"
 
 export function ProductDetailPage() {
   const { productId = "" } = useParams()
-  const product = PRODUCT_DETAILS[productId]
-
-  if (!product) {
-    const target = findBox(productId) ? ROUTES.box(productId) : "/products"
-    return <Navigate to={target} replace />
-  }
+  const query = useCatalogProduct(productId)
+  const related = useRelatedProducts(query.data)
+  if (!query.data) return <Container className="py-8"><StatusMessage onRetry={query.isError ? () => void query.refetch() : undefined}>{query.isError ? apiErrorMessage(query.error) : "جاري تحميل المنتج…"}</StatusMessage></Container>
+  if (query.data.is_box) return <Navigate to={ROUTES.box(query.data.id)} replace />
+  const product = toDetail(query.data)
 
   return (
     <Container className="flex flex-col gap-10 py-8 md:py-10">
@@ -26,29 +27,27 @@ export function ProductDetailPage() {
           { label: "الرئيسية", to: "/" },
           { label: "المنتجات", to: "/products" },
           { label: product.category.label, to: product.category.href },
-          { label: product.shortName },
+          { label: product.name },
         ]}
       />
 
       <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-10">
         <DetailSummary item={product} className="order-2 lg:order-1">
           <PurchasePanel
-            productId={product.id}
             price={product.price}
             unit={product.unit}
-            channels={product.channels}
-            note={`يحتاج المنتج إلى ${product.prepDays} أيام للتحضير. سنحدّد موعد وفترة التسليم المتاحة عند إتمام الطلب.`}
+            product={query.data}
           />
         </DetailSummary>
 
         <div className="order-1 lg:order-2">
-          <ProductGallery images={product.images} />
+          <ProductGallery key={query.data.id} images={product.images} />
         </div>
       </div>
 
       <RelatedProducts
         title={`منتجات أخرى من ${product.grandma.name}`}
-        products={getRelatedProducts(product.relatedIds)}
+        products={related.data ?? []}
       />
     </Container>
   )

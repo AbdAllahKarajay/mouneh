@@ -13,7 +13,7 @@ export function BoxFacts({ facts }: { facts: readonly BoxFact[] }) {
       {facts.map(({ kind, label, value }) => {
         const Icon = icons[kind]
         return (
-          <div key={kind} className="flex min-h-[82px] flex-col items-center justify-center gap-1.5 rounded-[10px] border border-[#dfceb2] bg-brand-cream px-2 py-2 text-center">
+          <div key={kind} className="flex min-h-[82px] flex-col items-center justify-center gap-1.5 rounded-lg border border-[#dfceb2] bg-brand-cream px-2 py-2 text-center">
             <dt className="flex flex-col items-center gap-1.5 text-base leading-none font-bold text-brand-olive">
               <Icon aria-hidden="true" className="size-6" />
               {label}

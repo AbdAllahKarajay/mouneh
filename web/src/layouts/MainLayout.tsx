@@ -1,12 +1,8 @@
-import { Outlet, useMatch } from "react-router-dom"
-import { cn } from "@/lib/utils"
+import { Outlet } from "react-router-dom"
 import { Footer } from "./Footer"
 import { Navbar } from "./Navbar"
 
 export function MainLayout() {
-    const productsPage = useMatch("/products/*")
-    const grandmasPage = useMatch("/grandmas/*")
-
     return (
         <div className="flex min-h-svh flex-col">
         <a
@@ -16,7 +12,7 @@ export function MainLayout() {
             تخطّي إلى المحتوى
         </a>
         <Navbar />
-        <main id="main" className={cn("flex-1", (productsPage || grandmasPage) && "bg-brand-paper")}>
+        <main id="main" className="flex-1 bg-brand-paper">
             <Outlet />
         </main>
         <Footer />

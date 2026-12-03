@@ -19,6 +19,6 @@ export function withReturnTo(path: string, returnTo: string): string {
 
 export function readReturnTo(search: string, fallback = "/"): string {
   const value = new URLSearchParams(search).get(RETURN_TO_PARAM)
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return fallback
+  if (!value || !/^\/(?![/\\])/.test(value) || /[\t\r\n]/.test(value)) return fallback
   return value
 }

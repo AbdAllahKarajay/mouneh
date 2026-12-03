@@ -1,23 +1,16 @@
-import type { components } from "@/api/schema"
-import type { GrandmaDetail } from "./data"
+import type { GrandmaDetail, GrandmaDetailResponse } from "./data"
 
-type ApiGrandmaDetail = components["schemas"]["GrandmaDetail"]
-
-export function toGrandmaDetail(g: ApiGrandmaDetail): GrandmaDetail {
-  const voice = g.voice_messages[0]
-
+export function toGrandmaDetail(g: GrandmaDetailResponse): GrandmaDetail {
   return {
-    id: g.id,
+    id: String(g.id),
     name: g.name,
-    image: g.image_url ?? undefined,
+    image: g.image_url?.trim() || undefined,
     rating: null,
     story: g.story ?? g.bio ?? undefined,
-    audio: voice && {
+    audio: g.voice_messages.map((voice) => ({
       uuid: voice.uuid,
       title: voice.title ?? `اسمع ${g.name}`,
-      src: voice.audio_url,
-      publicUrl: voice.public_url,
-    },
-    recipes: g.recipes.map((r) => ({ id: r.id, title: r.title })),
+    })),
+    recipes: (g.recipes ?? []).map((r) => ({ id: r.id, title: r.title, description: r.content })),
   }
 }

@@ -1,26 +1,20 @@
 import { ASSETS } from "@/lib/assets"
 import type {
   CatalogProduct,
-  CategoryFilter,
   Option,
   ProductAvailability,
 } from "./types"
 
-export const CATEGORY_OPTIONS: readonly Option<CategoryFilter>[] = [
-  { id: "all", label: "الكل" },
-  { id: "cooked", label: "طبخات" },
-  { id: "mouneh", label: "مونة" },
-  { id: "boxes", label: "صناديق" },
-]
+// The public catalog has no slug. Existing links use these aliases for the seeded categories.
+export const CATEGORY_LINK_NAMES: Readonly<Record<string, string | undefined>> = {
+  cooked: "طبخات",
+  mouneh: "مونة",
+  boxes: "صناديق",
+}
 
 export const GRANDMA_OPTIONS: readonly Option[] = [
   { id: "um-ahmad", label: "أم أحمد" },
   { id: "um-khaled", label: "أم خالد" },
-]
-
-export const SEASON_OPTIONS: readonly Option[] = [
-  { id: "winter", label: "شتاء الشام" },
-  { id: "eid", label: "العيد" },
 ]
 
 export const AVAILABILITY_OPTIONS: readonly Option<ProductAvailability>[] = [

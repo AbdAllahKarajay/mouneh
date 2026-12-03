@@ -17,13 +17,12 @@ export function normalizeParams(params: Params): Params {
 }
 
 export const queryKeys = {
-  // "checkout" prefix: Part A caches its own (filtered) payment methods under another key.
   zones: ["zones"] as const,
   countries: ["checkout", "countries"] as const,
   paymentMethods: ["checkout", "payment-methods"] as const,
   availability: (productIds: string[]) => ["checkout", "availability", ...[...productIds].sort()] as const,
-  payment: (id: string | null) => ["checkout", "payment", id] as const,
-  product: (id: string) => ["b-product", id] as const,
+  payment: (id: string | null, user: UserId) => ["checkout", "payment", user, id] as const,
+  product: (id: string) => ["product", id] as const,
   productImage: (id: string) => ["b-product-image", id] as const,
   me: (user: UserId) => ["me", user] as const,
   addresses: (user: UserId) => ["addresses", user] as const,

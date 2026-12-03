@@ -26,7 +26,7 @@ const scheduleSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   period: z.looseObject({
     id: z.union([z.string(), z.number()]),
-    name: z.string(),
+    name: z.string().nullable().optional(),
     start_time: z.string(),
     end_time: z.string(),
   }),
@@ -50,7 +50,7 @@ function sanitizeCart(value: unknown): Cart | null {
   return {
     orderType: orderType.data,
     items,
-    ...(schedule.success && { schedule: schedule.data as unknown as Cart["schedule"] }),
+    ...(schedule.success && { schedule: { date: schedule.data.date, period: { ...schedule.data.period, id: String(schedule.data.period.id) } } }),
   }
 }
 
@@ -65,5 +65,6 @@ export function sanitizeCarts(saved: unknown) {
   const userId = typeof conflict === "string" || typeof conflict === "number" ? String(conflict) : null
   // A conflict is only real while both carts still exist.
   const mergeConflict = userId !== null && carts.guest && carts[userId] ? { userId } : null
-  return { carts, mergeConflict }
+  const shippingCountryId = typeof source.shippingCountryId === "string" ? source.shippingCountryId : undefined
+  return { carts, mergeConflict, shippingCountryId }
 }

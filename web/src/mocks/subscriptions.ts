@@ -1,167 +1,103 @@
-import { delay, http, HttpResponse } from "msw"
-import type { PathParams } from "msw"
-import type { components } from "@/api/schema"
+import { http, HttpResponse, type PathParams } from "msw"
+import type { Schemas } from "@/api/contract"
 import { findBox } from "@/features/box-detail/data"
-import { DELIVERY_FEE_PER_DELIVERY, EXAMPLE_ADDRESSES, todayInDamascus } from "@/features/subscriptions/data"
+import { todayInDamascus } from "@/features/subscriptions/data"
 import { ASSETS } from "@/lib/assets"
-import { MOCK_PRODUCTS } from "@/mocks/data/products"
+import { mockAccount } from "./auth"
+import { MOCK_PRODUCTS, withAbsoluteProductImages } from "./data/products"
+import { addresses, methods, missing, mockError, nextId, paginate, subscriptions, timestamp, unauthorized, zones } from "./support"
 
-type Schemas = components["schemas"]
-
-const catalogBox = MOCK_PRODUCTS.find((product) => product.id === "mouneh-shami-box")!
-const boxDetail = findBox(catalogBox.id)!
-const grandma = { id: "1", name: "أم أحمد" }
-
+const catalogBox = MOCK_PRODUCTS.find((product) => product.id === "2")!
+const boxDetail = findBox("mouneh-shami-box")!
 const box: Schemas["Product"] = {
   ...catalogBox,
-  grandma,
   images: [
-    { id: catalogBox.id + "-cover", image_url: ASSETS.subscriptionBox },
+    { id: "21", image_url: ASSETS.subscriptionBox },
     ...[boxDetail.images[2], boxDetail.images[1], boxDetail.images[3]].map((image, index) => ({
-      id: catalogBox.id + "-" + index,
-      image_url: image.src,
+      id: String(22 + index), image_url: image.src,
     })),
   ],
-  box: {
-    items: boxDetail.contents.map((item) => ({ id: item.id, item_name: item.name, quantity: 1 })),
-  },
 }
-
-const planDefaults = {
-  grandma,
-  box,
-  image_url: "/images/weekly-sham-box.png",
-  price: 450000,
-  deliveries_count: 4,
-  availability_status: "active",
-} as const
-
+const defaults = { grandma: box.grandma, box, image_url: ASSETS.subscriptionBox, price: 450000, deliveries_count: 4, availability_status: "active" } as const
 const plans: Schemas["SubscriptionPlan"][] = [
-  { ...planDefaults, id: "weekly-1", plan_type: "weekly", name: "صندوق مونة الشام", duration_days: 28 },
-  { ...planDefaults, id: "sham", plan_type: "seasonal", name: "صندوق خيرات الشام", duration_days: 365 },
+  { ...defaults, id: "1", plan_type: "weekly", name: "صندوق مونة الشام", duration_days: 28 },
+  { ...defaults, id: "2", plan_type: "seasonal", name: "صندوق خيرات الشام", duration_days: 365 },
 ]
 
-const paymentMethods: Schemas["PaymentMethod"][] = [
-  { id: "electronic", name: "الدفع الإلكتروني", type: "electronic", is_active: true },
-]
-
-const subscriptions = new Map<string, Schemas["Subscription"]>()
-const payments = new Map<string, Schemas["PaymentTransaction"]>()
-
-function error(status: number, code: string, message: string) {
-  return HttpResponse.json<Schemas["ErrorResponse"]>({ error: { code, message } }, { status })
+function withPlanMedia(plan: Schemas["SubscriptionPlan"], url: string): Schemas["SubscriptionPlan"] {
+  return {
+    ...plan,
+    image_url: plan.image_url ? new URL(plan.image_url, url).href : plan.image_url,
+    box: withAbsoluteProductImages(plan.box, url),
+  }
 }
 
 export const subscriptionsHandlers = [
-  http.get<PathParams, never, Schemas["SubscriptionPlanPage"] | Schemas["ErrorResponse"]>("/api/v1/subscription-plans", async ({ request }) => {
-    await delay(300)
+  http.get("/api/v1/subscription-plans", ({ request }) => {
     const params = new URL(request.url).searchParams
     const type = params.get("plan_type")
     const grandmaId = params.get("grandma_id")
-    const page = Number(params.get("page") ?? 1)
-    const limit = Number(params.get("limit") ?? 20)
-    if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > 100) {
-      return error(422, "VALIDATION_ERROR", "رقم الصفحة أو حجمها غير صالح.")
-    }
-    const matches = plans.filter((plan) => (!type || type === plan.plan_type) && (!grandmaId || grandmaId === plan.grandma.id))
-    const start = (page - 1) * limit
-    return HttpResponse.json<Schemas["SubscriptionPlanPage"]>({
-      data: matches.slice(start, start + limit),
-      meta: { page, limit, total: matches.length, total_pages: Math.max(1, Math.ceil(matches.length / limit)) },
-    })
+    return HttpResponse.json<Schemas["SubscriptionPlanPage"]>(paginate(plans.filter((plan) =>
+      (!type || type === plan.plan_type) && (!grandmaId || grandmaId === plan.grandma.id))
+      .map((plan) => withPlanMedia(plan, request.url)), request.url))
   }),
-
-  http.get<{ planId: string }, never, Schemas["SubscriptionPlan"] | Schemas["ErrorResponse"]>("/api/v1/subscription-plans/:planId", async ({ params }) => {
-    await delay(300)
-    const plan = plans.find((item) => item.id === params.planId)
-    return plan ? HttpResponse.json(plan) : error(404, "NOT_FOUND", "خطة الاشتراك غير موجودة.")
+  http.get<{ planId: string }>("/api/v1/subscription-plans/:planId", ({ params, request }) => {
+    const plan = plans.find(({ id }) => id === params.planId)
+    return plan ? HttpResponse.json(withPlanMedia(plan, request.url)) : missing()
   }),
-
-  http.get("/api/v1/payment-methods", async () => {
-    await delay(300)
-    return HttpResponse.json(paymentMethods)
+  http.get<PathParams, never, Schemas["SubscriptionPage"] | Schemas["ErrorResponse"]>("/api/v1/subscriptions", ({ request }) => {
+    const account = mockAccount(request)
+    if (!account) return unauthorized()
+    const status = new URL(request.url).searchParams.get("status")
+    const list = [...subscriptions.values()].filter((item) => item.customer_id === account.user.id && (!status || item.status === status))
+    return HttpResponse.json<Schemas["SubscriptionPage"]>(paginate(list, request.url))
   }),
-
-  http.post<PathParams, Schemas["CreateSubscriptionRequest"], Schemas["Subscription"] | Schemas["ErrorResponse"]>("/api/v1/subscriptions", async ({ request }) => {
-    await delay(300)
+  http.post<PathParams, Schemas["CreateSubscriptionRequest"]>("/api/v1/subscriptions", async ({ request }) => {
+    const account = mockAccount(request)
+    if (!account) return unauthorized()
     const body = await request.json()
-    if (!body) return error(422, "VALIDATION_ERROR", "بيانات الاشتراك غير صالحة.")
-    const plan = plans.find((item) => item.id === body.plan_id)
-    const address = EXAMPLE_ADDRESSES.find((item) => item.id === body.address_id)
-    const method = paymentMethods.find((item) => item.id === body.payment_method_id)
-    if (!plan || !address) return error(404, "NOT_FOUND", "خطة الاشتراك أو عنوان التوصيل غير موجود.")
-    const date = new Date(body.start_date)
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(body.start_date) || !Number.isFinite(date.getTime()) ||
-      date.toISOString().slice(0, 10) !== body.start_date || body.start_date < todayInDamascus()) {
-      return error(422, "VALIDATION_ERROR", "تاريخ بداية الاشتراك غير صالح.")
+    const plan = plans.find(({ id }) => id === body.plan_id)
+    const address = addresses.get(account.user.id)?.find(({ id }) => id === body.address_id)
+    const method = methods.find(({ id, type, is_active }) => id === body.payment_method_id && type === "electronic" && is_active)
+    if (!plan || !address) return missing()
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(body.start_date) || body.start_date < todayInDamascus()) {
+      return mockError(422, "VALIDATION_ERROR", "تاريخ بداية الاشتراك غير صالح.", "start_date")
     }
-    if (body.payment_method_id !== undefined && !method) {
-      return error(422, "VALIDATION_ERROR", "طريقة الدفع غير متاحة.")
-    }
-
-    const now = new Date().toISOString()
-    const fee = plan.deliveries_count * DELIVERY_FEE_PER_DELIVERY
-    const [city, ...street] = address.label.split("، ")
+    if (body.payment_method_id && !method) return mockError(422, "VALIDATION_ERROR", "طريقة الدفع غير متاحة.", "payment_method_id")
+    const zone = zones.find(({ id, is_active }) => id === address.delivery_zone_id && is_active)
+    if (!zone) return mockError(422, "VALIDATION_ERROR", "عنوان الاشتراك خارج مناطق التوصيل.", "address_id")
+    const now = timestamp()
+    const fee = plan.deliveries_count * zone.fee
     const subscription: Schemas["Subscription"] = {
-      id: crypto.randomUUID(),
-      plan,
-      customer_id: "mock-customer",
-      address: {
-        id: address.id,
-        city,
-        street: street.join("، "),
-        phone: "+963900000000",
-        delivery_zone_id: "damascus",
-        is_default: address.id === EXAMPLE_ADDRESSES[0].id,
-        created_at: now,
-        updated_at: now,
-      },
-      status: "pending_payment",
-      start_date: body.start_date,
-      payment_method: method ?? null,
+      id: nextId(), plan: withPlanMedia(plan, request.url), customer_id: account.user.id, address,
+      status: "pending_payment", start_date: body.start_date, payment_method: method ?? null,
       payment_deadline: new Date(Date.parse(now) + 24 * 60 * 60 * 1000).toISOString(),
-      subtotal: plan.price,
-      fee_amount: fee,
-      total_price: plan.price + fee,
-      created_at: now,
-      updated_at: now,
+      subtotal: plan.price, fee_amount: fee, total_price: plan.price + fee, created_at: now, updated_at: now,
+      deliveries: [], cancellation_requests: [], payment_transactions: [], refunds: [],
     }
     subscriptions.set(subscription.id, subscription)
-    return HttpResponse.json(subscription, { status: 201 })
+    return HttpResponse.json(subscription, { status: 201, headers: { Location: "/api/v1/subscriptions/" + subscription.id } })
   }),
-
-  http.post<PathParams, Schemas["CreatePaymentRequest"], Schemas["PaymentInitiation"] | Schemas["ErrorResponse"]>("/api/v1/payments", async ({ request }) => {
-    await delay(300)
-    const body = await request.json()
-    if (!body?.subscription_id || body.order_id != null) {
-      return error(422, "VALIDATION_ERROR", "اختر اشتراكاً لبدء الدفع.")
+  http.get<{ subscriptionId: string }>("/api/v1/subscriptions/:subscriptionId", ({ request, params }) => {
+    const account = mockAccount(request)
+    if (!account) return unauthorized()
+    const subscription = subscriptions.get(params.subscriptionId)
+    return subscription?.customer_id === account.user.id ? HttpResponse.json(subscription) : missing()
+  }),
+  http.post<{ subscriptionId: string }, Schemas["OptionalReasonRequest"]>("/api/v1/subscriptions/:subscriptionId/cancellation-requests", async ({ request, params }) => {
+    const account = mockAccount(request)
+    if (!account) return unauthorized()
+    const subscription = subscriptions.get(params.subscriptionId)
+    if (subscription?.customer_id !== account.user.id) return missing()
+    if (subscription.status === "cancelled" || subscription.status === "completed" ||
+      subscription.cancellation_requests?.some(({ status }) => status === "pending")) {
+      return mockError(409, "INVALID_TRANSITION", "لا يمكن طلب الإلغاء الآن.")
     }
-    const subscription = subscriptions.get(body.subscription_id)
-    if (!subscription) return error(404, "NOT_FOUND", "الاشتراك غير موجود.")
-    if (subscription.status !== "pending_payment") {
-      return error(409, "INVALID_TRANSITION", "الاشتراك غير متاح للدفع حالياً.")
+    const body = await request.json().catch(() => undefined)
+    const cancellation: Schemas["SubscriptionCancellationRequest"] = {
+      id: nextId(), subscription_id: subscription.id, requested_at: timestamp(), reason: body?.reason ?? null, status: "pending",
     }
-    if (subscription.payment_deadline && Date.parse(subscription.payment_deadline) <= Date.now()) {
-      return error(409, "INVALID_TRANSITION", "انتهت مهلة الدفع لهذا الاشتراك.")
-    }
-    const method = paymentMethods.find((item) => item.id === body.payment_method_id && item.type === "electronic" && item.is_active)
-    if (!method) return error(422, "VALIDATION_ERROR", "طريقة الدفع غير متاحة.")
-
-    const existing = payments.get(subscription.id)
-    if (existing && existing.payment_method_id !== method.id) {
-      return error(409, "INVALID_TRANSITION", "توجد معاملة دفع لهذا الاشتراك بالفعل.")
-    }
-    const now = new Date().toISOString()
-    const transaction: Schemas["PaymentTransaction"] = existing ?? {
-      id: crypto.randomUUID(),
-      subscription_id: subscription.id,
-      payment_method_id: method.id,
-      amount: subscription.total_price,
-      status: "pending",
-      created_at: now,
-      updated_at: now,
-    }
-    payments.set(subscription.id, transaction)
-    return HttpResponse.json<Schemas["PaymentInitiation"]>({ transaction }, { status: 201 })
+    subscription.cancellation_requests = [...(subscription.cancellation_requests ?? []), cancellation]
+    return HttpResponse.json(cancellation, { status: 201 })
   }),
 ]

@@ -2,13 +2,14 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 export function SectionTitle({
+    as: Heading = "h2",
     className,
     ...props
-    }: React.ComponentProps<"h2">) {
+}: React.ComponentProps<"h2"> & { as?: "h2" | "h3" }) {
     return (
-        <h2
+        <Heading
         className={cn(
-            "text-2xl font-normal text-brand-ink md:text-[28px]",
+            "text-right font-sans text-[32px] leading-none font-normal tracking-normal text-brand-ink",
             className
         )}
         {...props}

@@ -9,10 +9,14 @@
  * @spec concept §3.9-ج · Figma «تفاصيل طلبي» (عادي، مجدول، شحن، مناسبة، هدية، ملغى)
  */
 import { useState } from "react"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { ArrowRight, ShoppingBag, Star, X } from "lucide-react"
 import { Link, useParams } from "react-router-dom"
 import { ASSETS } from "@/lib/assets"
-import { toApiError } from "@/shared/api"
+import { queryKeys, toApiError } from "@/shared/api"
+import { useAuthStore } from "@/shared/auth/auth-store"
+import { createPayment } from "@/features/payments/api"
+import { usePaymentStatus } from "@/features/payments/usePaymentStatus"
 import { dayOf, formatMoney, formatNumericDay } from "@/shared/lib/format"
 import type { Id, Order } from "@/shared/types/api"
 import { FormAlert } from "@/shared/ui/feedback"
@@ -86,6 +90,7 @@ function Details({ order }: { order: Order }) {
         <Products order={order} images={images} />
         <InfoCards order={order} />
       </div>
+      <ResumePayment key={order.id} order={order} />
 
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <button
@@ -114,6 +119,39 @@ function Details({ order }: { order: Order }) {
 
       <CancelOrderDialog orderId={order.id} open={dialog === "cancel"} onClose={close} />
       <ReviewDialog order={order} images={images} open={dialog === "review"} onClose={close} />
+    </div>
+  )
+}
+
+function ResumePayment({ order }: { order: Order }) {
+  const client = useQueryClient()
+  const userId = useAuthStore((state) => state.user?.id)
+  const method = order.payment_method
+  const latest = order.payment_transactions.find((transaction) => transaction.status !== "failed") ?? order.payment_transactions.at(-1)
+  const key = queryKeys.orders.one(userId, String(order.id))
+  const start = useMutation({
+    mutationFn: (paymentMethodId: string) => createPayment({ order_id: String(order.id), payment_method_id: paymentMethodId }),
+    onSuccess: ({ gateway_action }) => {
+      const url = gateway_action?.payment_url
+      if (typeof url === "string" && /^https?:\/\//.test(url)) window.location.assign(url)
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: key }),
+  })
+  const transaction = start.data?.transaction ?? latest
+  const payment = usePaymentStatus(transaction ? String(transaction.id) : undefined, transaction?.status === "pending")
+  const status = payment.data ?? transaction
+  if (order.status !== "pending" || order.payment_status !== "unpaid" || method?.type !== "electronic") return null
+  if (status?.status === "pending") return <p role="status">معاملة الدفع قيد الانتظار. {payment.isError && <button type="button" className="underline" onClick={() => void payment.refetch()}>إعادة التحقق</button>}</p>
+  if (status?.status === "succeeded") return <p role="status">تم تأكيد الدفع. <button type="button" className="underline" onClick={() => void client.invalidateQueries({ queryKey: key })}>تحديث الطلب</button></p>
+
+  return (
+    <div className="space-y-2">
+      {start.isError && <FormAlert>{toApiError(start.error).message}</FormAlert>}
+      {status?.status === "failed" && <FormAlert>{status.failure_reason || "تعذّر إتمام الدفع."}</FormAlert>}
+      <button type="button" disabled={start.isPending} onClick={() => start.mutate(String(method.id))}
+        className="h-10 rounded-lg bg-brand-burgundy px-5 text-brand-cream disabled:opacity-50">
+        {start.isPending ? "جاري بدء الدفع…" : "بدء الدفع الإلكتروني"}
+      </button>
     </div>
   )
 }

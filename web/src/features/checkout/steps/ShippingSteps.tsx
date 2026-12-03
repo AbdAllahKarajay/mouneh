@@ -3,7 +3,7 @@
  * @feature checkout
  * @purpose Shipping order: step 1 recipient and country, step 2 preferred send date (required) and notes.
  * @rules Countries come from the API with their fee; choosing one updates the fee in the summary.
- *        Concept says the country is picked earlier on the shipping page (A) and kept with the cart — not available yet (ك7).
+ *        Checkout can prefill the destination saved by the shipping catalog.
  * @data GET /shipping-countries
  * @used-by CheckoutFlow
  * @spec concept §5-ب, §9.2 · swagger ShippingDetailInput · Figma «إتمام طلب شحن»

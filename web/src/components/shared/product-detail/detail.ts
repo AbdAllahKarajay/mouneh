@@ -16,14 +16,14 @@ export type ChannelAvailability = Record<OrderChannel, boolean>
 
 export type DetailFact = { label: string; value: string }
 
-export type DetailGrandma = { id: string; name: string; image: string }
+export type DetailGrandma = { id: string; name: string; image?: string }
 
 export type DetailSummaryData = {
   badge: string
   name: string
   grandma: DetailGrandma
-  rating: number
-  reviewsCount: number
+  rating?: number
+  reviewsCount?: number
   price: number
   unit: string
   description: string
@@ -32,6 +32,7 @@ export type DetailSummaryData = {
 
 export type DetailImage = { src: string; alt: string }
 
-export function formatPrice(value: number) {
-  return `${value.toLocaleString("en-US")} ل.س`
+export function formatPrice(value: number, currency = "SYP") {
+  const label = currency.toUpperCase() === "SYP" ? "ل.س" : currency
+  return `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${label}`
 }

@@ -14,6 +14,7 @@ import { formatDay, formatFullDate, formatMoney, formatPeriod, formatTime } from
 import type { Order, OrderType } from "@/shared/types/api"
 import { FormAlert } from "@/shared/ui/feedback"
 import { useAddresses, useZones } from "@/shared/address/hooks"
+import { useCartStore } from "@/shared/cart/cart-store"
 import { zoneOf } from "@/shared/address/lib"
 import { useAvailability, useCountries } from "../hooks/queries"
 import { useCheckout } from "../hooks/useCheckout"
@@ -44,7 +45,7 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
   const { draft, step, preview, busy } = checkout
   const zones = useZones()
   const countries = useCountries(orderType === "shipping")
-  const availability = useAvailability(items.map((i) => i.productId), orderType !== "shipping")
+  const availability = useAvailability(items.map((i) => i.productId), orderType !== "shipping" && items.length > 0)
   const addresses = useAddresses(orderType === "regular")
   const [addingAddress, setAddingAddress] = useState(false)
   const leadTime = longestLeadDays(items)
@@ -127,7 +128,8 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
       )
     }
     if (number === 5) {
-      return <ReviewStep rows={reviewRows} total={preview?.total_amount ?? 0} busy={busy} onConfirm={() => void checkout.confirm()} />
+      return <ReviewStep rows={reviewRows} total={preview?.total_amount ?? 0} busy={busy} notes={draft.customerNotes}
+        onNotesChange={(customerNotes) => checkout.setDraft({ customerNotes })} onConfirm={() => void checkout.confirm()} />
     }
     if (orderType === "regular") {
       return number === 1 ? (
@@ -152,7 +154,10 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
       return number === 1 ? (
         <ShippingInfoStep
           value={shippingInfo}
-          onCountry={(id) => checkout.setDraft({ shippingInfo: { ...(shippingInfo ?? EMPTY_SHIPPING), shipping_country_id: id } })}
+          onCountry={(id) => {
+            useCartStore.getState().setShippingCountry(id)
+            checkout.setDraft({ shippingInfo: { ...(shippingInfo ?? EMPTY_SHIPPING), shipping_country_id: id } })
+          }}
           onSubmit={(value) => void checkout.submitStep(1, { shippingInfo: value })}
         />
       ) : (

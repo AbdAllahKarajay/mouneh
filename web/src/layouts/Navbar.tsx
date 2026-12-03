@@ -1,21 +1,19 @@
 import { Link, NavLink } from "react-router-dom"
-import { ArrowLeft } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { HeaderActions } from "@/features/header-actions/HeaderActions"
 import { Container } from "@/components/shared/Container"
 import { ASSETS } from "@/lib/assets"
 import { cn } from "@/lib/utils"
-import { HeaderActions } from "@/features/header-actions/HeaderActions" // Part B (contract #3)
 import { MobileNav } from "./MobileNav"
-import { MENU_LINKS, PROMO_NAV_LINKS } from "./NavLinks"
+import { MENU_LINKS, navLinkTypography } from "./NavLinks"
 
-const navLinkClass = "block whitespace-nowrap border-b-2 p-2 text-2xl leading-none transition-colors"
+const navLinkClass = "block whitespace-nowrap border-b-2 px-2 py-3 text-center transition-colors"
 const inactiveNavLinkClass = "border-transparent font-light text-brand-ink hover:text-brand-burgundy"
 
 export function Navbar() {
     return (
         <header className="sticky top-0 z-40 bg-brand-paper">
-        <Container className="flex h-18 max-w-[1394px] items-center justify-between gap-4 xl:h-[107px]">
-            <Link to="/" aria-label="مونة — الصفحة الرئيسية" className="shrink-0">
+        <Container className="flex h-18 max-w-[1440px] items-center justify-between gap-2 xl:grid xl:h-[107px] xl:grid-cols-[1fr_auto_1fr] min-[1440px]:px-[55px]">
+            <Link to="/" aria-label="مونة — الصفحة الرئيسية" className="shrink-0 justify-self-start">
             <img src={ASSETS.logo} alt="مونة" width={166} height={68} className="h-11 w-auto xl:h-[67px]" />
             </Link>
 
@@ -29,8 +27,9 @@ export function Navbar() {
                     className={({ isActive }) =>
                         cn(
                         navLinkClass,
+                        navLinkTypography,
                         isActive
-                            ? "border-brand-burgundy font-bold text-brand-burgundy"
+                            ? "border-brand-burgundy font-normal text-brand-burgundy"
                             : inactiveNavLinkClass
                         )
                     }
@@ -39,29 +38,11 @@ export function Navbar() {
                     </NavLink>
                 </li>
                 ))}
-                {PROMO_NAV_LINKS.map((link) => (
-                <li key={link.to}>
-                    <Link to={link.to} className={cn(navLinkClass, inactiveNavLinkClass)}>
-                        {link.label}
-                    </Link>
-                </li>
-                ))}
             </ul>
             </nav>
 
-            <div className="flex shrink-0 items-center gap-3 xl:gap-5">
-            <Button
-                asChild
-                className="hidden h-[49px] w-[159px] gap-[5px] rounded-[10px] text-xl font-light text-[#fafafa] xl:inline-flex"
-            >
-                <Link to="/products">
-                اطلب طبختك
-                <ArrowLeft className="size-6" />
-                </Link>
-            </Button>
-
+            <div className="flex shrink-0 items-center gap-2 justify-self-end">
             <HeaderActions />
-
             <MobileNav />
             </div>
         </Container>

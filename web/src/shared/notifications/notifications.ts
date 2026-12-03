@@ -8,15 +8,17 @@
  * @spec swagger GET /me/notifications, PATCH /me/notifications/{id}
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { apiRequest, QUERY_POLICY, queryKeys, type PaginatedResponse } from "@/shared/api"
+import { request, type Body, type Query } from "@/api/contract"
+import { QUERY_POLICY, queryKeys } from "@/shared/api"
 import { useAuthStore } from "@/shared/auth/auth-store"
-import type { Id, Notification } from "@/shared/types/api"
+import type { Id } from "@/shared/types/api"
 
-const notificationsApi = {
-  list: (page: number, limit: number, status?: "unread", signal?: AbortSignal) =>
-    apiRequest<PaginatedResponse<Notification>>({ url: "/me/notifications", params: { page, limit, status }, signal }),
-  markRead: (id: Id) =>
-    apiRequest<Notification>({ method: "PATCH", url: `/me/notifications/${id}`, data: { status: "read" } }),
+export function listMyNotifications(params?: Query<"listMyNotifications">, signal?: AbortSignal) {
+  return request<"listMyNotifications">("get", "/me/notifications", { params, signal, authenticated: true })
+}
+
+export function updateMyNotification(id: Id, data: Body<"updateMyNotification">) {
+  return request<"updateMyNotification">("patch", `/me/notifications/${encodeURIComponent(id)}`, { data, authenticated: true })
 }
 
 function useKey() {
@@ -30,7 +32,7 @@ export function useNotifications(page: number, limit: number, unreadOnly: boolea
   return useQuery({
     ...QUERY_POLICY.live,
     queryKey: queryKeys.notifications.list(userId, { status, page, limit }),
-    queryFn: ({ signal }) => notificationsApi.list(page, limit, status, signal),
+    queryFn: ({ signal }) => listMyNotifications({ page, limit, status }, signal),
     placeholderData: keepPreviousData,
   })
 }
@@ -40,7 +42,7 @@ export function useUnreadCount(): number {
   const query = useQuery({
     ...QUERY_POLICY.unread,
     queryKey: queryKeys.notifications.unread(userId),
-    queryFn: ({ signal }) => notificationsApi.list(1, 1, "unread", signal).then((page) => page.meta.total),
+    queryFn: ({ signal }) => listMyNotifications({ page: 1, limit: 1, status: "unread" }, signal).then((page) => page.meta.total),
     enabled: loggedIn,
     refetchInterval: 60_000, // paused while the tab is hidden (refetchIntervalInBackground is off)
   })
@@ -51,7 +53,7 @@ export function useMarkRead() {
   const client = useQueryClient()
   const { userId } = useKey()
   return useMutation({
-    mutationFn: (ids: Id[]) => Promise.all(ids.map(notificationsApi.markRead)),
+    mutationFn: (ids: Id[]) => Promise.all(ids.map((id) => updateMyNotification(id, { status: "read" }))),
     onSettled: () => client.invalidateQueries({ queryKey: queryKeys.notifications.all(userId) }),
   })
 }

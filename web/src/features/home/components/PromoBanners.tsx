@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Container } from "@/components/shared/Container"
+import { SectionTitle } from "@/components/shared/SectionTitle"
 import { ASSETS } from "@/lib/assets"
 import { cn } from "@/lib/utils"
 import { EVENTS_BANNER, SHIPPING_BANNER } from "../data"
@@ -19,25 +20,23 @@ function BannerCopy({
 
   return (
     <div className="w-full min-w-0 max-w-[369.23px] text-start">
-      <span className="inline-flex min-h-8 min-w-40 items-center justify-center rounded-full bg-brand-orange px-3 py-1 text-xl leading-none font-normal text-brand-ink">
+      <span className="inline-flex min-h-8 min-w-40 items-center justify-center rounded-lg bg-brand-orange px-3 py-1 text-xl leading-none font-normal text-brand-ink">
         {banner.badge}
       </span>
-      <h3
+      <SectionTitle
+        as="h3"
         id={titleId}
-        className={cn(
-          "mt-8 scroll-mt-28 text-[29.54px] leading-none font-normal",
-          isShipping ? "text-white" : "text-brand-burgundy"
-        )}
+        className={cn("mt-8 scroll-mt-28", isShipping && "text-brand-cream")}
       >
         {banner.title}
-      </h3>
-      <p className={cn("mt-4 text-[22.15px] leading-none font-light", isShipping ? "text-brand-cream" : "text-[#5c473e]")}>
+      </SectionTitle>
+      <p className={cn("mt-6 text-[22.15px] leading-none font-light xl:mt-[35px]", isShipping ? "text-brand-cream" : "text-[#5c473e]")}>
         {banner.description}
       </p>
       <Button
         asChild
         className={cn(
-          "mt-6 h-[45.23px] w-[168px] rounded-[10px] border-0 px-[22.15px] py-[11.08px] text-[18.46px]! leading-none! font-light!",
+          "mt-6 h-[45.23px] w-[168px] rounded-lg border-0 px-[22.15px] py-[11.08px] text-[18.46px]! leading-none! font-light!",
           isShipping
             ? "bg-brand-cream text-brand-ink hover:bg-brand-sand"
             : "bg-brand-burgundy text-brand-cream hover:bg-brand-burgundy/90"
@@ -62,7 +61,7 @@ function ShippingBanner() {
         aria-hidden="true"
         className="relative aspect-square w-40 shrink-0 sm:w-[35%] sm:max-w-[212.31px]"
       >
-        <div className="absolute inset-0 overflow-hidden rounded-full bg-white/10">
+        <div className="absolute inset-0 overflow-hidden bg-white/10 [clip-path:circle(50%)]">
           <img
             src={ASSETS.shippingDots}
             alt=""

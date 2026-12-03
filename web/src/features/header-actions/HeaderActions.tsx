@@ -51,7 +51,7 @@ function Action({ to, label, icon: Icon, count = 0, active }: ActionProps) {
       aria-label={count ? `${label} (${count})` : label}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative grid size-10 place-items-center rounded-[5px] bg-brand-sand transition-colors outline-none hover:bg-brand-sand/70 focus-visible:ring-2 focus-visible:ring-brand-orange xl:size-[50px]",
+        "relative grid size-9 place-items-center rounded-lg bg-brand-sand transition-colors outline-none hover:bg-brand-sand/70 focus-visible:ring-2 focus-visible:ring-brand-orange sm:size-10 xl:size-[50px]",
         active ? "text-brand-burgundy" : "text-brand-ink",
       )}
     >

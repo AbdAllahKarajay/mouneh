@@ -4,8 +4,10 @@ import { CalendarDays, CircleCheckBig, Info, Package } from "lucide-react"
 import { Container } from "@/components/shared/Container"
 import { Breadcrumb } from "@/components/shared/product-detail/Breadcrumb"
 import { Button } from "@/components/ui/button"
-import { formatPrice } from "@/components/shared/product-detail/detail"
+import { useFormatPrice } from "@/features/checkout/useFormatPrice"
 import { BoxContents } from "@/features/box-detail/components/BoxContents"
+import { useBoxContents } from "@/features/box-detail/mappers"
+import { PRIMARY_BUTTON_HOVER } from "@/lib/button-styles"
 import { ROUTES } from "@/lib/routes"
 import { isNotFound } from "@/features/grandma-detail/api"
 import { useSubscriptionPlan } from "@/features/subscriptions/api"
@@ -29,6 +31,8 @@ export function SubscriptionDetailPage() {
 }
 
 function SubscriptionDetailPageContent({ plan }: { plan: SubscriptionPlanView }) {
+  const formatPrice = useFormatPrice()
+  const contents = useBoxContents(plan.contents)
   const [imageOrder, setImageOrder] = useState<number[]>()
   const order = imageOrder?.length === plan.gallery.length ? imageOrder : plan.gallery.map((_, index) => index)
   const [mainImage, ...thumbnails] = order.map((index) => plan.gallery[index])
@@ -55,14 +59,14 @@ function SubscriptionDetailPageContent({ plan }: { plan: SubscriptionPlanView })
 
         <div className="mt-7 grid items-start gap-8 lg:grid-cols-[620.5fr_651.5fr] lg:gap-12">
           <section aria-labelledby="subscription-plan-title" className="grid justify-items-start gap-4">
-            <p className="flex h-[30px] w-[122px] items-center rounded-[8px] bg-brand-sand px-[14px] py-[5px] text-[16px] leading-none font-light whitespace-nowrap text-brand-burgundy">
+            <p className="flex h-[30px] w-[122px] items-center rounded-lg bg-brand-sand px-[14px] py-[5px] text-[16px] leading-none font-light whitespace-nowrap text-brand-burgundy">
               {plan.badge}
             </p>
             <h1 id="subscription-plan-title" className="mt-2 text-[36px] leading-none font-bold text-[#39271e]">
               {plan.name}
             </h1>
             <div className="mt-2 flex items-center gap-3 text-2xl leading-none font-bold text-[#5c473e]">
-              {plan.grandma.avatar && <img src={plan.grandma.avatar} alt="" className="size-[58px] rounded-full border border-[#dfceb2] object-cover" />}
+              {plan.grandma.avatar && <img src={plan.grandma.avatar} alt="" className="size-[58px] rounded-lg border border-[#dfceb2] object-cover" />}
               <p>من مطبخ تيتة {plan.grandma.name}</p>
             </div>
             <p className="mt-1 text-[32px] leading-none font-bold text-brand-burgundy">{formatPrice(plan.price)}</p>
@@ -71,19 +75,20 @@ function SubscriptionDetailPageContent({ plan }: { plan: SubscriptionPlanView })
             </p>
             <dl className="grid w-full grid-cols-2 gap-2">
               {facts.map(({ icon: Icon, label, value }) => (
-                <div key={label} className="flex min-h-[82px] flex-col items-center justify-center gap-1 rounded-[10px] border border-[#dfceb2] bg-brand-cream p-2 text-center leading-none">
+                <div key={label} className="flex min-h-[82px] flex-col items-center justify-center gap-1 rounded-lg border border-[#dfceb2] bg-brand-cream p-2 text-center leading-none">
                   <Icon aria-hidden="true" className="size-6 text-brand-olive" />
                   <dt className="font-bold text-brand-olive">{label}</dt>
                   <dd className="font-light">{value}</dd>
                 </div>
               ))}
             </dl>
-            <p className="flex min-h-[54px] w-full items-center gap-2 rounded-[10px] bg-brand-sand px-4 py-3 text-lg leading-none font-light text-[#5c473e]">
+            <p className="flex min-h-[54px] w-full items-center gap-2 rounded-lg bg-brand-sand px-4 py-3 text-lg leading-none font-light text-[#5c473e]">
               <Info aria-hidden="true" className="size-[18px] shrink-0 text-brand-ink" />
               <span><span className="me-2 text-brand-ink">ملاحظة:</span> الأسعار لا تشمل رسوم التوصيل.</span>
             </p>
-            <Button asChild className="h-[50px] w-full rounded-[10px] bg-brand-burgundy px-6 text-xl leading-none font-bold text-[#fbfbfb] hover:bg-brand-burgundy/90">
-              <Link to={ROUTES.subscriptionCheckout(plan.id)}>اشترك الآن</Link>
+            <Button asChild={plan.available} disabled={!plan.available}
+              className={`h-[50px] w-full rounded-lg bg-brand-burgundy px-6 text-xl leading-none font-bold text-[#fbfbfb] ${PRIMARY_BUTTON_HOVER}`}>
+              {plan.available ? <Link to={ROUTES.subscriptionCheckout(plan.id)}>اشترك الآن</Link> : "الخطة غير متاحة حالياً"}
             </Button>
           </section>
 
@@ -107,8 +112,8 @@ function SubscriptionDetailPageContent({ plan }: { plan: SubscriptionPlanView })
         </div>
 
         <div className="mt-8 grid gap-5 lg:mt-11 lg:grid-cols-[minmax(0,1fr)_284px]">
-          {plan.contents.length > 0 && <BoxContents items={plan.contents} layout="subscription" />}
-          <aside aria-labelledby="subscription-benefits-title" className="relative isolate min-h-[350px] overflow-hidden rounded-[18px] border border-[#dfceb2] bg-brand-cream px-7 pt-[17px] pb-[126px]">
+          {contents.length > 0 && <BoxContents items={contents} layout="subscription" />}
+          <aside aria-labelledby="subscription-benefits-title" className="relative isolate min-h-[350px] overflow-hidden rounded-lg border border-[#dfceb2] bg-brand-cream px-7 pt-[17px] pb-[126px]">
             <h2 id="subscription-benefits-title" className="text-2xl leading-none font-bold text-brand-burgundy">مزايا الاشتراك</h2>
             <ul className="mt-5 grid gap-5 text-lg leading-tight font-light text-[#5c473e]">
               {benefits.map((benefit) => (

@@ -1,23 +1,30 @@
-/**
- * @service ordersApi
- * @feature orders
- * @purpose My orders: list, details, cancel, product reviews, and product images for order items.
- * @rules OrderItem has no image in the API, so product pictures come from the public product endpoint.
- * @used-by features/orders hooks
- * @spec swagger GET /orders, /orders/{id}, POST /orders/{id}/cancel, POST /orders/{id}/reviews, GET /products/{id}
- */
-import { apiRequest, type PaginatedResponse } from "@/shared/api"
-import type { Id, Order, OrderReviewsInput, OrderSummary, Product, Review } from "@/shared/types/api"
+import { request, type Body, type Query, type Result } from "@/api/contract"
+import { getProduct } from "@/features/products/api"
+import { createOrderItemReviews } from "@/features/reviews/api"
 
-export type StatusGroup = "all" | "in_progress" | "completed" | "cancelled_or_rejected"
+export type StatusGroup = NonNullable<Query<"listMyOrders">["status_group"]> | "all"
+
+export function listMyOrders(params?: Query<"listMyOrders">, signal?: AbortSignal) {
+  return request<"listMyOrders">("get", "/orders", { params, signal, authenticated: true })
+}
+
+export function createOrder(data: Body<"createOrder">) {
+  return request<"createOrder">("post", "/orders", { data, authenticated: true })
+}
+
+export function getMyOrder(orderId: string, signal?: AbortSignal) {
+  return request<"getMyOrder">("get", `/orders/${encodeURIComponent(orderId)}`, { signal, authenticated: true })
+}
+
+export function cancelMyOrder(orderId: string, data?: Body<"cancelMyOrder">) {
+  return request<"cancelMyOrder">("post", `/orders/${encodeURIComponent(orderId)}/cancel`, { data, authenticated: true })
+}
 
 export const ordersApi = {
-  list: (status_group: StatusGroup, page: number, limit: number, signal?: AbortSignal) =>
-    apiRequest<PaginatedResponse<OrderSummary>>({ url: "/orders", params: { status_group, page, limit }, signal }),
-  get: (id: Id, signal?: AbortSignal) => apiRequest<Order>({ url: `/orders/${id}`, signal }),
-  cancel: (id: Id, reason?: string) =>
-    apiRequest<Order>({ method: "POST", url: `/orders/${id}/cancel`, data: reason ? { reason } : {} }),
-  review: (id: Id, body: OrderReviewsInput) =>
-    apiRequest<Review[]>({ method: "POST", url: `/orders/${id}/reviews`, data: body }),
-  product: (id: Id, signal?: AbortSignal) => apiRequest<Product>({ url: `/products/${id}`, signal }),
+  list: (status: StatusGroup, page: number, limit: number, signal?: AbortSignal) =>
+    listMyOrders({ status_group: status === "all" ? undefined : status, page, limit }, signal),
+  get: getMyOrder,
+  cancel: (id: Result<"getMyOrder">["id"], reason?: string) => cancelMyOrder(id, reason ? { reason } : {}),
+  review: createOrderItemReviews,
+  product: getProduct,
 }

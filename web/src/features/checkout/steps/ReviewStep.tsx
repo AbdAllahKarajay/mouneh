@@ -7,13 +7,21 @@
  */
 import { formatMoney } from "@/shared/lib/format"
 import { SubmitButton } from "@/shared/ui/feedback"
+import { Field, TextArea } from "@/shared/ui/form"
 import { CHECKOUT_LABELS } from "../labels"
 
 const L = CHECKOUT_LABELS.review
 
-type ReviewStepProps = { rows: { label: string; value: string }[]; total: number; busy: boolean; onConfirm: () => void }
+type ReviewStepProps = {
+  rows: { label: string; value: string }[]
+  total: number
+  busy: boolean
+  notes: string
+  onNotesChange: (notes: string) => void
+  onConfirm: () => void
+}
 
-export function ReviewStep({ rows, total, busy, onConfirm }: ReviewStepProps) {
+export function ReviewStep({ rows, total, busy, notes, onNotesChange, onConfirm }: ReviewStepProps) {
   return (
     <form
       onSubmit={(event) => {
@@ -32,6 +40,9 @@ export function ReviewStep({ rows, total, busy, onConfirm }: ReviewStepProps) {
           </div>
         ))}
       </dl>
+      <Field label="ملاحظات الطلب (اختياري)" className="mt-4">
+        {(ids) => <TextArea {...ids} value={notes} onChange={(event) => onNotesChange(event.target.value)} maxLength={1000} disabled={busy} />}
+      </Field>
       <SubmitButton loading={busy} className="mt-4">
         {L.confirm(formatMoney(total))}
       </SubmitButton>

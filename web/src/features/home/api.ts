@@ -1,21 +1,17 @@
 import { useQuery } from "@tanstack/react-query"
-import { http } from "@/api/client"
-import type { components } from "@/api/schema"
 import { listGrandmas } from "@/features/grandmas/api"
 import { toCardData as toGrandmaCard } from "@/features/grandmas/mappers"
 import { toCardData as toProductCard } from "@/features/products/mappers"
+import { listProducts } from "@/features/products/api"
 import { toGrandmaOfMonth, toSeasonBox } from "./mappers"
-
-type ProductPage = components["schemas"]["ProductPage"]
+import type { SeasonBox } from "./types"
 
 export function useBestSellers() {
   return useQuery({
     queryKey: ["home", "best-sellers"],
-    queryFn: async () => {
-      const { data } = await http.get<ProductPage>("/products", {
-        params: { sort: "most_ordered", limit: 4 },
-      })
-      return data.data.map(toProductCard)
+    queryFn: async ({ signal }) => {
+      const { data } = await listProducts({ sort: "most_ordered", limit: 4 }, signal)
+      return data.map(toProductCard)
     },
   })
 }
@@ -40,11 +36,13 @@ export function useGrandmaOfTheMonth() {
 export function useSeasonBoxes() {
   return useQuery({
     queryKey: ["home", "season-boxes"],
-    queryFn: async () => {
-      const { data } = await http.get<ProductPage>("/products", {
-        params: { is_box: true, limit: 4 },
-      })
-      return data.data.map(toSeasonBox)
+    queryFn: async ({ signal }) => {
+      const boxes: SeasonBox[] = []
+      for (let page = 1; ; page++) {
+        const { data, meta } = await listProducts({ is_box: true, page, limit: 100 }, signal)
+        boxes.push(...data.filter((product) => product.season).map(toSeasonBox))
+        if (boxes.length >= 4 || page >= meta.total_pages) return boxes.slice(0, 4)
+      }
     },
   })
 }

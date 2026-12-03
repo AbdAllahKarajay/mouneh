@@ -23,6 +23,8 @@ const EMPTY_CART: Cart = { orderType: null, items: [] }
 
 type CartState = {
   carts: Record<CartOwner, Cart>
+  shippingCountryId?: string
+  setShippingCountry: (id: string) => void
   /** Set when a guest cart and the account cart could not be merged after login. */
   mergeConflict: { userId: Id } | null
   addItem: (owner: CartOwner, product: Product, quantity: number, orderType: OrderType) => AddItemResult
@@ -50,6 +52,7 @@ export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       carts: {},
+      setShippingCountry: (shippingCountryId) => set({ shippingCountryId }),
       mergeConflict: null,
 
       addItem: (owner, product, quantity, orderType) => {
@@ -133,6 +136,8 @@ export const useCartStore = create<CartState>()(
   ),
 )
 
-window.addEventListener("storage", (event) => {
-  if (event.key === "mouneh.carts") void useCartStore.persist.rehydrate()
-})
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === "mouneh.carts") void useCartStore.persist?.rehydrate()
+  })
+}

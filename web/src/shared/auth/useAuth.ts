@@ -30,6 +30,17 @@ export type UseAuthResult = {
   startSession: (auth: AuthResponse) => void
 }
 
+export async function signOut() {
+  const { refreshToken, sessionKey, endSession } = useAuthStore.getState()
+  try {
+    if (refreshToken) await authApi.logout(refreshToken)
+  } catch {
+    // End the local session even if the server is unreachable.
+  } finally {
+    if (useAuthStore.getState().sessionKey === sessionKey) endSession()
+  }
+}
+
 export function useAuth(): UseAuthResult {
   const user = useAuthStore((s) => s.user)
   const startSession = useAuthStore((s) => s.startSession)
@@ -56,24 +67,13 @@ export function useAuth(): UseAuthResult {
     [startSession],
   )
 
-  const logout = useCallback(async () => {
-    const { refreshToken, endSession } = useAuthStore.getState()
-    try {
-      if (refreshToken) await authApi.logout(refreshToken)
-    } catch {
-      // The session ends locally even if the server call fails (token expires on its own).
-    } finally {
-      endSession()
-    }
-  }, [])
-
   return {
     user,
     status: isLoggedIn ? "authenticated" : "guest",
     isLoggedIn,
     requireLogin,
     login,
-    logout,
+    logout: signOut,
     startSession,
   }
 }

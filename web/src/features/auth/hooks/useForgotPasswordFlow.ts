@@ -131,7 +131,7 @@ export function useForgotPasswordFlow() {
     formError,
     phoneForm,
     submitPhone,
-    codeStep: { otp, phone, code, setCode, verifyCode, verifying, resendCode, resending, changePhone, countdown },
+    codeStep: { otp, code, setCode, verifyCode, verifying, resendCode, resending, changePhone, countdown },
     passwordForm,
     submitPassword,
   }

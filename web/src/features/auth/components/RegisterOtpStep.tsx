@@ -1,10 +1,10 @@
 /**
  * @component RegisterOtpStep
  * @feature auth
- * @purpose Figma "OTP" screen: the 6-digit code after sign-up, how it was sent (OtpDelivery), with resend (replaces the old popup, 2026-12-02).
+ * @purpose Figma "OTP" screen: the 6-digit code after sign-up, with resend (replaces the old popup, 2026-12-02).
  * @data Calls onVerify(code) / onResend() supplied by useRegisterFlow; shows their errors.
  * @rules Auto-submits on the 6th digit; the code is cleared on error and on resend; double submits ignored. After 5 wrong tries a new code is needed.
- * @uses AuthShell, OtpDelivery, OtpCodeInput, SubmitButton, FormAlert
+ * @uses AuthShell, OtpToast, OtpCodeInput, SubmitButton, FormAlert
  * @used-by RegisterPage
  * @spec Figma Auth/OTP · swagger POST /auth/register/verify-otp, POST /auth/register (resend, ف3)
  */
@@ -16,7 +16,7 @@ import { otpSchema } from "../schemas"
 import { AuthShell } from "./AuthShell"
 import { FormAlert, SubmitButton } from "@/shared/ui/feedback"
 import { OtpCodeInput } from "@/shared/ui/OtpCodeInput"
-import { OtpDelivery } from "@/shared/ui/OtpDelivery"
+import { OtpToast } from "@/shared/ui/OtpToast"
 import { OTP_ERRORS, type useOtp } from "@/shared/auth/useOtp"
 
 const L = AUTH_LABELS.otp
@@ -26,11 +26,10 @@ type RegisterOtpStepProps = {
   onResend: () => Promise<unknown>
   verifying: boolean
   resending: boolean
-  phone: string
   otp: ReturnType<typeof useOtp>
 }
 
-export function RegisterOtpStep({ onVerify, onResend, verifying, resending, phone, otp }: RegisterOtpStepProps) {
+export function RegisterOtpStep({ onVerify, onResend, verifying, resending, otp }: RegisterOtpStepProps) {
   const [code, setCode] = useState("")
   const [error, setError] = useState<string | null>(null)
 
@@ -85,10 +84,9 @@ export function RegisterOtpStep({ onVerify, onResend, verifying, resending, phon
           </div>
         }
       >
-        <p className="text-xl leading-[25px] font-light text-(--b-text-subtle)">{otp.mode ? L.enterCode : L.description}</p>
-        <OtpDelivery
+        <p className="text-xl leading-[25px] font-light text-(--b-text-subtle)">{L.description}</p>
+        <OtpToast
           mode={otp.mode}
-          phone={phone}
           sends={otp.sends}
           exhausted={otp.exhausted}
           busy={verifying || resending}
@@ -96,9 +94,8 @@ export function RegisterOtpStep({ onVerify, onResend, verifying, resending, phon
             setCode(value)
             verify(value)
           }}
-          className="mt-3"
         />
-        <div className="mt-3 flex flex-col gap-3">
+        <div className="mt-2 flex flex-col gap-3">
           <OtpCodeInput value={code} onChange={setCode} onComplete={verify} invalid={!!error} />
           {error && <FormAlert>{error}</FormAlert>}
         </div>

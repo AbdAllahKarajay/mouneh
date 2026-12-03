@@ -44,7 +44,6 @@ export const AUTH_LABELS = {
   otp: {
     title: "أدخل رمز التحقق",
     description: "أرسلنا رمزاً من 6 أرقام إلى رقم الهاتف المدخل",
-    enterCode: "أدخل الرمز المكوّن من 6 أرقام للمتابعة",
     resend: "إعادة إرسال الرمز",
     submit: "تأكيد الرمز",
     codeLabel: "رمز التحقق",

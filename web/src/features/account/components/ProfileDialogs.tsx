@@ -23,7 +23,7 @@ import { FormAlert } from "@/shared/ui/feedback"
 import { Field, PhoneField, TextField } from "@/shared/ui/form"
 import { DialogButton, IconDialog } from "@/shared/ui/IconDialog"
 import { OtpCodeInput } from "@/shared/ui/OtpCodeInput"
-import { OtpDelivery } from "@/shared/ui/OtpDelivery"
+import { OtpToast } from "@/shared/ui/OtpToast"
 import { accountApi } from "../api"
 import { ACCOUNT_LABELS } from "../labels"
 
@@ -117,7 +117,7 @@ export function PhoneDialog(props: DialogProps) {
       onClose={close}
       icon={PhoneCall}
       title={L.phoneTitle}
-      description={<p>{phone ? (otp.mode ? L.enterCode : L.codeHint) : L.phoneHint}</p>}
+      description={<p>{phone ? L.codeHint : L.phoneHint}</p>}
     >
       {phone ? (
         <PhoneCodeForm
@@ -220,9 +220,8 @@ function PhoneCodeForm({ phone, otp, onCancel, onSaved }: PhoneCodeFormProps) {
       }}
       className="flex flex-col gap-4"
     >
-      <OtpDelivery
+      <OtpToast
         mode={otp.mode}
-        phone={phone}
         sends={otp.sends}
         exhausted={otp.exhausted}
         busy={busy}

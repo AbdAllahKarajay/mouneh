@@ -3,6 +3,7 @@
  * @purpose Public entry of the local cart (contract #1).
  */
 export { useCart } from "./useCart"
+export { useAddToCart } from "./useAddToCart"
 export type { AddItemOptions, UseCartResult } from "./useCart"
 export type {
   AddCheck,
@@ -11,6 +12,7 @@ export type {
   CartConflictReason,
   CartIneligibleReason,
   CartItem,
+  CartSchedule,
   CartScheduling,
   MergeChoice,
 } from "./cart-types"

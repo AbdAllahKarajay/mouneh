@@ -1,0 +1,80 @@
+/*
+ * @module features/orders/components/tracking
+ * @purpose Animations of OrderTracking: the line fills step by step, circles pop in, the current step pulses, and its icon
+ *          plays a small motion that matches the status (clock, pot steam, box hop, driving truck, celebration).
+ * @rules Delays come from --i (step index) so steps appear one after another. Everything is still under
+ *        prefers-reduced-motion. Horizontal motion follows the RTL reading direction (towards the left).
+ */
+.track-fill {
+  transform: scaleX(0);
+  transform-origin: right;
+  animation: track-fill 0.45s ease-out calc(var(--i) * 0.4s) forwards;
+}
+.track-fill-y {
+  transform: scaleY(0);
+  transform-origin: top;
+  animation: track-fill-y 0.45s ease-out calc(var(--i) * 0.4s) forwards;
+}
+.track-pop {
+  animation: track-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i) * 0.4s) backwards;
+}
+.track-pulse::before,
+.track-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--color-brand-burgundy);
+  opacity: 0;
+  animation: track-pulse 2.2s ease-out calc(var(--i) * 0.4s + 0.4s) infinite;
+}
+.track-pulse::after {
+  animation-delay: calc(var(--i) * 0.4s + 1.5s);
+}
+.track-message {
+  animation: track-rise 0.5s ease-out calc(var(--i) * 0.4s + 0.2s) backwards;
+}
+
+.anim-clock { animation: track-tick 2.4s ease-in-out infinite; }
+.anim-cook { animation: track-cook 1s ease-in-out infinite; transform-origin: bottom; }
+.anim-hop { animation: track-hop 1.4s ease-in-out infinite; }
+.anim-drive { animation: track-bump 0.5s ease-in-out infinite; }
+.anim-fly { animation: track-fly 2.4s ease-in-out infinite; }
+.anim-beat { animation: track-beat 1.6s ease-in-out infinite; }
+.anim-shake { animation: track-shake 0.5s ease-in-out 0.4s 2; }
+
+/* Scene beside the status message */
+.scene-steam { animation: scene-steam 1.8s ease-out calc(var(--s) * 0.5s) infinite; }
+.scene-road {
+  background-image: repeating-linear-gradient(to left, var(--color-brand-orange) 0 14px, transparent 14px 26px);
+  animation: scene-road 0.7s linear infinite;
+}
+.scene-spark { animation: scene-spark 1.5s ease-out calc(var(--s) * 0.18s) infinite; }
+
+@keyframes track-fill { to { transform: scaleX(1); } }
+@keyframes track-fill-y { to { transform: scaleY(1); } }
+@keyframes track-pop { from { transform: scale(0.4); opacity: 0; } }
+@keyframes track-pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.65); opacity: 0; } }
+@keyframes track-rise { from { transform: translateY(10px); opacity: 0; } }
+@keyframes track-tick { 0%, 60%, 100% { transform: rotate(0); } 75% { transform: rotate(180deg); } 90% { transform: rotate(360deg); } }
+@keyframes track-cook { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) translateY(-2px); } }
+@keyframes track-hop { 0%, 55%, 100% { transform: translateY(0); } 25% { transform: translateY(-5px) rotate(-5deg); } }
+@keyframes track-bump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+@keyframes track-fly { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-4px, -5px); } }
+@keyframes track-beat { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.16); } }
+@keyframes track-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@keyframes scene-steam { 0% { transform: translateY(6px) scaleX(1); opacity: 0; } 35% { opacity: 0.7; } 100% { transform: translateY(-16px) scaleX(1.5); opacity: 0; } }
+@keyframes scene-road { to { background-position-x: 26px; } }
+@keyframes scene-spark {
+  0% { transform: rotate(calc(var(--s) * 45deg)) translateY(-8px) scale(0.4); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: rotate(calc(var(--s) * 45deg)) translateY(-34px) scale(1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track-fill, .track-fill-y { transform: none; animation: none; }
+  .track-pop, .track-message, .track-pulse::before, .track-pulse::after,
+  .anim-clock, .anim-cook, .anim-hop, .anim-drive, .anim-fly, .anim-beat, .anim-shake,
+  .scene-steam, .scene-road, .scene-spark { animation: none; }
+  .scene-steam, .scene-spark { opacity: 0; }
+}

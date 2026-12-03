@@ -18,9 +18,9 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { toApiError } from "@/shared/api"
 import { authApi } from "@/shared/auth"
 import { applyApiError, userMessage } from "../lib/form-errors"
-import { toApiPhone } from "../lib/phone"
+import { toApiPhone } from "@/shared/lib/phone"
 import { newPasswordSchema, otpSchema, phoneOnlySchema, type NewPasswordValues, type PhoneOnlyValues } from "../schemas"
-import { useCountdown } from "./useCountdown"
+import { useCountdown } from "@/shared/lib/useCountdown"
 
 export type ForgotStep = "phone" | "code" | "password" | "done"
 

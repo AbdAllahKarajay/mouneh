@@ -22,6 +22,8 @@ type AuthState = {
   refreshToken: string | null
   startSession: (auth: AuthResponse) => void
   updateTokens: (auth: AuthResponse) => void
+  /** After the customer edits their profile or phone. */
+  setUser: (user: User) => void
   endSession: () => void
 }
 
@@ -37,6 +39,7 @@ export const useAuthStore = create<AuthState>()(
       },
       updateTokens: (auth) =>
         set({ user: auth.user, accessToken: auth.access_token, refreshToken: auth.refresh_token }),
+      setUser: (user) => set({ user }),
       endSession: () => set({ user: null, accessToken: null, refreshToken: null }),
     }),
     { name: "mouneh.auth" },

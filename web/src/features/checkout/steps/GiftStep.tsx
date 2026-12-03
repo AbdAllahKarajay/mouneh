@@ -1,0 +1,187 @@
+/**
+ * @component GiftStep
+ * @feature checkout
+ * @purpose Step 3 «خيارات إضافية» (regular and shipping): the gift switch and its fields.
+ * @rules - Regular: recipient name, phone, zone and address are required (the API needs the zone; Figma has one address
+ *          field, ك5) and a live card preview is shown. Shipping: the recipient is the shipping recipient.
+ *        - Wrapping options are the three Figma ones, sent as text (س12). Hiding the sender drops sender_name.
+ * @data GET /delivery-zones
+ * @used-by CheckoutFlow
+ * @spec concept §7 · swagger GiftDetailInput · Figma «إرسال كهدية»
+ */
+import { useState, type ReactNode } from "react"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm, useWatch } from "react-hook-form"
+import { useAuth } from "@/shared/auth"
+import { formatMoney } from "@/shared/lib/format"
+import type { DeliveryZone } from "@/shared/types/api"
+import { Field, PhoneField, SelectField, Switch, TextArea, TextField } from "@/shared/ui/form"
+import { Notice } from "@/shared/ui/Notice"
+import { QueryGate } from "@/shared/ui/QueryGate"
+import { ChoiceCard, ContinueButton } from "../components/StepCard"
+import { useZones } from "@/shared/address/hooks"
+import { CHECKOUT_LABELS, WRAPPING_OPTIONS } from "../labels"
+import { localGiftSchema, shippingGiftSchema, type GiftValues } from "../schemas"
+
+const L = CHECKOUT_LABELS.gift
+
+type GiftStepProps = {
+  value: GiftValues | null
+  /** Set for shipping orders: "الاسم · المدينة، البلد". */
+  shippingRecipient: string | null
+  busy: boolean
+  onSubmit: (gift: GiftValues | null) => void
+}
+
+export function GiftStep(props: GiftStepProps) {
+  const [isGift, setIsGift] = useState(props.value !== null)
+  const zones = useZones()
+  const local = props.shippingRecipient === null
+  return (
+    <div className="flex flex-col gap-5">
+      <Switch checked={isGift} onChange={setIsGift} label={L.toggle} hint={local ? L.hint : L.shippingHint} />
+      {isGift ? (
+        <QueryGate queries={local ? [zones] : []}>{() => <GiftForm {...props} zones={zones.data ?? []} />}</QueryGate>
+      ) : (
+        <form
+          className="-mt-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            props.onSubmit(null)
+          }}
+        >
+          <ContinueButton loading={props.busy} />
+        </form>
+      )}
+    </div>
+  )
+}
+
+function GiftForm({ value, shippingRecipient, busy, onSubmit, zones }: GiftStepProps & { zones: DeliveryZone[] }) {
+  const { user } = useAuth()
+  const local = shippingRecipient === null
+  const { register, handleSubmit, setValue, control, formState } = useForm<GiftValues>({
+    resolver: zodResolver(local ? localGiftSchema : shippingGiftSchema),
+    defaultValues: value ?? {
+      recipient_name: "",
+      recipient_phone: "",
+      recipient_delivery_zone_id: "",
+      recipient_address: "",
+      wrapping_type: WRAPPING_OPTIONS[0],
+      card_message: "",
+      sender_name: user?.first_name ?? "",
+      hide_sender: false,
+    },
+  })
+  const { errors } = formState
+  const [wrapping, message, sender, hideSender] = useWatch({
+    control,
+    name: ["wrapping_type", "card_message", "sender_name", "hide_sender"],
+  })
+
+  const wrappingField = (
+    <fieldset>
+      <legend className="text-lg leading-[22px] font-normal">{L.wrapping}</legend>
+      <div className="mt-3 flex flex-col gap-2">
+        {WRAPPING_OPTIONS.map((option) => (
+          <ChoiceCard
+            key={option}
+            name="wrapping"
+            checked={wrapping === option}
+            onChange={() => setValue("wrapping_type", option)}
+            className="min-h-[62px] px-[30px]"
+          >
+            <span className="text-lg leading-none font-light text-(--b-text-soft)">{option}</span>
+          </ChoiceCard>
+        ))}
+      </div>
+    </fieldset>
+  )
+
+  const cardFields = (
+    <>
+      <Field label={L.message} error={errors.card_message?.message}>
+        {(ids) => <TextArea {...ids} {...register("card_message")} />}
+      </Field>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+        <Field label={L.sender} error={errors.sender_name?.message} className="min-w-[180px] flex-1">
+          {(ids) => <TextField disabled={hideSender} {...ids} {...register("sender_name")} />}
+        </Field>
+        <Switch
+          checked={hideSender}
+          onChange={(checked) => setValue("hide_sender", checked)}
+          label={L.hideSender}
+          className="h-[52px]"
+        />
+      </div>
+    </>
+  )
+
+  return (
+    <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
+      {!local && (
+        <Notice tone="sand" className="mb-5">
+          {L.sameRecipient(shippingRecipient)}
+        </Notice>
+      )}
+      <div className="grid items-start gap-x-5 gap-y-5 sm:grid-cols-2">
+        {local ? (
+          <>
+            <Column>
+              <Field label={L.name} error={errors.recipient_name?.message}>
+                {(ids) => <TextField {...ids} {...register("recipient_name")} />}
+              </Field>
+              <Field label={L.phone} error={errors.recipient_phone?.message}>
+                {(ids) => <PhoneField {...ids} {...register("recipient_phone")} />}
+              </Field>
+              <Field label={L.zone} error={errors.recipient_delivery_zone_id?.message}>
+                {(ids) => (
+                  <SelectField {...ids} {...register("recipient_delivery_zone_id")}>
+                    <option value="">{CHECKOUT_LABELS.select}</option>
+                    {zones.map((z) => (
+                      <option key={z.id} value={String(z.id)}>
+                        {z.name} · {formatMoney(z.fee)}
+                      </option>
+                    ))}
+                  </SelectField>
+                )}
+              </Field>
+              <Field label={L.address} error={errors.recipient_address?.message}>
+                {(ids) => <TextField {...ids} {...register("recipient_address")} />}
+              </Field>
+              {cardFields}
+            </Column>
+            <Column>
+              {wrappingField}
+              <GiftCard message={message} sender={hideSender ? "" : sender} />
+            </Column>
+          </>
+        ) : (
+          <>
+            {wrappingField}
+            <Column>{cardFields}</Column>
+          </>
+        )}
+      </div>
+      <ContinueButton loading={busy} />
+    </form>
+  )
+}
+
+function Column({ children }: { children: ReactNode }) {
+  return <div className="flex min-w-0 flex-col gap-4">{children}</div>
+}
+
+/** Figma tilted card preview with a pin hole. */
+function GiftCard({ message, sender }: { message: string; sender: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="relative mx-1 mt-8 min-h-[186px] -rotate-[1.5deg] rounded-[14px] border border-(--b-stroke) bg-brand-cream px-6 pt-8 pb-6 shadow-[0_8px_18px_rgb(43_26_20/0.14)]"
+    >
+      <span className="absolute inset-x-0 -top-2.5 mx-auto size-5 rounded-full border-2 border-(--b-stroke) bg-(--b-field)" />
+      <p className="text-lg leading-relaxed font-light wrap-anywhere whitespace-pre-line">{message}</p>
+      {sender && <p className="mt-3 text-base font-light text-(--b-text-soft)">— {sender}</p>}
+    </div>
+  )
+}

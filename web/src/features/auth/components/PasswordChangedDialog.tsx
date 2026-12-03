@@ -13,7 +13,7 @@ import { Dialog } from "radix-ui"
 import { useNavigate } from "react-router-dom"
 import { AUTH_PATHS } from "@/shared/auth"
 import { AUTH_LABELS } from "../labels"
-import { SubmitButton } from "./feedback"
+import { SubmitButton } from "@/shared/ui/feedback"
 
 const L = AUTH_LABELS.forgot
 

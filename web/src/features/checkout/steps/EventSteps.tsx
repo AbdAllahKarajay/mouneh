@@ -1,0 +1,136 @@
+/**
+ * @component EventInfoStep, EventDateStep
+ * @feature checkout
+ * @purpose Event order: step 1 type / guests / phone / zone + address / notes, step 2 event date and time.
+ * @rules - Figma has one «عنوان وموقع المناسبة (منطقة خدمة)» field; the API needs delivery_zone_id + event_address, so the
+ *          zone is a select next to it (ك5).
+ *        - A date before the earliest one (longest lead time) opens the designed «الموعد غير متاح» popup.
+ * @data GET /delivery-zones, GET /delivery/availability (min_date)
+ * @used-by CheckoutFlow
+ * @spec concept §5-ج, §8 · swagger EventDetailInput · Figma «إتمام طلب مناسبة»
+ */
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
+import { formatDay, formatMoney, today } from "@/shared/lib/format"
+import type { DeliveryZone, EventType } from "@/shared/types/api"
+import { Field, PhoneField, SelectField, TextField } from "@/shared/ui/form"
+import { Notice } from "@/shared/ui/Notice"
+import { QueryGate } from "@/shared/ui/QueryGate"
+import { ContinueButton } from "../components/StepCard"
+import { useZones } from "@/shared/address/hooks"
+import { CHECKOUT_LABELS, EVENT_TYPE_LABELS, leadDays } from "../labels"
+import { eventDateSchema, eventInfoSchema, type EventDateValues, type EventInfoValues } from "../schemas"
+
+const L = CHECKOUT_LABELS.event
+
+type InfoProps = {
+  value: EventInfoValues | null
+  onZone: (zoneId: string) => void
+  onSubmit: (values: EventInfoValues) => void
+}
+
+export function EventInfoStep(props: InfoProps) {
+  const zones = useZones()
+  return <QueryGate queries={[zones]}>{() => <InfoForm {...props} zones={zones.data ?? []} />}</QueryGate>
+}
+
+function InfoForm({ value, onZone, onSubmit, zones }: InfoProps & { zones: DeliveryZone[] }) {
+  const { register, handleSubmit, formState } = useForm<EventInfoValues>({
+    resolver: zodResolver(eventInfoSchema),
+    defaultValues: value ?? {
+      guests_count: "",
+      contact_phone: "",
+      delivery_zone_id: "",
+      event_address: "",
+      special_notes: "",
+    },
+  })
+  const { errors } = formState
+  return (
+    <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
+      <fieldset aria-describedby={errors.event_type ? "event-type-error" : undefined}>
+        <legend className="text-lg leading-[22px] font-normal">{L.type}</legend>
+        <div className="mt-3 flex flex-wrap gap-2.5">
+          {(Object.keys(EVENT_TYPE_LABELS) as EventType[]).map((type) => (
+            <label
+              key={type}
+              className="flex h-[45px] cursor-pointer items-center rounded-full border border-(--b-stroke) bg-(--b-field) px-[18px] text-base leading-none font-light transition-colors has-checked:border-brand-burgundy has-checked:bg-brand-burgundy has-checked:text-brand-cream has-focus-visible:ring-2 has-focus-visible:ring-brand-orange"
+            >
+              <input type="radio" value={type} className="sr-only" {...register("event_type")} />
+              {EVENT_TYPE_LABELS[type]}
+            </label>
+          ))}
+        </div>
+        {errors.event_type && (
+          <p id="event-type-error" role="alert" className="mt-2 text-sm leading-tight font-light text-brand-burgundy">
+            {errors.event_type.message}
+          </p>
+        )}
+      </fieldset>
+      <div className="mt-4 grid gap-x-5 gap-y-4 sm:grid-cols-2">
+        <Field label={L.guests} error={errors.guests_count?.message}>
+          {(ids) => <TextField inputMode="numeric" {...ids} {...register("guests_count")} />}
+        </Field>
+        <Field label={L.phone} error={errors.contact_phone?.message}>
+          {(ids) => <PhoneField {...ids} {...register("contact_phone")} />}
+        </Field>
+        <Field label={L.address} error={errors.event_address?.message}>
+          {(ids) => <TextField {...ids} {...register("event_address")} />}
+        </Field>
+        <Field label={L.zone} error={errors.delivery_zone_id?.message}>
+          {(ids) => (
+            <SelectField {...ids} {...register("delivery_zone_id", { onChange: (e) => onZone(e.target.value) })}>
+              <option value="">{CHECKOUT_LABELS.select}</option>
+              {zones.map((z) => (
+                <option key={z.id} value={String(z.id)}>
+                  {z.name} · {formatMoney(z.fee)}
+                </option>
+              ))}
+            </SelectField>
+          )}
+        </Field>
+        <Field label={L.notes} error={errors.special_notes?.message} className="sm:col-span-2">
+          {(ids) => <TextField {...ids} {...register("special_notes")} />}
+        </Field>
+      </div>
+      <ContinueButton />
+    </form>
+  )
+}
+
+type DateProps = {
+  value: EventDateValues | null
+  /** Earliest allowed date from the API; undefined while loading (the server still checks). */
+  minDate: string | undefined
+  leadTime: number
+  busy: boolean
+  onTooEarly: () => void
+  onSubmit: (values: EventDateValues) => void
+}
+
+export function EventDateStep({ value, minDate, leadTime, busy, onTooEarly, onSubmit }: DateProps) {
+  const { register, handleSubmit, formState } = useForm<EventDateValues>({
+    resolver: zodResolver(eventDateSchema),
+    defaultValues: value ?? { event_date: "", event_time: "" },
+  })
+  const { errors } = formState
+  const submit = handleSubmit((values) => (minDate && values.event_date < minDate ? onTooEarly() : onSubmit(values)))
+  return (
+    <form noValidate onSubmit={(event) => void submit(event)}>
+      <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+        <Field label={L.date} error={errors.event_date?.message}>
+          {(ids) => <TextField type="date" min={today()} {...ids} {...register("event_date")} />}
+        </Field>
+        <Field label={L.time} error={errors.event_time?.message}>
+          {(ids) => <TextField type="time" {...ids} {...register("event_time")} />}
+        </Field>
+      </div>
+      {minDate && (
+        <Notice tone="sand" className="mt-4">
+          {L.leadHint(leadDays(leadTime), formatDay(minDate))}
+        </Notice>
+      )}
+      <ContinueButton loading={busy} />
+    </form>
+  )
+}

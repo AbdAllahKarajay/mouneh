@@ -1,9 +1,10 @@
 import { Link, NavLink } from "react-router-dom"
-import { ArrowLeft, ShoppingCart } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Container } from "@/components/shared/Container"
 import { ASSETS } from "@/lib/assets"
 import { cn } from "@/lib/utils"
+import { HeaderActions } from "@/features/header-actions/HeaderActions" // Part B (contract #3)
 import { MobileNav } from "./MobileNav"
 import { MENU_LINKS, PROMO_NAV_LINKS } from "./NavLinks"
 
@@ -59,16 +60,7 @@ export function Navbar() {
                 </Link>
             </Button>
 
-            <Button
-                asChild
-                variant="secondary"
-                size="icon"
-                className="size-10 rounded-[5px] bg-brand-sand text-brand-ink hover:bg-brand-sand/70 xl:size-[50px]"
-            >
-                <Link to="/cart" aria-label="سلة التسوق">
-                <ShoppingCart className="size-[22px]" />
-                </Link>
-            </Button>
+            <HeaderActions />
 
             <MobileNav />
             </div>

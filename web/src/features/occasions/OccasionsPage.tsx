@@ -1,11 +1,10 @@
-import { useRef, useState, type MouseEvent } from "react"
+import { useState } from "react"
 import { Search } from "lucide-react"
 import { Container } from "@/components/shared/Container"
-import { formatPrice } from "@/components/shared/product-detail/detail"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { ASSETS } from "@/lib/assets"
+import { useAddToCart } from "@/shared/cart" // Part B (E5)
 import { OccasionCard } from "./OccasionCard"
 import { OCCASION_TRAY } from "./data"
 
@@ -23,17 +22,13 @@ function normalizeSearch(value: string) {
 
 export function OccasionsPage() {
   const [query, setQuery] = useState("")
-  const [quantity, setQuantity] = useState(0)
-  const [cartOpen, setCartOpen] = useState(false)
-  const cartTrigger = useRef<HTMLButtonElement>(null)
+  const { add } = useAddToCart() // Part B (E5)
   const tray = OCCASION_TRAY
   const search = normalizeSearch(query)
   const results = [tray.name, tray.grandma].some((value) => normalizeSearch(value).includes(search)) ? slots : []
 
-  function addTray(event: MouseEvent<HTMLButtonElement>) {
-    cartTrigger.current = event.currentTarget
-    setQuantity((current) => current + 1)
-    setCartOpen(true)
+  function addTray() {
+    void add(tray.id, { orderType: "event" })
   }
 
   return (
@@ -77,20 +72,6 @@ export function OccasionsPage() {
         <div className="mt-7.5 grid gap-x-4 gap-y-7.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:px-1.5">
           {results.map((slot) => <OccasionCard key={slot} onAdd={addTray} />)}
         </div>
-
-        <Dialog open={cartOpen} onOpenChange={setCartOpen}>
-          <DialogContent showCloseButton={false} onCloseAutoFocus={(event) => {
-            event.preventDefault()
-            cartTrigger.current?.focus()
-          }}>
-            <DialogTitle>سلة المناسبات</DialogTitle>
-            <DialogDescription>صينية {tray.name} · الكمية: {quantity}</DialogDescription>
-            <p className="text-base text-brand-burgundy">المجموع: {formatPrice(quantity * tray.price)}</p>
-            <DialogClose asChild>
-              <Button variant="outline" className="justify-self-end">متابعة التصفح</Button>
-            </DialogClose>
-          </DialogContent>
-        </Dialog>
       </Container>
     </div>
   )

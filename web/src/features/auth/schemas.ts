@@ -6,7 +6,7 @@
  */
 import { z } from "zod"
 import { AUTH_LABELS } from "./labels"
-import { isValidPhone } from "./lib/phone"
+import { isValidPhone } from "@/shared/lib/phone"
 
 const v = AUTH_LABELS.validation
 

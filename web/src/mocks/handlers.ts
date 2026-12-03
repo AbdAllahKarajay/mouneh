@@ -5,6 +5,11 @@ import { subscriptionsHandlers } from "@/mocks/subscriptions"
 import { MOCK_PRODUCTS } from "./data/products"
 import { MOCK_GRANDMAS, findMockVoiceMessage, getMockGrandmaDetail } from "./data/grandmas"
 import { authHandlers } from "@/features/auth/mocks/handlers" // Part B (E3)
+import { accountHandlers } from "@/features/account/mocks/handlers" // Part B (E3)
+import { ordersHandlers } from "@/features/orders/mocks/handlers" // Part B (E3)
+import { mySubscriptionsHandlers } from "@/features/my-subscriptions/mocks/handlers" // Part B (E3)
+import { notificationsHandlers } from "@/features/notifications/mocks/handlers" // Part B (E3)
+import { checkoutHandlers } from "@/features/checkout/mocks/handlers" // Part B (E3)
 
 type Schemas = components["schemas"]
 
@@ -130,7 +135,12 @@ export const handlers = [
   ),
   ...productsHandlers,
   ...grandmasHandlers,
+  ...checkoutHandlers, // Part B (E3) — before subscriptionsHandlers (shared /payments and /payment-methods)
   ...subscriptionsHandlers,
   ...authHandlers, // Part B (E3)
+  ...accountHandlers, // Part B (E3)
+  ...ordersHandlers, // Part B (E3)
+  ...notificationsHandlers, // Part B (E3)
+  ...mySubscriptionsHandlers, // Part B (E3)
 ]
 

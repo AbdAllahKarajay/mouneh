@@ -34,6 +34,9 @@ export type RefreshTokenRequest = Schemas["RefreshTokenRequest"]
 export type Address = Schemas["Address"]
 export type AddressInput = Schemas["AddressInput"]
 export type Notification = Schemas["Notification"]
+export type NotificationType = Schemas["NotificationType"]
+export type UpdateProfileRequest = Schemas["UpdateProfileRequest"]
+export type ChangePasswordRequest = Schemas["ChangePasswordRequest"]
 
 // Checkout reference data (Part B)
 export type DeliveryZone = Schemas["DeliveryZone"]
@@ -47,10 +50,24 @@ export type OrderStatus = Schemas["OrderStatus"]
 export type PaymentStatus = Schemas["PaymentStatus"]
 export type Order = Schemas["Order"]
 export type OrderSummary = Schemas["OrderSummary"]
+export type OrderItem = Schemas["OrderItem"]
+export type Review = Schemas["Review"]
+export type OrderReviewsInput = Schemas["OrderReviewsInput"]
 export type CheckoutRequest = Schemas["CheckoutRequest"]
 export type CreateOrderRequest = Schemas["CreateOrderRequest"]
+export type EventType = Schemas["EventType"]
+export type DeliveryPeriod = Schemas["DeliveryPeriod"]
+export type PaymentTransaction = Schemas["PaymentTransaction"]
+export type PaymentInitiation = Schemas["PaymentInitiation"]
 export type OrderPreview = Schemas["OrderPreview"]
 // PackagingOption (contract #10): no schema in Swagger v3.3.4 — open question س12.
+
+// Subscriptions (customer account)
+export type Subscription = Schemas["Subscription"]
+export type SubscriptionStatus = Schemas["SubscriptionStatus"]
+export type SubscriptionDelivery = Schemas["SubscriptionDelivery"]
+export type SubscriptionDeliveryStatus = Schemas["SubscriptionDeliveryStatus"]
+export type SubscriptionCancellationRequest = Schemas["SubscriptionCancellationRequest"]
 
 // Catalog (owned by Part A — re-exported read-only for the cart)
 export type Product = Schemas["Product"]

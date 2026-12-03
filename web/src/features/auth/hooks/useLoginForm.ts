@@ -14,7 +14,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useLocation, useNavigate } from "react-router-dom"
 import { readReturnTo, useAuth } from "@/shared/auth"
 import { applyApiError } from "../lib/form-errors"
-import { toApiPhone } from "../lib/phone"
+import { toApiPhone } from "@/shared/lib/phone"
 import { loginSchema, type LoginValues } from "../schemas"
 
 export function useLoginForm() {

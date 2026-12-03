@@ -11,7 +11,7 @@
 
 ## المصادر
 - `docs/concept.md` — المتطلبات (الفهرس في الخطة §6.0؛ اقرأ القسم المطلوب فقط).
-- `docs/api/swagger.yaml` (v3.3.4، **المرجع الوحيد**؛ `docs/swagger.yaml` v3.0.0 قديم لـ A — تجاهله) — لا تقرأه كاملاً ولا تعدّله. ابدأ بـ `docs/api/ENDPOINTS.md` (مولَّد: `python -I docs/api/gen-endpoints-index.py`) ثم `sed -n 'L,+60p'`.
+- `docs/api/swagger.yaml` (v3.4.0، **المرجع الوحيد**؛ `docs/swagger.yaml` v3.0.0 قديم لـ A — تجاهله) — لا تقرأه كاملاً ولا تعدّله. ابدأ بـ `docs/api/ENDPOINTS.md` (مولَّد: `python -I docs/api/gen-endpoints-index.py`) ثم `sed -n 'L,+60p'`.
 - `docs/reference-admin/` — قالب طريقة العمل فقط.
 - **Figma هو التصميم المرجعي:** نفّذه كما هو. **ملف Figma قراءة فقط** — لا تحرير، لا كتابة، لا سحب، لا حذف، لا تعليق، لا تغيير متغيرات.
 - الأولوية: concept > تقسيم العمل > Swagger > Figma > الخطة. **التعارض لا يُحل ذاتياً:** يُكتب في §12 ويُرفع لـ Farah.
@@ -43,12 +43,17 @@
 فوق كل Component/Hook/Page/Service/ملف api/store (صيغة الخطة §13). **يُحدَّث عند كل تعديل، واقرأه بدل قراءة الكود.**
 
 ## الحالة
-- **الفرع:** `feat/web-b-auth`.
+- **الفرع:** `feat/web-api-integration` (فوق `feat/web-b-account-orders`).
 - **آخر مهمة:** WB-01 ✅ (2026-12-01): `src/shared/{api,types/api,auth,cart}`. استورد من `@/shared/api`، `@/shared/auth`، `@/shared/cart`، `@/shared/types/api`.
 - **سلة الزائر (س14):** الإضافة بلا حساب؛ الدخول عند Checkout؛ `requireLogin()` للاشتراك والـ Checkout فقط.
-- **WB-02 ✅:** `src/features/auth/` — مكونات الفورم المشتركة في `components/fields.tsx` و`feedback.tsx` (أعد استخدامها). ألوان Figma الناقصة كمتغيرات في `src/shared/styles/b-tokens.css` (`bg-(--b-surface)`…). بيانات الـ mock للتجربة في رأس `features/auth/mocks/auth-mock-db.ts`.
+- **WB-02 ✅:** `src/features/auth/` — مكونات الفورم المشتركة في `components/fields.tsx`، و`SubmitButton/FormAlert` في `shared/ui/feedback.tsx`. ألوان Figma الناقصة كمتغيرات في `src/shared/styles/b-tokens.css` (`bg-(--b-surface)`…). بيانات الـ mock للتجربة في رأس `features/auth/mocks/auth-mock-db.ts`.
 - **تحديث 2026-12-02:** التصميم الجديد للـ Auth أعلى `docs/figma-auth-report.md`؛ الباك المحلي عبر `.env.local` (`VITE_API_BASE_URL=http://localhost:3000/api/v1`، MSW يبقى لصفحات A)؛ ملاحظات الباك `docs/backend-auth-findings.md`. رسائل الأخطاء دائماً عبر `userMessage` (الباك يرسل 422 بالإنجليزية).
 - **WB-03 ✅:** `/forgot-password` (4 خطوات). Auth كاملة (4 نقاط).
-- **التالي:** WB-04 (الجلسة: `RequireAuth` + return-to) ثم WB-05 السلة — فرع جديد من `main` لكل ميزة.
+- **2026-12-03 ✅:** `/cart` و`/checkout` (عادي/مجدول/شحن/مناسبة، نوع الطلب من السلة) و`HeaderActions`. المشترك: `shared/ui/{form,feedback,Popup,SummaryCard}`، `shared/lib/{format,phone}`، `shared/auth/RequireAuth`. مفاتيح تجربة الـ mock في رأس `features/checkout/mocks/handlers.ts`؛ ملء السلة للتطوير: `/cart?demo=regular|scheduled|shipping|event`. الأسئلة ك1–ك11 في الخطة §12.
+- **2026-12-03 ✅:** `/account` (ملف، عناوين، طلباتي، تفاصيل، اشتراكاتي) و`/notifications` (صفحة مستقلة من الهيدر). المشترك: `shared/address`، `shared/notifications`، `shared/ui/{IconDialog,QueryGate,Notice,OtpCodeInput}`. طلبات الـ mock وأرقامها في رأس `features/orders/mocks/handlers.ts` (`localStorage mouneh.mock.live=1` يحرّك الطلب 10250 لمشاهدة التتبع).
+- **ربط الباك (2026-12-03):** سياسات الكاش `shared/api/query-config.ts` والمفاتيح `query-keys.ts`؛ `useSessionCache` يمسح الكاش عند تغيّر المستخدم؛ التقارير `docs/{BACKEND_NOTES,API_INTEGRATION_REPORT,TEST_SCENARIOS,PERFORMANCE_STORIES,BACKEND_MESSAGE}.md`.
+- **قرار Farah:** نمشي حسب الباك مؤقتاً (لا هدية شحن `GIFT_ALLOWED`، موعد يُصنع بالطلب اختياري) حتى يردّ فريق الباك.
+- **أضف إلى السلة:** أزرار A تستدعي `useAddToCart().add(id)`؛ الرسائل والتعارض في `CartFeedback` (داخل HeaderActions). منتجات A الوهمية عبر `dev-mock-product.ts` بالتطوير فقط.
+- **التالي:** رد الباك، ثم قرارات ك1–ك11 وط1–ط6 (الخطة §12)، ثم التجربة على الباك الحقيقي.
 - **التجربة:** MSW لا يعمل في متصفح Claude المدمج (Service Worker) — جرّب في Chrome على `localhost:5173`.
 - **lint:** 3 أخطاء قائمة في `components/ui` (ملفات A) — ليست من B.

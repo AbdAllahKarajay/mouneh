@@ -10,8 +10,10 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom"
 import { readReturnTo } from "./auth-redirect"
 import { useAuthStore } from "./auth-store"
+import { useSessionCache } from "./useSessionCache"
 
 export function GuestOnly() {
+  useSessionCache()
   const isLoggedIn = useAuthStore((s) => s.user !== null)
   const { search } = useLocation()
   return isLoggedIn ? <Navigate to={readReturnTo(search)} replace /> : <Outlet />

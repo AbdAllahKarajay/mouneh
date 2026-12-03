@@ -14,12 +14,12 @@ import type { AddCheck, Cart, CartItem, CartScheduling } from "./cart-types"
 
 export function toCartItem(product: Product, quantity: number): CartItem {
   return {
-    productId: product.id,
+    productId: String(product.id), // the Backend may send numeric ids
     name: product.name,
     imageUrl: product.images[0]?.image_url ?? null,
     unitPrice: product.price,
     saleUnit: product.sale_unit,
-    grandma: { id: product.grandma.id, name: product.grandma.name },
+    grandma: { id: String(product.grandma.id), name: product.grandma.name },
     isBox: product.is_box,
     fulfillmentType: product.fulfillment_type,
     allowScheduling: product.allow_scheduling,
@@ -44,7 +44,7 @@ export function checkAdd(cart: Cart, product: Product, orderType: OrderType): Ad
   if (cart.items.length === 0) return { status: "ok" }
 
   if (cart.orderType !== orderType) return { status: "conflict", reason: "order_type" }
-  if (cart.items[0].grandma.id !== product.grandma.id) return { status: "conflict", reason: "grandma" }
+  if (cart.items[0].grandma.id !== String(product.grandma.id)) return { status: "conflict", reason: "grandma" }
 
   const traits: SchedulingTraits = {
     fulfillmentType: product.fulfillment_type,

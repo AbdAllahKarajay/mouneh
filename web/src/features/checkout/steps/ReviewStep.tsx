@@ -1,0 +1,40 @@
+/**
+ * @component ReviewStep
+ * @feature checkout
+ * @purpose Step 5: one line per previous step and the confirm button with the server total.
+ * @used-by CheckoutFlow
+ * @spec Figma «مراجعة الطلب»
+ */
+import { formatMoney } from "@/shared/lib/format"
+import { SubmitButton } from "@/shared/ui/feedback"
+import { CHECKOUT_LABELS } from "../labels"
+
+const L = CHECKOUT_LABELS.review
+
+type ReviewStepProps = { rows: { label: string; value: string }[]; total: number; busy: boolean; onConfirm: () => void }
+
+export function ReviewStep({ rows, total, busy, onConfirm }: ReviewStepProps) {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        onConfirm()
+      }}
+    >
+      <dl>
+        {rows.map((row) => (
+          <div
+            key={row.label}
+            className="flex min-h-[52px] items-center justify-between gap-4 border-b border-dashed border-brand-sand py-3 text-lg leading-snug font-light last:border-0"
+          >
+            <dt className="shrink-0 text-(--b-text-soft)">{row.label}</dt>
+            <dd className="min-w-0 text-end wrap-anywhere">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <SubmitButton loading={busy} className="mt-4">
+        {L.confirm(formatMoney(total))}
+      </SubmitButton>
+    </form>
+  )
+}

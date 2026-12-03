@@ -29,6 +29,7 @@ import { productLabels } from "@/features/products/labels"
 import { ProductDetailsPage } from "@/features/products/pages/ProductDetailsPage"
 import { ProductFormPage } from "@/features/products/pages/ProductFormPage"
 import { ProductsPage } from "@/features/products/pages/ProductsPage"
+import { GrandmaDuesReportPage } from "@/features/reports/pages/GrandmaDuesReportPage"
 import { subscriptionLabels } from "@/features/subscriptions/labels"
 import { CustomerSubscriptionsPage } from "@/features/subscriptions/pages/CustomerSubscriptionsPage"
 import { SubscriptionCancellationsPage } from "@/features/subscriptions/pages/SubscriptionCancellationsPage"
@@ -65,5 +66,8 @@ export const partARoutes: RouteObject[] = [
       },
     ],
   }]),
-  sectionRoute(getSidebarItem(ROUTES.reports)),
+  sectionRoute(getSidebarItem(ROUTES.reports), [{
+    element: <RequirePermission requirement={{ requiredPermission: PERMISSIONS.reportsGrandmaDues }} />,
+    children: [{ index: true, element: <GrandmaDuesReportPage /> }],
+  }]),
 ]

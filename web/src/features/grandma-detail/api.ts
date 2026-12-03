@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
 import { apiClient as http } from "@/shared/api/api-client"
 import type { operations } from "@/shared/types/api/schema"
@@ -32,10 +32,10 @@ export async function getVoiceMessage(uuid: string, signal?: AbortSignal) {
   return data
 }
 
-export function useVoiceMessage(uuid: string) {
+export function useVoiceMessage(uuid?: string) {
   return useQuery({
     queryKey: ["voice-message", uuid],
-    queryFn: ({ signal }) => getVoiceMessage(uuid, signal),
+    queryFn: uuid ? ({ signal }) => getVoiceMessage(uuid, signal) : skipToken,
     retry: retryPublicResource,
   })
 }

@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { AVAILABILITY_OPTIONS } from "../data"
-import type { FiltersState, Option, ProductAvailability, ProductSort } from "../types"
+import type { FiltersState, Option, ProductAvailability } from "../types"
 
 const sectionClass = "border-t border-brand-sand pt-4"
 const sectionTitleClass = "mb-2 p-0 text-right text-lg/none font-light tracking-normal text-[#2b1a14]"
@@ -21,10 +21,6 @@ const inputClass = "size-4 shrink-0 cursor-pointer accent-brand-burgundy"
 const filterButtonClass = "h-[50px] w-full cursor-pointer gap-2.5 rounded-lg px-6 py-2.5 text-xl/none font-bold tracking-normal"
 const selectItemClass =
   `h-10 rounded-sm px-3.5 py-2.5 ${optionTextClass} data-[state=checked]:bg-brand-olive/25 data-[state=checked]:text-brand-olive focus:bg-brand-olive/25 focus:text-brand-olive! [&>span]:text-inherit! [&>span:first-child]:hidden`
-const sortOptions: Option<ProductSort>[] = [
-  { id: "most_ordered", label: "الأكثر طلباً" }, { id: "price_asc", label: "السعر من الأقل" },
-  { id: "price_desc", label: "السعر من الأعلى" }, { id: "rating", label: "الأعلى تقييماً" },
-]
 
 type FilterSelectProps = {
   id: string
@@ -198,9 +194,6 @@ export function ProductFilters({
         >
           <FilterOptionsStatus status={seasonStatus} empty={seasonOptions.length === 0} label="المواسم" emptyMessage="لا توجد مواسم متاحة." onRetry={onRetrySeasons} />
         </FilterSelect>
-
-        <FilterSelect id="filter-sort" label="الفرز" allLabel="الأحدث" options={sortOptions} value={value.sort && value.sort !== "newest" ? value.sort : "all"}
-          onChange={(id) => onChange({ sort: sortOptions.find((option) => option.id === id)?.id })} />
 
         <div className={sectionClass}>
           <fieldset>

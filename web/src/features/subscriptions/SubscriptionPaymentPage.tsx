@@ -1,3 +1,9 @@
+/**
+ * @page SubscriptionPaymentPage
+ * @feature subscriptions
+ * @purpose Start a subscription payment and show the result confirmed by the API.
+ * @spec POST /payments, GET /payments/{paymentId}, GET /subscriptions/{subscriptionId}
+ */
 import { useEffect, useState } from "react"
 import type { FormEvent } from "react"
 import { useIsMutating, useQueryClient } from "@tanstack/react-query"
@@ -8,28 +14,33 @@ import { Container } from "@/components/shared/Container"
 import { Breadcrumb } from "@/components/shared/product-detail/Breadcrumb"
 import { Button } from "@/components/ui/button"
 import { getSubscriptionErrorMessage, subscriptionPaymentKey, useInitiatePayment, usePaymentMethods, usePendingSubscription } from "@/features/subscriptions/api"
+import { PaymentResultDialog } from "@/features/subscriptions/components/PaymentResultDialog"
 import { SubscriptionCardDetails } from "@/features/subscriptions/components/SubscriptionCardDetails"
 import { SubscriptionStepper } from "@/features/subscriptions/components/SubscriptionStepper"
 import { SubscriptionSummary } from "@/features/subscriptions/components/SubscriptionSummary"
 import { ROUTES } from "@/lib/routes"
 import { usePaymentStatus } from "@/features/payments/usePaymentStatus"
 import { SubscriptionLoading } from "@/features/subscriptions/components/SubscriptionLoading"
+import { queryKeys } from "@/shared/api"
+import { useAuthStore } from "@/shared/auth/auth-store"
 
 type Schemas = components["schemas"]
 const expiredMessage = "انتهت مهلة الدفع لهذا الاشتراك."
 
 export function SubscriptionPaymentPage() {
   const { planId = "" } = useParams()
-  const { state } = useLocation()
+  const { state }: { state: unknown } = useLocation()
   const [params] = useSearchParams()
-  const subscriptionId = params.get("subscription_id") ?? (typeof state?.subscriptionId === "string" ? state.subscriptionId : "")
+  const stateSubscriptionId = state && typeof state === "object" && "subscriptionId" in state &&
+    typeof state.subscriptionId === "string" ? state.subscriptionId : ""
+  const subscriptionId = params.get("subscription_id") ?? stateSubscriptionId
   const { data: checkout, isPending, refetch } = usePendingSubscription(subscriptionId)
   const subscription = checkout?.subscription
 
   if (!planId) return <Navigate to={ROUTES.subscriptions} replace />
   if (!subscriptionId) return <Navigate to={ROUTES.subscriptionCheckout(planId)} replace />
   if (!subscription) return <SubscriptionLoading pending={isPending} retry={() => refetch()} />
-  if (String(subscription.plan.id) !== planId || subscription.status !== "pending_payment") return <Navigate to={"/account/subscriptions/" + subscription.id} replace />
+  if (String(subscription.plan.id) !== planId) return <Navigate to={"/account/subscriptions/" + subscription.id} replace />
 
   return <PaymentContent key={subscription.id} subscription={subscription} transaction={checkout.transaction} />
 }
@@ -38,36 +49,58 @@ function PaymentContent({ subscription, transaction }: {
   subscription: Schemas["Subscription"]
   transaction?: Schemas["PaymentTransaction"]
 }) {
-  const { id, plan, payment_deadline, payment_method } = subscription
+  const { id, plan, payment_deadline, payment_method, status } = subscription
+  const pending = status === "pending_payment"
   const methods = usePaymentMethods()
   const initiatePayment = useInitiatePayment(id)
-  const payment = usePaymentStatus(transaction?.id, transaction?.status === "pending")
-  const confirmedTransaction = payment.data ?? transaction
+  const payment = usePaymentStatus(transaction?.id, pending && transaction?.status === "pending")
+  const confirmedTransaction = transaction?.status === "pending" ? payment.data ?? transaction : transaction
   const queryClient = useQueryClient()
+  const userId = useAuthStore((state) => state.user?.id)
   const mutationFilter = { mutationKey: subscriptionPaymentKey(id), exact: true }
   const isPaying = useIsMutating(mutationFilter) > 0
   const [selectedId, setSelectedId] = useState(payment_method?.id)
   const [now, setNow] = useState(Date.now)
+  const [dismissedResult, setDismissedResult] = useState<string>()
   const deadline = payment_deadline ? Date.parse(payment_deadline) : Infinity
   const expired = deadline <= now
   const hasTransaction = Boolean(confirmedTransaction && confirmedTransaction.status !== "failed")
   const selectedMethod = methods.data?.find((method) => method.id === selectedId) ?? methods.data?.[0]
   const displayedMethodId = hasTransaction ? transaction?.payment_method_id : selectedMethod?.id
   const paymentError = initiatePayment.error && getSubscriptionErrorMessage(initiatePayment.error)
+  const succeeded = status === "active" || (pending && confirmedTransaction?.status === "succeeded")
+  // The contract uses the same status for automatic expiry and approved cancellations.
+  const timedOut = status === "cancelled" && Date.parse(subscription.updated_at) >= deadline &&
+    confirmedTransaction?.status !== "succeeded" &&
+    !subscription.cancellation_requests?.some((request) => request.status === "approved")
+  const failed = pending && !expired && confirmedTransaction?.status === "failed"
+  const result = succeeded ? "succeeded" : timedOut ? "timeout" : failed ? "failed" : undefined
+  const resultKey = result && (result === "failed" ? `failed:${confirmedTransaction?.id}` : result)
+  const showResult = resultKey !== undefined && resultKey !== dismissedResult
 
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [])
 
   useEffect(() => {
-    if (!Number.isFinite(deadline) || expired) return
+    if (!pending || !Number.isFinite(deadline) || expired) return
     const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, Math.min(deadline - Date.now(), 2_147_483_647)))
     return () => window.clearTimeout(timer)
-  }, [deadline, expired, now])
+  }, [deadline, expired, now, pending])
+
+  useEffect(() => {
+    if (succeeded || timedOut) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions.all(userId) })
+    }
+  }, [queryClient, succeeded, timedOut, userId])
 
   function submitPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (hasTransaction || methods.isError || queryClient.isMutating(mutationFilter)) return
+    startPayment()
+  }
+
+  function startPayment() {
+    if (!pending || hasTransaction || methods.isError || queryClient.isMutating(mutationFilter)) return
     if (deadline <= Date.now()) {
       setNow(Date.now())
       return
@@ -76,6 +109,12 @@ function PaymentContent({ subscription, transaction }: {
 
     initiatePayment.mutate(selectedMethod.id)
   }
+
+  function dismissResult() {
+    setDismissedResult(resultKey)
+  }
+
+  if (!pending && !showResult) return <Navigate to={"/account/subscriptions/" + id} replace />
 
   return (
     <div dir="rtl" className="min-h-full font-sans text-brand-ink">
@@ -109,7 +148,7 @@ function PaymentContent({ subscription, transaction }: {
               )}
               {methods.isSuccess && methods.data.length === 0 && <p role="status" className="mt-4 text-brand-burgundy">لا توجد طريقة دفع إلكترونية متاحة حالياً.</p>}
               {methods.isSuccess && methods.data.length > 0 && (
-                <fieldset aria-labelledby="subscription-payment-methods" disabled={expired || hasTransaction || isPaying} className="mt-4 grid gap-2">
+                <fieldset aria-labelledby="subscription-payment-methods" disabled={!pending || expired || hasTransaction || isPaying} className="mt-4 grid gap-2">
                   {methods.data.map((method) => (
                     <label key={method.id} className="flex min-h-[69px] cursor-pointer items-center gap-3 rounded-lg border border-[#dfceb2] bg-brand-paper px-[15px] py-3 has-checked:border-brand-olive has-checked:bg-[#edf0e2]">
                       <input type="radio" name="payment-method" value={method.id} checked={displayedMethodId === method.id} onChange={() => setSelectedId(method.id)} className="size-[18px] shrink-0 accent-brand-olive" />
@@ -124,7 +163,7 @@ function PaymentContent({ subscription, transaction }: {
               <SubscriptionCardDetails
                 planId={plan.id}
                 isPaying={isPaying}
-                paymentDisabled={!selectedMethod || methods.isError || expired || hasTransaction || isPaying}
+                paymentDisabled={!pending || !selectedMethod || methods.isError || expired || hasTransaction || isPaying}
               />
             </section>
             {expired && !hasTransaction && <p role="alert" className="text-brand-burgundy">{expiredMessage}</p>}
@@ -132,12 +171,21 @@ function PaymentContent({ subscription, transaction }: {
             {confirmedTransaction?.status === "pending" && <p role="status" className="text-brand-olive">معاملة الدفع قيد الانتظار.</p>}
             {confirmedTransaction?.status === "succeeded" && <p role="status" className="text-brand-olive">تم تأكيد معاملة الدفع. <Link className="underline" to={"/account/subscriptions/" + id}>عرض الاشتراك</Link></p>}
             {confirmedTransaction?.status === "failed" && !paymentError && !expired && <p role="alert" className="text-brand-burgundy">{confirmedTransaction.failure_reason || "تعذّر إتمام الدفع. جرّب مرة ثانية."}</p>}
-            {payment.isError && <p role="alert">{getSubscriptionErrorMessage(payment.error)} <button type="button" className="underline" onClick={() => void payment.refetch()}>إعادة التحقق</button></p>}
+            {transaction?.status === "pending" && payment.isError && <p role="alert">{getSubscriptionErrorMessage(payment.error)} <button type="button" className="underline" onClick={() => void payment.refetch()}>إعادة التحقق</button></p>}
           </form>
 
           <SubscriptionSummary subscription={subscription} />
         </div>
       </Container>
+      {showResult && result === "failed" && (
+        <PaymentResultDialog result={result} planId={plan.id} onClose={dismissResult} onRetry={() => {
+          dismissResult()
+          startPayment()
+        }} />
+      )}
+      {showResult && (result === "succeeded" || result === "timeout") && (
+        <PaymentResultDialog result={result} planId={plan.id} onClose={dismissResult} />
+      )}
     </div>
   )
 }

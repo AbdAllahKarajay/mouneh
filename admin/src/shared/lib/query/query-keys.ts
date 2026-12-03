@@ -20,6 +20,9 @@ export function normalizeParams(params: object, defaults: object = {}): QueryPar
 
 export const queryKeys = {
   dashboard: () => ["dashboard"] as const,
+  reports: {
+    grandmaDues: (params: QueryParams) => ["reports", "grandma-dues", params] as const,
+  },
   orders: {
     /** Every orders list: the table, and the orders inside a customer profile. */
     lists: () => ["orders", "list"] as const,

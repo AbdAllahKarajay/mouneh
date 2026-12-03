@@ -1,27 +1,31 @@
 import { useRef, useState } from "react"
-import { Pause, Play } from "lucide-react"
+import { Pause } from "lucide-react"
 import { isNotFound, useVoiceMessage } from "../api"
 import type { GrandmaDetail } from "../data"
 
 type AudioStoryProps = {
-  audio: GrandmaDetail["audio"][number]
+  name: string
+  audio?: GrandmaDetail["audio"][number]
 }
 
-export function AudioStory({ audio }: AudioStoryProps) {
+const preview = "٢:٢٠ · «تيتا طبخت... وانت عليك تاكل»"
+
+export function AudioStory({ name, audio }: AudioStoryProps) {
   const ref = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [playbackError, setPlaybackError] = useState(false)
-  const message = useVoiceMessage(audio.uuid)
-  const loading = message.isPending || (message.isFetching && message.isError)
-  const unavailable = message.isError && isNotFound(message.error)
-  const src = message.isSuccess ? message.data.audio_url.trim() : ""
-  const canRetry = message.isError && !unavailable
-  const title = message.data?.title ?? audio.title
+  const message = useVoiceMessage(audio?.uuid)
+  const src = message.data?.audio_url?.trim()
+  const loading = !src && Boolean(audio?.uuid) && (message.isPending || (message.isFetching && message.isError))
+  const canRetry = !src && message.isError && !isNotFound(message.error)
+  const title = message.data?.title?.trim() || audio?.title.trim() || `اسمع ${name}`
+  const details = [audio?.duration, audio?.quote].filter(Boolean).join(" · ")
+  const subtitle = details || (src ? "" : preview)
   const status = loading ? "جاري تحميل الرسالة الصوتية…"
-    : unavailable || (message.isSuccess && !src) ? "الرسالة الصوتية غير متاحة."
     : canRetry ? "تعذّر تحميل الرسالة الصوتية. جرّب مرة ثانية."
+    : !src ? "الرسالة الصوتية غير متاحة."
     : playbackError ? "تعذّر تشغيل الرسالة الصوتية. جرّب مرة ثانية."
-    : title
+    : undefined
 
   function onPlaybackError() {
     setPlaying(false)
@@ -49,7 +53,7 @@ export function AudioStory({ audio }: AudioStoryProps) {
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-lg bg-brand-sand px-4 py-3">
+    <div className="flex min-h-[61px] w-full max-w-[345px] items-center justify-center gap-[25px] rounded-full bg-brand-sand px-3">
       {src && (
         <audio
           ref={ref}
@@ -68,27 +72,27 @@ export function AudioStory({ audio }: AudioStoryProps) {
         onClick={() => void toggle()}
         disabled={loading || (!src && !canRetry)}
         aria-label={playing ? "إيقاف الرسالة الصوتية" : canRetry ? "إعادة تحميل الرسالة الصوتية" : title}
-        className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-brand-burgundy text-white transition-colors outline-none hover:bg-[#5f1620] focus-visible:ring-2 focus-visible:ring-brand-burgundy/50"
+        title={status}
+        className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-brand-burgundy text-brand-cream transition-colors outline-none enabled:cursor-pointer enabled:hover:bg-[#5f1620] focus-visible:ring-2 focus-visible:ring-brand-burgundy/50"
       >
         {playing ? (
-          <Pause className="size-4 fill-current" />
+          <Pause aria-hidden="true" className="size-3 fill-current" />
         ) : (
-          <Play className="size-4 fill-current" />
+          <span aria-hidden="true" className="size-2.5 translate-x-px bg-current [clip-path:polygon(0_0,100%_50%,0_100%)]" />
         )}
       </button>
 
-      <div className="flex min-w-0 flex-col gap-2">
-        {/* 20px / 300 / #2B1A14 */}
-        <span aria-live="polite" className="text-xl leading-none font-light text-brand-ink">
-          {status}
+      <div className="flex w-[216px] min-w-0 flex-col gap-4 py-1 text-start">
+        <span className="-my-1 translate-y-px truncate py-1 text-xl leading-none font-light text-brand-ink" title={title}>
+          {title}
         </span>
-        {/* 16px / 300 / #766357 */}
-        {(audio.quote || audio.duration) && (
-          <span className="text-base leading-none font-light text-[#766357]">
-            {[audio.quote, audio.duration].filter(Boolean).join(" · ")}
+        {subtitle && (
+          <span className="-my-1 truncate py-1 text-base leading-none font-light text-[#766357]" title={subtitle}>
+            {subtitle}
           </span>
         )}
       </div>
+      <span role="status" className="sr-only">{status}</span>
     </div>
   )
 }

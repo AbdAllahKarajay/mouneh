@@ -187,7 +187,7 @@ function BoxForm({ boxId, initial, onClose }: { boxId: string | null; initial: V
     <FormDialog
       wide
       title={boxId ? F.editTitle : F.addTitle}
-      description={`${F.description} ${F.sharedNote}`}
+      description={F.description}
       onClose={onClose}
       onSubmit={async () => {
         const next = validate(v)

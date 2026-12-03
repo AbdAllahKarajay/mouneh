@@ -6,7 +6,7 @@ import { toSubscriptionPlanView } from "@/features/subscriptions/mappers"
 import { listPaymentMethods } from "@/features/checkout/api"
 import { createPayment } from "@/features/payments/api"
 import { useAuthStore } from "@/shared/auth/auth-store"
-import { QUERY_POLICY, queryKeys } from "@/shared/api"
+import { QUERY_POLICY, queryKeys, toApiError } from "@/shared/api"
 
 type Schemas = components["schemas"]
 type SubscriptionCheckout = {
@@ -124,6 +124,12 @@ export function useInitiatePayment(subscriptionId: string) {
       queryClient.setQueryData<SubscriptionCheckout>(checkoutKey, (checkout) =>
         checkout && { ...checkout, transaction },
       )
+    },
+    onError: (error) => {
+      const { status } = toApiError(error)
+      if (status === 409 || status === 0 || status >= 500) {
+        return queryClient.invalidateQueries({ queryKey: subscriptionCheckoutKey(userId, subscriptionId), exact: true })
+      }
     },
   })
 }

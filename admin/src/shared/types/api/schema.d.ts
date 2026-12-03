@@ -574,9 +574,12 @@ export interface paths {
         /**
          * Re-validate the cart and price it (no order is created)
          * @description The cart is in LocalStorage (§5). The backend re-checks products, prices, stock, channel, single grandma, zone,
-         *     country, dates and gift rules. It returns totals, backend-derived `is_scheduled`, the auto-assigned delivery date
-         *     and the fee. `payment_method_id` is not sent on preview. Insufficient stock returns `422 ORDER_VALIDATION_FAILED`
-         *     with `details[].code = OUT_OF_STOCK`. The same rules run again in `POST /orders`.
+         *     country, dates and gift rules. It returns totals, backend-derived `is_scheduled`, and the fee. For `regular` orders
+         *     without a made-to-order line, an omitted delivery schedule gets the auto-assigned nearest delivery date and
+         *     period (ADR-021). A cart with any `made_to_order` item requires **both** `delivery_date` and `delivery_period_id`
+         *     (`SCHEDULING_REQUIRED` when both are omitted). `payment_method_id` is not sent on preview. Insufficient stock
+         *     returns `422 ORDER_VALIDATION_FAILED` with `details[].code = OUT_OF_STOCK`. The same rules run again in
+         *     `POST /orders`.
          */
         post: operations["previewOrder"];
         delete?: never;
@@ -605,7 +608,8 @@ export interface paths {
          *     transaction reserves stock when applicable and inserts the initial `OrderStatusHistory` row for `pending`.
          *     `payment_method_id` is required for every order type. Regular orders may be cash or electronic; shipping and
          *     event orders must be electronic. Whenever payment succeeds (electronic via webhook, or cash marked `paid`), the
-         *     order automatically moves to `confirmed` / `paid`. One order row holds every order type.
+         *     order automatically moves to `confirmed` / `paid`. One order row holds every order type. Checkout validation
+         *     matches `POST /orders/preview`, including mandatory scheduling when any item is `made_to_order`.
          */
         post: operations["createOrder"];
         delete?: never;
@@ -672,8 +676,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start an electronic payment
-         * @description Creates a `PaymentTransaction` for an `order_id` (ADR-020) or a `subscription_id`. The server computes the amount. A successful webhook sets `payment_status = paid` and automatically moves the linked order to `confirmed` (inserting an `OrderStatusHistory` row with `changed_by = null` and notifying the customer). Payment method must be active and electronic.
+         * Start or resume an electronic payment
+         * @description Starts a payment for an `order_id` (ADR-020) or a `subscription_id`. The server computes the amount and requires an active electronic method.
+         *     Repeating the request with the same method and amount returns the existing pending transaction and its stored payment URL when available.
+         *     Use `payment_url` to open the hosted checkout. When configured, the backend supplies `PAYMENT_RETURN_URL` with `payment_id` to the gateway. The client polls `GET /payments/{paymentId}` for status after returning. Only a verified gateway event records successful payment.
+         *     A successful webhook sets `payment_status = paid` and confirms the linked order, recording status history and notifying the customer.
          */
         post: operations["createPayment"];
         delete?: never;
@@ -1226,7 +1233,7 @@ export interface paths {
         put?: never;
         /**
          * Upload a product or subscription plan image
-         * @description Stores the image in Amazon S3 in production and returns a stable URL for a product or subscription plan image.
+         * @description Stores the image through the configured media provider and returns a stable URL for a product or subscription plan image.
          *     Accepts JPEG, PNG, or WebP up to 5 MiB. The server checks actual file content and size and chooses the storage name (ADR-026).
          */
         post: operations["adminUploadProductImage"];
@@ -1247,7 +1254,7 @@ export interface paths {
         put?: never;
         /**
          * Upload a grandma voice recording
-         * @description Stores the recording in Amazon S3 in production and returns a stable URL for VoiceMessageInput.audio_url.
+         * @description Stores the recording through the configured media provider and returns a stable URL for VoiceMessageInput.audio_url.
          *     Accepts MP3 or M4A up to 20 MiB. The server checks actual file content and size and chooses the storage name (ADR-026).
          */
         post: operations["adminUploadGrandmaAudio"];
@@ -2564,12 +2571,20 @@ export interface components {
         PaymentInitiation: {
             transaction: components["schemas"]["PaymentTransaction"];
             /**
-             * @description Transient and not stored. Provider-specific data the client needs to complete the payment
-             *     (redirect URL, client token). The shape is TBD (M-05).
+             * Format: uri
+             * @description HTTPS hosted checkout URL for the pending session, when provided by the adapter.
              */
-            gateway_action?: {
+            payment_url: string | null;
+            /**
+             * @description Adapter-specific action data. Hosted sessions return the same URL under `gateway_action.payment_url`.
+             *     A resumed session returns the stored URL. Other action fields are transient.
+             */
+            gateway_action: ({
+                /** Format: uri */
+                payment_url?: string;
+            } & {
                 [key: string]: unknown;
-            } | null;
+            }) | null;
         };
         /** @description Normalized shape. The real payload and signature depend on the provider (M-05). */
         PaymentWebhookEvent: {
@@ -2659,7 +2674,9 @@ export interface components {
          * @description Cart contents sent at checkout preview (`POST /orders/preview`). Conditional rules, validated with `422`
          *     (`ORDER_VALIDATION_FAILED`):
          *     - `regular`: `address_id` is required unless `is_gift`. Scheduling requires **both** `delivery_date` and
-         *       `delivery_period_id`, or **neither**. Only one scheduling field returns `SCHEDULING_INCOMPLETE`.
+         *       `delivery_period_id`, or **neither**, unless the cart contains a `made_to_order` product (§4): then **both**
+         *       scheduling fields are required (`SCHEDULING_REQUIRED` when both are omitted). Only one scheduling field returns
+         *       `SCHEDULING_INCOMPLETE`. Ready-only carts with neither field get the nearest deliverable slot (ADR-021).
          *     - `shipping`: `shipping` is required (including `preferred_send_date`). `address_id` and delivery scheduling
          *       fields are rejected.
          *     - `event`: `event` is required. `is_gift` must be false. `address_id` and delivery scheduling fields are rejected.
@@ -3314,7 +3331,8 @@ export interface components {
          *     Possible `details[].code` values: `PRODUCT_NOT_AVAILABLE`, `OUT_OF_STOCK` (insufficient stock before
          *     reservation), `CHANNEL_NOT_ALLOWED`, `MULTIPLE_GRANDMAS`, `GRANDMA_UNAVAILABLE`, `ZONE_NOT_SERVED`,
          *     `COUNTRY_NOT_SUPPORTED`, `DATE_BEFORE_LEAD_TIME`, `SCHEDULING_NOT_ALLOWED`, `SCHEDULING_INCOMPLETE`
-         *     (only one of `delivery_date` and `delivery_period_id`), `SLOT_NOT_AVAILABLE`, `GIFT_NOT_ALLOWED`,
+         *     (only one of `delivery_date` and `delivery_period_id`), `SCHEDULING_REQUIRED` (made-to-order cart with neither
+         *     scheduling field on `regular` orders), `SLOT_NOT_AVAILABLE`, `GIFT_NOT_ALLOWED`,
          *     `CASH_NOT_ALLOWED`, `PAYMENT_METHOD_INACTIVE`, `ELECTRONIC_PAYMENT_REQUIRED`.
          */
         OrderValidationError: {
@@ -3326,12 +3344,12 @@ export interface components {
                  * @example {
                  *       "error": {
                  *         "code": "ORDER_VALIDATION_FAILED",
-                 *         "message": "The order cannot be placed.",
+                 *         "message": "تعذر إتمام الطلب",
                  *         "details": [
                  *           {
-                 *             "field": "items[1].product_id",
-                 *             "code": "MULTIPLE_GRANDMAS",
-                 *             "message": "All items must belong to one grandma."
+                 *             "field": "delivery_date",
+                 *             "code": "SCHEDULING_REQUIRED",
+                 *             "message": "يجب اختيار تاريخ التوصيل وفترة التوصيل لمنتجات تُحضَّر عند الطلب"
                  *           }
                  *         ]
                  *       }
@@ -4336,6 +4354,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Existing pending payment session resumed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentInitiation"];
+                };
+            };
             /** @description Transaction started. */
             201: {
                 headers: {
@@ -4347,8 +4374,25 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["InvalidTransition"];
+            /** @description The parent is ineligible, already paid, or has a pending attempt without a resumable URL for the requested method and amount. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             422: components["responses"]["OrderValidationError"];
+            /** @description Payment provider is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getPayment: {

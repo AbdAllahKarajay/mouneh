@@ -10,19 +10,22 @@ import type { CartItem } from "@/shared/cart"
 import { CHECKOUT_LABELS } from "../labels"
 
 const E = CHECKOUT_LABELS.errors
+const errorMessages: Readonly<Record<string, unknown>> = E
 
 export type CheckoutProblem =
   | { kind: "zone"; giftZone: boolean }
   | { kind: "date"; beforeLead: boolean }
+  | { kind: "schedule"; required: boolean; text: string }
   | { kind: "message"; text: string }
 
-const DATE_CODES = ["DATE_BEFORE_LEAD_TIME", "SLOT_NOT_AVAILABLE", "SCHEDULING_NOT_ALLOWED", "SCHEDULING_INCOMPLETE"]
+const DATE_CODES = ["DATE_BEFORE_LEAD_TIME", "SLOT_NOT_AVAILABLE", "SCHEDULING_NOT_ALLOWED"]
+const SCHEDULE_CODES = ["SCHEDULING_INCOMPLETE", "SCHEDULING_REQUIRED"]
 
 export function checkoutErrorMessage(err: unknown): string {
   const e = toApiError(err)
   if (e.isRateLimited) return E.rateLimited
   for (const code of [...e.details.map((d) => d.code), e.code]) {
-    const text = E[code as keyof typeof E]
+    const text = errorMessages[code]
     if (typeof text === "string") return text
   }
   // A refused product id (e.g. a mock product of Part A's pages) has no business code.
@@ -40,7 +43,7 @@ export function staleReferences(err: unknown): (readonly unknown[])[] {
     ...(has("ZONE_NOT_SERVED") ? [queryKeys.zones] : []),
     ...(has("COUNTRY_NOT_SUPPORTED") ? [queryKeys.countries] : []),
     ...(has("PAYMENT_METHOD_INACTIVE") ? [queryKeys.paymentMethods] : []),
-    ...(has(...DATE_CODES) ? [["checkout", "availability"]] : []),
+    ...(has(...DATE_CODES, ...SCHEDULE_CODES) ? [["checkout", "availability"]] : []),
   ]
 }
 
@@ -57,6 +60,9 @@ export function toCheckoutProblem(err: unknown, items: CartItem[] = []): Checkou
   const e = toApiError(err)
   const zone = e.details.find((d) => d.code === "ZONE_NOT_SERVED")
   if (zone) return { kind: "zone", giftZone: (zone.field ?? "").startsWith("gift") }
+  const schedule = [...e.details.map((d) => d.code), e.code].find((code) => SCHEDULE_CODES.includes(code))
+  if (schedule === "SCHEDULING_REQUIRED") return { kind: "schedule", required: true, text: E.SCHEDULING_REQUIRED }
+  if (schedule === "SCHEDULING_INCOMPLETE") return { kind: "schedule", required: false, text: E.SCHEDULING_INCOMPLETE }
   const date = e.details.find((d) => DATE_CODES.includes(d.code))
   if (date) return { kind: "date", beforeLead: date.code === "DATE_BEFORE_LEAD_TIME" }
   const text = checkoutErrorMessage(e)

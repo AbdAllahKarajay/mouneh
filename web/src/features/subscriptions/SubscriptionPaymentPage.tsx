@@ -19,6 +19,7 @@ import { SubscriptionCardDetails } from "@/features/subscriptions/components/Sub
 import { SubscriptionStepper } from "@/features/subscriptions/components/SubscriptionStepper"
 import { SubscriptionSummary } from "@/features/subscriptions/components/SubscriptionSummary"
 import { ROUTES } from "@/lib/routes"
+import { openHostedPayment, paymentErrorMessage } from "@/features/payments/api"
 import { usePaymentStatus } from "@/features/payments/usePaymentStatus"
 import { SubscriptionLoading } from "@/features/subscriptions/components/SubscriptionLoading"
 import { queryKeys } from "@/shared/api"
@@ -66,8 +67,10 @@ function PaymentContent({ subscription, transaction }: {
   const expired = deadline <= now
   const hasTransaction = Boolean(confirmedTransaction && confirmedTransaction.status !== "failed")
   const selectedMethod = methods.data?.find((method) => method.id === selectedId) ?? methods.data?.[0]
-  const displayedMethodId = hasTransaction ? transaction?.payment_method_id : selectedMethod?.id
-  const paymentError = initiatePayment.error && getSubscriptionErrorMessage(initiatePayment.error)
+  const resumeMethodId = confirmedTransaction?.status === "pending" ? confirmedTransaction.payment_method_id : undefined
+  const displayedMethodId = hasTransaction ? confirmedTransaction?.payment_method_id : selectedMethod?.id
+  const paymentMethodId = resumeMethodId ?? (!hasTransaction && !methods.isError ? selectedMethod?.id : undefined)
+  const paymentError = initiatePayment.error && paymentErrorMessage(initiatePayment.error)
   const succeeded = status === "active" || (pending && confirmedTransaction?.status === "succeeded")
   // The contract uses the same status for automatic expiry and approved cancellations.
   const timedOut = status === "cancelled" && Date.parse(subscription.updated_at) >= deadline &&
@@ -100,14 +103,12 @@ function PaymentContent({ subscription, transaction }: {
   }
 
   function startPayment() {
-    if (!pending || hasTransaction || methods.isError || queryClient.isMutating(mutationFilter)) return
+    if (!pending || !paymentMethodId || queryClient.isMutating(mutationFilter)) return
     if (deadline <= Date.now()) {
       setNow(Date.now())
       return
     }
-    if (!selectedMethod || selectedMethod.type !== "electronic" || !selectedMethod.is_active) return
-
-    initiatePayment.mutate(selectedMethod.id)
+    initiatePayment.mutate(paymentMethodId, { onSuccess: openHostedPayment })
   }
 
   function dismissResult() {
@@ -163,7 +164,8 @@ function PaymentContent({ subscription, transaction }: {
               <SubscriptionCardDetails
                 planId={plan.id}
                 isPaying={isPaying}
-                paymentDisabled={!pending || !selectedMethod || methods.isError || expired || hasTransaction || isPaying}
+                paymentDisabled={!pending || !paymentMethodId || expired || isPaying}
+                resuming={Boolean(resumeMethodId)}
               />
             </section>
             {expired && !hasTransaction && <p role="alert" className="text-brand-burgundy">{expiredMessage}</p>}

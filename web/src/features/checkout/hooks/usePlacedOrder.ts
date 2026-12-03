@@ -1,13 +1,12 @@
 /**
  * @hook usePlacedOrder
  * @feature checkout
- * @purpose After POST /orders: starts the electronic payment once, redirects to the gateway, and follows its result.
- * @data POST /payments then GET /payments/{id} every 3 s while pending.
- * @returns status ("confirmed" | "starting" | "pending" | "failed"), retry
+ * @purpose After POST /orders: opens the hosted payment session and follows the result reported by the backend.
+ * @data POST /payments (201 start or 200 resume), then GET /payments/{id} while pending.
  * @rules - Cash orders need no payment → "confirmed" (Figma popup).
- *        - Contract #8: redirects only when payment_url is an http(s) URL. The mock gateway sends null (no return URL).
- *          Without it, the popup says the order is waiting for payment and polling shows the result.
- *        - Plain state (not useMutation): a mutation fired from an effect loses its observer under StrictMode.
+ *        - A hosted URL opens the gateway. The mock gateway returns null, so the dialog keeps polling.
+ *        - Keep the in-flight request across the StrictMode effect replay.
+ *        - A conflict or uncertain response triggers a read of the order before allowing another attempt.
  * @used-by OrderPlacedDialog
  * @spec swagger createPayment, getPayment
  */
@@ -15,26 +14,26 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { queryKeys, toApiError } from "@/shared/api"
 import { useAuth } from "@/shared/auth"
-import type { Id, PaymentInitiation, PaymentMethod } from "@/shared/types/api"
+import type { Id, PaymentMethod } from "@/shared/types/api"
 import { checkoutApi } from "../api"
+import { openHostedPayment, paymentErrorMessage } from "@/features/payments/api"
 import { usePaymentStatus } from "@/features/payments/usePaymentStatus"
 
 export type PlacedStatus = "confirmed" | "starting" | "pending" | "failed"
 
-type Start = { state: "starting" } | { state: "failed" } | { state: "started"; paymentId: Id | null } | { state: "paid" }
+type Start = { state: "starting" } | { state: "failed"; message: string }
+  | { state: "started"; paymentId: Id; paymentMethodId: Id; message?: string } | { state: "paid" }
 
-function redirectUrl(initiation: PaymentInitiation): string | null {
-  const url = initiation.payment_url
-  return url && /^https?:\/\//.test(url) ? url : null
-}
-
-async function stateOfOrder(orderId: Id): Promise<Start> {
+async function stateOfOrder(orderId: Id, message: string): Promise<Start> {
   try {
     const order = await checkoutApi.order(orderId)
-    return order.payment_status === "paid" ? { state: "paid" } : { state: "started", paymentId: null }
+    if (order.payment_status === "paid") return { state: "paid" }
+    const pending = order.payment_transactions.find((transaction) => transaction.status === "pending")
+    if (pending) return { state: "started", paymentId: pending.id, paymentMethodId: pending.payment_method_id, message }
   } catch {
-    return { state: "failed" }
+    // Keep the initiation error if the status lookup is also unavailable.
   }
+  return { state: "failed", message }
 }
 
 export function usePlacedOrder(orderId: Id, method: PaymentMethod) {
@@ -43,25 +42,40 @@ export function usePlacedOrder(orderId: Id, method: PaymentMethod) {
   const electronic = method.type === "electronic"
   const methodId = String(method.id)
   const [start, setStart] = useState<Start>({ state: "starting" })
-  const startedFor = useRef<Id | null>(null) // one transaction per order, also under StrictMode
+  const startedFor = useRef<Id | null>(null)
+  const starting = useRef(false)
+  const active = useRef(false)
 
-  const begin = useCallback(async () => {
+  const begin = useCallback(async (paymentMethodId: Id) => {
+    if (starting.current) return
+    starting.current = true
+    setStart({ state: "starting" })
     try {
-      const initiation = await checkoutApi.startPayment(String(orderId), methodId)
-      setStart({ state: "started", paymentId: String(initiation.transaction.id) })
-      const url = redirectUrl(initiation)
-      if (url) window.location.assign(url)
+      const initiation = await checkoutApi.startPayment(orderId, paymentMethodId)
+      const { id, payment_method_id } = initiation.transaction
+      setStart({ state: "started", paymentId: id, paymentMethodId: payment_method_id })
+      if (active.current) openHostedPayment(initiation)
     } catch (err) {
-      // 409: the order already has a payment (paid, or still pending) — ask the order instead of failing.
-      setStart(toApiError(err).isConflict ? await stateOfOrder(String(orderId)) : { state: "failed" })
+      const { status } = toApiError(err)
+      const message = paymentErrorMessage(err)
+      setStart(status === 409 || status === 0 || status >= 500
+        ? await stateOfOrder(orderId, message)
+        : { state: "failed", message })
+    } finally {
+      starting.current = false
     }
-  }, [orderId, methodId])
+  }, [orderId])
+
+  useEffect(() => {
+    active.current = true
+    return () => { active.current = false }
+  }, [])
 
   useEffect(() => {
     if (!electronic || startedFor.current === orderId) return
     startedFor.current = orderId
-    void begin()
-  }, [electronic, orderId, begin])
+    void begin(methodId)
+  }, [electronic, orderId, methodId, begin])
 
   const paymentId = start.state === "started" ? start.paymentId : null
   const payment = usePaymentStatus(paymentId ?? undefined, paymentId !== null)
@@ -78,8 +92,8 @@ export function usePlacedOrder(orderId: Id, method: PaymentMethod) {
   }, [settled, client, user?.id])
 
   const retry = () => {
-    setStart({ state: "starting" })
-    void begin()
+    void begin(status === "pending" && start.state === "started" ? start.paymentMethodId : methodId)
   }
-  return { status, retry }
+  const message = "message" in start ? start.message : undefined
+  return { status, retry, message }
 }

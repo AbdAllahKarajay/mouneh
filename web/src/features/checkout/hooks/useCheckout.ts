@@ -22,6 +22,7 @@ import { useCart, type CartItem } from "@/shared/cart"
 import type { Order, OrderPreview, OrderType } from "@/shared/types/api"
 import { checkoutApi } from "../api"
 import { getCart, useCartStore } from "@/shared/cart/cart-store"
+import { getScheduling } from "@/shared/cart/cart-rules"
 import { CHECKOUT_LABELS } from "../labels"
 import { buildCheckoutRequest, EMPTY_DRAFT, GIFT_ALLOWED, type CheckoutDraft } from "../lib/checkout-request"
 import { staleReferences, toCheckoutProblem, type CheckoutProblem } from "../lib/checkout-errors"
@@ -61,6 +62,8 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
   const [preview, setPreview] = useState<OrderPreview | null>(null)
   const [popup, setPopup] = useState<CheckoutPopup | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [requiresSchedule, setRequiresSchedule] = useState(false)
+  const scheduling = requiresSchedule ? "required" : getScheduling(items)
   const [busy, setBusyState] = useState(false)
   const locked = useRef(false)
   const client = useQueryClient()
@@ -76,7 +79,16 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
     for (const key of staleReferences(err)) void client.invalidateQueries({ queryKey: key })
     if (problem.kind === "zone") setPopup({ kind: "zone", step: problem.giftZone ? 3 : 1 })
     else if (problem.kind === "date") setPopup({ kind: "date", beforeLead: problem.beforeLead })
-    else setError(problem.text)
+    else {
+      if (problem.kind === "schedule") {
+        if (problem.required) setRequiresSchedule(true)
+        setPreview(null)
+        setDraft((current) => ({ ...current, schedule: null }))
+        cart.setSchedule(undefined)
+        setStep(2)
+      }
+      setError(problem.text)
+    }
   }
 
   /** Prices the draft. Returns the preview only when the customer has nothing to accept first. */
@@ -101,6 +113,11 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
     if (locked.current) return
     setError(null)
     const next = { ...draft, ...patch }
+    if (orderType === "regular" && current >= 2 && scheduling === "required" && !next.schedule) {
+      setStep(2)
+      setError(CHECKOUT_LABELS.errors.SCHEDULING_REQUIRED)
+      return
+    }
     setDraft(next)
     if ("schedule" in patch) cart.setSchedule(patch.schedule ?? undefined)
     const nextStep = current === 2 && !GIFT_ALLOWED[orderType] ? 4 : current + 1
@@ -166,6 +183,7 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
     step,
     draft,
     preview,
+    scheduling,
     popup,
     error,
     busy,

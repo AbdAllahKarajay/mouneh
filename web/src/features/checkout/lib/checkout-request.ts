@@ -1,7 +1,8 @@
 /**
  * @module features/checkout/lib/checkout-request
  * @purpose The draft collected by the steps, and its conversion to the Swagger CheckoutRequest.
- * @rules - regular: address_id unless gift; delivery_date + delivery_period_id both or neither (both with a made-to-order item).
+ * @rules - regular: address_id unless gift. Send delivery_date and delivery_period_id together when a slot is selected.
+ *          The scheduling step requires both fields for made-to-order carts. Otherwise, omitting both requests the nearest slot.
  *        - shipping / event: their own object only; no address_id, no scheduling fields; event is never a gift.
  *        - gift on shipping omits the recipient fields (the API refuses them): the recipient is in `shipping`. Empty optional texts are omitted.
  *        - payment_method_id is not part of the preview; it is added on POST /orders only.

@@ -9,10 +9,11 @@
  * @spec concept §5 · Figma «إتمام الطلب (عادي + مجدول)»، «إتمام طلب شحن»، «إتمام طلب مناسبة»
  */
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { useCart, type CartItem } from "@/shared/cart"
+import type { CartItem } from "@/shared/cart"
 import { formatDay, formatFullDate, formatMoney, formatPeriod, formatTime } from "@/shared/lib/format"
 import type { Order, OrderType } from "@/shared/types/api"
 import { FormAlert } from "@/shared/ui/feedback"
+import { QueryGate } from "@/shared/ui/QueryGate"
 import { useAddresses, useZones } from "@/shared/address/hooks"
 import { useCartStore } from "@/shared/cart/cart-store"
 import { zoneOf } from "@/shared/address/lib"
@@ -40,9 +41,8 @@ type CheckoutFlowProps = {
 }
 
 export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlowProps) {
-  const { scheduling } = useCart()
   const checkout = useCheckout({ orderType, items, onPlaced })
-  const { draft, step, preview, busy } = checkout
+  const { draft, step, preview, busy, scheduling } = checkout
   const zones = useZones()
   const countries = useCountries(orderType === "shipping")
   const availability = useAvailability(items.map((i) => i.productId), orderType !== "shipping" && items.length > 0)
@@ -60,10 +60,10 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
   const place = { regular: giftZone ?? addressZone, shipping: country, event: eventZone }[orderType]
   const { gift, shippingInfo, shippingDate, eventInfo, eventDate, paymentMethod } = draft
 
-  const slot = draft.schedule
-    ? `${formatDay(draft.schedule.date)} · ${formatPeriod(draft.schedule.period)}`
-    : preview?.delivery_date
-      ? [formatDay(preview.delivery_date), preview.delivery_period && formatPeriod(preview.delivery_period)].filter(Boolean).join(" · ")
+  const slot = preview?.delivery_date
+    ? [formatDay(preview.delivery_date), preview.delivery_period && formatPeriod(preview.delivery_period)].filter(Boolean).join(" · ")
+    : draft.schedule
+      ? `${formatDay(draft.schedule.date)} · ${formatPeriod(draft.schedule.period)}`
       : L.schedule.earliest
 
   const deliveryText = {
@@ -141,13 +141,18 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
           onSubmit={(value) => void checkout.submitStep(1, { address: value })}
         />
       ) : (
-        <ScheduleStep
-          items={items}
-          scheduling={scheduling}
-          value={draft.schedule}
-          busy={busy}
-          onSubmit={(value) => void checkout.submitStep(2, { schedule: value })}
-        />
+        <QueryGate queries={[availability]}>
+          {() => availability.data && (
+            <ScheduleStep
+              items={items}
+              scheduling={scheduling}
+              availability={availability.data}
+              value={draft.schedule}
+              busy={busy}
+              onSubmit={(value) => void checkout.submitStep(2, { schedule: value })}
+            />
+          )}
+        </QueryGate>
       )
     }
     if (orderType === "shipping") {

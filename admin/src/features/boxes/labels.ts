@@ -41,7 +41,6 @@ export const boxesLabels = {
     addTitle: "إضافة صندوق",
     editTitle: "تعديل الصندوق",
     description: "الصندوق منتج يتبع جدة واحدة وله مخزون مستقل عن محتوياته.",
-    sharedNote: "حقول المنتج هنا مؤقتة حتى يتوفر مكوّن الحقول المشتركة من Part A (C8).",
     sections: { basics: "البيانات الأساسية", sale: "البيع والتنفيذ", channels: "قنوات البيع", contents: "المحتويات" },
     grandma: "الجدة",
     category: "التصنيف",

@@ -223,8 +223,9 @@ function PhoneCodeForm({ phone, otp, onCancel, onSaved }: PhoneCodeFormProps) {
       <OtpDelivery
         mode={otp.mode}
         phone={phone}
-        resent={otp.resent}
-        disabled={busy || otp.exhausted}
+        sends={otp.sends}
+        exhausted={otp.exhausted}
+        busy={busy}
         onUseCode={(value) => {
           setCode(value)
           void verify(value)

@@ -89,8 +89,9 @@ export function RegisterOtpStep({ onVerify, onResend, verifying, resending, phon
         <OtpDelivery
           mode={otp.mode}
           phone={phone}
-          resent={otp.resent}
-          disabled={verifying || resending || otp.exhausted}
+          sends={otp.sends}
+          exhausted={otp.exhausted}
+          busy={verifying || resending}
           onUseCode={(value) => {
             setCode(value)
             verify(value)

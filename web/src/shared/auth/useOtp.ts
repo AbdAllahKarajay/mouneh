@@ -3,7 +3,7 @@
  * @module shared/auth
  * @purpose State of one sent OTP code, shared by sign-up, password recovery and phone change: how it was delivered and how
  *          many wrong tries it took.
- * @returns mode, resent, exhausted, onSent(response), fail(err)
+ * @returns mode, sends, exhausted, onSent(response), fail(err)
  * @rules - Wrong, expired and worn-out codes are all 400 INVALID_OTP (Backend, 2026-12-03).
  *        - The server disables a code after 5 wrong tries, even for the right digits: `exhausted` then blocks verifying until
  *          a new code is sent. fail() returns the message for INVALID_OTP, or null for any other error.
@@ -39,5 +39,5 @@ export function useOtp() {
     return tries >= MAX_TRIES ? OTP_ERRORS.exhausted : OTP_ERRORS.invalid
   }
 
-  return { mode: state.mode, resent: state.sends > 1, exhausted: state.tries >= MAX_TRIES, onSent, restart, fail }
+  return { mode: state.mode, sends: state.sends, exhausted: state.tries >= MAX_TRIES, onSent, restart, fail }
 }

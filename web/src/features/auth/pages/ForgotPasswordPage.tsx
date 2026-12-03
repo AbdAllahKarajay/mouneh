@@ -87,8 +87,9 @@ export function ForgotPasswordPage() {
           <OtpDelivery
             mode={codeStep.otp.mode}
             phone={codeStep.phone}
-            resent={codeStep.otp.resent}
-            disabled={codeStep.verifying || codeStep.resending || codeStep.otp.exhausted}
+            sends={codeStep.otp.sends}
+            exhausted={codeStep.otp.exhausted}
+            busy={codeStep.verifying || codeStep.resending}
             onUseCode={(value) => {
               codeStep.setCode(value)
               void codeStep.verifyCode(value)

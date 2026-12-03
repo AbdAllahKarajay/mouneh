@@ -10,10 +10,10 @@ import { apiRequest } from "@/shared/api"
 import type { Address, AddressInput, DeliveryZone, Id } from "@/shared/types/api"
 
 export const addressApi = {
-  list: () => apiRequest<Address[]>({ url: "/me/addresses" }),
+  list: (signal?: AbortSignal) => apiRequest<Address[]>({ url: "/me/addresses", signal }),
   add: (body: AddressInput) => apiRequest<Address>({ method: "POST", url: "/me/addresses", data: body }),
   update: (id: Id, body: AddressInput) =>
     apiRequest<Address>({ method: "PUT", url: `/me/addresses/${id}`, data: body }),
   remove: (id: Id) => apiRequest<void>({ method: "DELETE", url: `/me/addresses/${id}` }),
-  zones: () => apiRequest<DeliveryZone[]>({ url: "/delivery-zones" }),
+  zones: (signal?: AbortSignal) => apiRequest<DeliveryZone[]>({ url: "/delivery-zones", signal }),
 }

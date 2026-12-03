@@ -8,48 +8,50 @@
  * @spec swagger GET /me/notifications, PATCH /me/notifications/{id}
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { apiRequest, type PaginatedResponse } from "@/shared/api"
+import { apiRequest, QUERY_POLICY, queryKeys, type PaginatedResponse } from "@/shared/api"
 import { useAuthStore } from "@/shared/auth/auth-store"
 import type { Id, Notification } from "@/shared/types/api"
 
 const notificationsApi = {
-  list: (page: number, limit: number, status?: "unread") =>
-    apiRequest<PaginatedResponse<Notification>>({ url: "/me/notifications", params: { page, limit, status } }),
+  list: (page: number, limit: number, status?: "unread", signal?: AbortSignal) =>
+    apiRequest<PaginatedResponse<Notification>>({ url: "/me/notifications", params: { page, limit, status }, signal }),
   markRead: (id: Id) =>
     apiRequest<Notification>({ method: "PATCH", url: `/me/notifications/${id}`, data: { status: "read" } }),
 }
 
 function useKey() {
   const userId = useAuthStore((s) => s.user?.id)
-  return { key: ["notifications", userId] as const, loggedIn: userId !== undefined }
+  return { userId, loggedIn: userId !== undefined }
 }
 
 export function useNotifications(page: number, limit: number, unreadOnly: boolean) {
-  const { key } = useKey()
+  const { userId } = useKey()
+  const status = unreadOnly ? "unread" : undefined
   return useQuery({
-    queryKey: [...key, "list", unreadOnly, page],
-    queryFn: () => notificationsApi.list(page, limit, unreadOnly ? "unread" : undefined),
+    ...QUERY_POLICY.live,
+    queryKey: queryKeys.notifications.list(userId, { status, page, limit }),
+    queryFn: ({ signal }) => notificationsApi.list(page, limit, status, signal),
     placeholderData: keepPreviousData,
   })
 }
 
 export function useUnreadCount(): number {
-  const { key, loggedIn } = useKey()
+  const { userId, loggedIn } = useKey()
   const query = useQuery({
-    queryKey: [...key, "unread"],
-    queryFn: () => notificationsApi.list(1, 1, "unread").then((page) => page.meta.total),
+    ...QUERY_POLICY.unread,
+    queryKey: queryKeys.notifications.unread(userId),
+    queryFn: ({ signal }) => notificationsApi.list(1, 1, "unread", signal).then((page) => page.meta.total),
     enabled: loggedIn,
-    refetchInterval: 60_000,
-    retry: false,
+    refetchInterval: 60_000, // paused while the tab is hidden (refetchIntervalInBackground is off)
   })
   return loggedIn ? (query.data ?? 0) : 0
 }
 
 export function useMarkRead() {
   const client = useQueryClient()
-  const { key } = useKey()
+  const { userId } = useKey()
   return useMutation({
     mutationFn: (ids: Id[]) => Promise.all(ids.map(notificationsApi.markRead)),
-    onSettled: () => client.invalidateQueries({ queryKey: key }),
+    onSettled: () => client.invalidateQueries({ queryKey: queryKeys.notifications.all(userId) }),
   })
 }

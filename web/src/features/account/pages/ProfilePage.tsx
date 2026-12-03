@@ -9,6 +9,7 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { LockKeyhole, Pencil, PhoneCall, User as UserIcon, type LucideIcon } from "lucide-react"
+import { QUERY_POLICY, queryKeys } from "@/shared/api"
 import { useAuth } from "@/shared/auth"
 import { Notice } from "@/shared/ui/Notice"
 import { accountApi } from "../api"
@@ -29,7 +30,11 @@ export function ProfilePage() {
   const { user: sessionUser } = useAuth()
   const [action, setAction] = useState<Action | null>(null)
   const [message, setMessage] = useState<string | null>(null)
-  const profile = useQuery({ queryKey: ["me", sessionUser?.id], queryFn: accountApi.profile })
+  const profile = useQuery({
+    ...QUERY_POLICY.account,
+    queryKey: queryKeys.me(sessionUser?.id),
+    queryFn: ({ signal }) => accountApi.profile(signal),
+  })
   const user = profile.data ?? sessionUser
   if (!user) return null
 

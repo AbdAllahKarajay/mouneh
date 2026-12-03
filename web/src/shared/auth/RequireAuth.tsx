@@ -9,8 +9,10 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom"
 import { AUTH_PATHS, withReturnTo } from "./auth-redirect"
 import { useAuthStore } from "./auth-store"
+import { useSessionCache } from "./useSessionCache"
 
 export function RequireAuth() {
+  useSessionCache()
   const isLoggedIn = useAuthStore((s) => s.user !== null)
   const { pathname, search } = useLocation()
   return isLoggedIn ? <Outlet /> : <Navigate to={withReturnTo(AUTH_PATHS.login, pathname + search)} replace />

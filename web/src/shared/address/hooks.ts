@@ -7,17 +7,23 @@
  * @used-by features/checkout, features/account
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { QUERY_POLICY, queryKeys, toApiError } from "@/shared/api"
 import { useAuth } from "@/shared/auth"
 import type { Address, AddressInput, DeliveryZone, Id } from "@/shared/types/api"
 import { addressApi } from "./address-api"
 
 function useAddressesKey() {
   const { user } = useAuth()
-  return ["addresses", user?.id] as const
+  return queryKeys.addresses(user?.id)
 }
 
 export function useAddresses(enabled = true) {
-  return useQuery({ queryKey: useAddressesKey(), queryFn: addressApi.list, enabled })
+  return useQuery({
+    queryKey: useAddressesKey(),
+    queryFn: ({ signal }) => addressApi.list(signal),
+    enabled,
+    ...QUERY_POLICY.account,
+  })
 }
 
 export function useSaveAddress() {
@@ -31,6 +37,10 @@ export function useSaveAddress() {
         id === undefined ? [...list, saved] : list.map((a) => (a.id === id ? saved : a)),
       )
       return client.invalidateQueries({ queryKey: key })
+    },
+    onError: (err) => {
+      // A refused zone means the cached zones are out of date.
+      if (toApiError(err).isValidation) void client.invalidateQueries({ queryKey: queryKeys.zones })
     },
   })
 }
@@ -47,5 +57,10 @@ export function useRemoveAddress() {
 const active = (zones: DeliveryZone[]) => zones.filter((z) => z.is_active)
 
 export function useZones() {
-  return useQuery({ queryKey: ["zones"], queryFn: addressApi.zones, select: active })
+  return useQuery({
+    queryKey: queryKeys.zones,
+    queryFn: ({ signal }) => addressApi.zones(signal),
+    select: active,
+    ...QUERY_POLICY.reference,
+  })
 }

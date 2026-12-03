@@ -17,7 +17,7 @@ import type {
 } from "@/shared/types/api"
 
 export const accountApi = {
-  profile: () => apiRequest<MyProfile>({ url: "/me" }),
+  profile: (signal?: AbortSignal) => apiRequest<MyProfile>({ url: "/me", signal }),
   update: (body: UpdateProfileRequest) => apiRequest<User>({ method: "PATCH", url: "/me", data: body }),
   requestPhone: (body: PhoneRequest) =>
     apiRequest<OtpSentResponse>({ method: "POST", url: "/me/phone/change-request", data: body }),

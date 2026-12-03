@@ -67,7 +67,9 @@ export function AddressForm({ zones, address, submitLabel, cancelLabel, onCancel
       const e = toApiError(err)
       const fields = e.details.flatMap((d) => FIELDS.filter((f) => f === d.field))
       fields.forEach((f) => setError(f, { message: L.invalid }))
-      if (fields.length === 0) {
+      if (e.isValidation && e.details.length === 0) {
+        setError("delivery_zone_id", { message: L.zoneRefused }) // the backend sends no details for an inactive zone
+      } else if (fields.length === 0) {
         setFormError(e.code === "ADDRESS_LIMIT_REACHED" ? L.limit : /[؀-ۿ]/.test(e.message) ? e.message : L.error)
       }
     }

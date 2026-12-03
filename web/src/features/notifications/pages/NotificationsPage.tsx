@@ -6,12 +6,12 @@
  *        - Opening one marks it as read. «تعليم الكل كمقروء» covers the unread ones on this page (no bulk endpoint).
  *        - Subscription notifications open «اشتراكاتي» (Part A). Not designed in Figma: built from the site's cards, title and banner.
  *        Not in the account menu (Farah, 2026-12-03), although concept §3.9-هـ lists it inside the account.
+ *        Filter and page live in the URL (?status=unread&page=).
  * @data shared/notifications
  * @used-by router (/notifications), header bell
  * @spec concept §3.9-هـ, §27 · swagger Notification
  */
 import "@/shared/styles/b-tokens.css"
-import { useState } from "react"
 import {
   BellRing,
   CalendarClock,
@@ -24,7 +24,7 @@ import {
   ShoppingBag,
   type LucideIcon,
 } from "lucide-react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { cn } from "@/lib/utils"
 import { addDays, dayOf, formatDay, timeOf, today } from "@/shared/lib/format"
@@ -47,8 +47,9 @@ const TYPES: Record<NotificationType, { icon: LucideIcon; tone: string }> = {
 }
 
 export function NotificationsPage() {
-  const [unreadOnly, setUnreadOnly] = useState(false)
-  const [page, setPage] = useState(1)
+  const [params, setParams] = useSearchParams()
+  const unreadOnly = params.get("status") === "unread"
+  const page = Math.max(1, Math.trunc(Number(params.get("page"))) || 1)
   const list = useNotifications(page, PAGE_SIZE, unreadOnly)
   const unread = useUnreadCount()
   const markRead = useMarkRead()
@@ -63,10 +64,8 @@ export function NotificationsPage() {
     else if (n.subscription_id) navigate(`/account/subscriptions/${n.subscription_id}`)
   }
 
-  const filter = (value: boolean) => {
-    setUnreadOnly(value)
-    setPage(1)
-  }
+  const show = (unreadFilter: boolean, nextPage = 1) =>
+    setParams({ ...(unreadFilter && { status: "unread" }), ...(nextPage > 1 && { page: String(nextPage) }) })
 
   return (
     <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) pb-14">
@@ -103,7 +102,7 @@ export function NotificationsPage() {
                   key={String(value)}
                   type="button"
                   aria-pressed={unreadOnly === value}
-                  onClick={() => filter(value)}
+                  onClick={() => show(value)}
                   className="h-[41px] flex-1 rounded-[8px] bg-brand-sand px-3 text-base leading-none font-light outline-none transition-colors hover:bg-brand-sand/70 focus-visible:ring-2 focus-visible:ring-brand-orange aria-pressed:bg-brand-burgundy aria-pressed:text-brand-cream sm:max-w-[194px]"
                 >
                   {value ? `${L.unread}${unread ? ` (${unread})` : ""}` : L.all}
@@ -123,7 +122,7 @@ export function NotificationsPage() {
           {markRead.isError && <FormAlert className="mt-3">{L.markError}</FormAlert>}
 
           <div className="mt-3">
-            <QueryGate queries={[list]}>
+            <QueryGate queries={[list]} skeleton={4}>
               {() =>
                 items.length === 0 ? (
                   <div className="flex flex-col items-center gap-4 py-14 text-center">
@@ -145,7 +144,7 @@ export function NotificationsPage() {
                       </section>
                     ))}
                     <div className="mt-5 flex justify-center">
-                      <Pagination label={L.pages} page={page} pages={list.data?.meta.total_pages ?? 1} onPage={setPage} />
+                      <Pagination label={L.pages} page={page} pages={list.data?.meta.total_pages ?? 1} onPage={(next) => show(unreadOnly, next)} />
                     </div>
                   </>
                 )

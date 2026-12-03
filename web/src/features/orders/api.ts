@@ -12,12 +12,12 @@ import type { Id, Order, OrderReviewsInput, OrderSummary, Product, Review } from
 export type StatusGroup = "all" | "in_progress" | "completed" | "cancelled_or_rejected"
 
 export const ordersApi = {
-  list: (status_group: StatusGroup, page: number, limit: number) =>
-    apiRequest<PaginatedResponse<OrderSummary>>({ url: "/orders", params: { status_group, page, limit } }),
-  get: (id: Id) => apiRequest<Order>({ url: `/orders/${id}` }),
+  list: (status_group: StatusGroup, page: number, limit: number, signal?: AbortSignal) =>
+    apiRequest<PaginatedResponse<OrderSummary>>({ url: "/orders", params: { status_group, page, limit }, signal }),
+  get: (id: Id, signal?: AbortSignal) => apiRequest<Order>({ url: `/orders/${id}`, signal }),
   cancel: (id: Id, reason?: string) =>
     apiRequest<Order>({ method: "POST", url: `/orders/${id}/cancel`, data: reason ? { reason } : {} }),
   review: (id: Id, body: OrderReviewsInput) =>
     apiRequest<Review[]>({ method: "POST", url: `/orders/${id}/reviews`, data: body }),
-  product: (id: Id) => apiRequest<Product>({ url: `/products/${id}` }),
+  product: (id: Id, signal?: AbortSignal) => apiRequest<Product>({ url: `/products/${id}`, signal }),
 }

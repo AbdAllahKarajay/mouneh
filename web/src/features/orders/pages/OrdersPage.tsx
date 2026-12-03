@@ -2,12 +2,14 @@
  * @page OrdersPage
  * @feature orders
  * @purpose «طلباتي»: status tabs with counters, order cards and pagination (3 per page as drawn).
- * @rules Tab and page live in the URL (?tab=&page=). OrderSummary has no picture, so the card image depends on the order
+ * @rules The URL is the source of truth (?tab=&page=&limit=, defaults left out); a new tab restarts at page 1, and a page past
+ *        the end goes to the last one. OrderSummary has no picture, so the card image depends on the order
  *        type, and no period, so only the date is shown (ط2).
  * @data GET /orders?status_group
  * @used-by router (/account/orders)
  * @spec concept §3.9-ج · Figma «الحساب الشخصي(طلباتي)»
  */
+import { useEffect } from "react"
 import { ChevronLeft, ShoppingBag } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ASSETS } from "@/lib/assets"
@@ -30,12 +32,22 @@ const IMAGES: Record<OrderType, string> = {
 export function OrdersPage() {
   const [params, setParams] = useSearchParams()
   const group = STATUS_GROUPS.find((g) => g === params.get("tab")) ?? "all"
-  const page = Math.max(1, Number(params.get("page")) || 1)
+  const page = Math.max(1, Math.trunc(Number(params.get("page"))) || 1)
   const counts = useOrderCounts()
-  const orders = useOrders(group, page)
+  const limit = readLimit(params.get("limit"))
+  const orders = useOrders(group, page, limit)
+  const lastPage = orders.isPlaceholderData ? undefined : orders.data?.meta.total_pages
 
-  const show = (tab: StatusGroup, nextPage = 1) =>
-    setParams({ ...(tab !== "all" && { tab }), ...(nextPage > 1 && { page: String(nextPage) }) })
+  const query = (tab: StatusGroup, nextPage: number) => ({
+    ...(tab !== "all" && { tab }),
+    ...(nextPage > 1 && { page: String(nextPage) }),
+    ...(limit !== PAGE_SIZE && { limit: String(limit) }),
+  })
+  const show = (tab: StatusGroup, nextPage = 1) => setParams(query(tab, nextPage))
+
+  useEffect(() => {
+    if (lastPage !== undefined && page > Math.max(1, lastPage)) setParams(query(group, lastPage), { replace: true })
+  })
 
   return (
     <section aria-labelledby="orders-title" className="rounded-[22px] border border-(--b-stroke) bg-brand-cream/60 p-4 sm:p-5">
@@ -61,7 +73,7 @@ export function OrdersPage() {
       </div>
 
       <div className="mt-2.5">
-        <QueryGate queries={[orders]}>
+        <QueryGate queries={[orders]} skeleton={limit}>
           {() => {
             const { data, meta } = orders.data!
             if (data.length === 0) {
@@ -77,7 +89,7 @@ export function OrdersPage() {
                 </div>
               )
             }
-            const from = (page - 1) * PAGE_SIZE + 1
+            const from = (page - 1) * limit + 1
             return (
               <>
                 <ul className={cn("flex flex-col gap-3 transition-opacity", orders.isPlaceholderData && "opacity-60")}>
@@ -88,7 +100,7 @@ export function OrdersPage() {
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs font-light text-(--b-text-subtle)">
                   <p>{L.range(from, from + data.length - 1, meta.total)}</p>
                   <Pagination label={L.pages} page={page} pages={meta.total_pages} onPage={(next) => show(group, next)} />
-                  <p className="max-sm:hidden">{L.perPage(PAGE_SIZE)}</p>
+                  <p className="max-sm:hidden">{L.perPage(limit)}</p>
                 </div>
               </>
             )
@@ -97,6 +109,11 @@ export function OrdersPage() {
       </div>
     </section>
   )
+}
+
+function readLimit(value: string | null): number {
+  const limit = Number(value)
+  return Number.isInteger(limit) && limit >= 1 && limit <= 100 ? limit : PAGE_SIZE
 }
 
 const cell = "flex min-w-0 flex-col items-center justify-center gap-2.5 text-center lg:border-s lg:border-(--b-stroke) lg:px-3"

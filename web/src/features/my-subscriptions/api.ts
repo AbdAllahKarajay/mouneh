@@ -9,14 +9,14 @@
  * @spec swagger GET /subscriptions, GET /subscriptions/{id}, POST /subscriptions/{id}/cancellation-requests
  */
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
-import { apiRequest, type PaginatedResponse } from "@/shared/api"
+import { apiRequest, QUERY_POLICY, queryKeys, type PaginatedResponse } from "@/shared/api"
 import { useAuth } from "@/shared/auth"
 import type { Id, Subscription, SubscriptionCancellationRequest, SubscriptionStatus } from "@/shared/types/api"
 
 const mySubscriptionsApi = {
-  list: (status: SubscriptionStatus) =>
-    apiRequest<PaginatedResponse<Subscription>>({ url: "/subscriptions", params: { status, page: 1, limit: 100 } }),
-  get: (id: Id) => apiRequest<Subscription>({ url: `/subscriptions/${id}` }),
+  list: (status: SubscriptionStatus, signal?: AbortSignal) =>
+    apiRequest<PaginatedResponse<Subscription>>({ url: "/subscriptions", params: { status, page: 1, limit: 100 }, signal }),
+  get: (id: Id, signal?: AbortSignal) => apiRequest<Subscription>({ url: `/subscriptions/${id}`, signal }),
   requestCancellation: (id: Id, reason?: string) =>
     apiRequest<SubscriptionCancellationRequest>({
       method: "POST",
@@ -31,17 +31,15 @@ const STATUSES: SubscriptionStatus[] = ["active", "pending_payment", "completed"
 const tabOf = (status: SubscriptionStatus): SubscriptionTab =>
   status === "active" || status === "pending_payment" ? "current" : "past"
 
-function useKey() {
-  const { user } = useAuth()
-  return ["my-subscriptions", user?.id] as const
-}
+const useUserId = () => useAuth().user?.id
 
 export function useMySubscriptions() {
-  const key = useKey()
+  const userId = useUserId()
   return useQueries({
     queries: STATUSES.map((status) => ({
-      queryKey: [...key, "list", status],
-      queryFn: () => mySubscriptionsApi.list(status),
+      ...QUERY_POLICY.subscriptions,
+      queryKey: queryKeys.subscriptions.list(userId, status),
+      queryFn: ({ signal }: { signal: AbortSignal }) => mySubscriptionsApi.list(status, signal),
     })),
     combine: (results) => {
       const all = results
@@ -60,30 +58,28 @@ export function useMySubscriptions() {
   })
 }
 
-const detailQuery = (key: readonly unknown[], id: Id) => ({
-  queryKey: [...key, "one", String(id)],
-  queryFn: () => mySubscriptionsApi.get(id),
+const detailQuery = (userId: Id | undefined, id: Id) => ({
+  ...QUERY_POLICY.subscriptions,
+  queryKey: queryKeys.subscriptions.one(userId, String(id)),
+  queryFn: ({ signal }: { signal: AbortSignal }) => mySubscriptionsApi.get(id, signal),
 })
 
 /** Details of the visible cards (next delivery); a failed one just shows no date. */
 export function useSubscriptions(ids: Id[]): Record<Id, Subscription | undefined> {
-  const key = useKey()
-  const results = useQueries({ queries: ids.map((id) => detailQuery(key, id)) })
+  const userId = useUserId()
+  const results = useQueries({ queries: ids.map((id) => detailQuery(userId, id)) })
   return Object.fromEntries(ids.map((id, i) => [id, results[i].data]))
 }
 
 export function useSubscription(id: Id) {
-  return useQuery({
-    ...detailQuery(useKey(), id),
-    retry: (count, err) => count < 2 && (err as { status?: number }).status !== 404,
-  })
+  return useQuery(detailQuery(useUserId(), id))
 }
 
 export function useRequestCancellation(id: Id) {
   const client = useQueryClient()
-  const key = useKey()
+  const userId = useUserId()
   return useMutation({
     mutationFn: (reason?: string) => mySubscriptionsApi.requestCancellation(id, reason),
-    onSettled: () => client.invalidateQueries({ queryKey: key }),
+    onSettled: () => client.invalidateQueries({ queryKey: queryKeys.subscriptions.all(userId) }),
   })
 }

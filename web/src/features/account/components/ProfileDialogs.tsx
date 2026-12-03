@@ -14,7 +14,7 @@ import { KeyRound, Pencil, PhoneCall } from "lucide-react"
 import { useForm, type FieldValues, type Path, type UseFormSetError } from "react-hook-form"
 import { z } from "zod"
 import { toApiError } from "@/shared/api"
-import { useAuthStore } from "@/shared/auth"
+import { authApi, useAuthStore } from "@/shared/auth"
 import { isValidPhone, toApiPhone } from "@/shared/lib/phone"
 import { useCountdown } from "@/shared/lib/useCountdown"
 import type { User } from "@/shared/types/api"
@@ -233,6 +233,17 @@ export function PasswordDialog(props: DialogProps) {
   )
 }
 
+/** The backend revokes every refresh token on a password change: sign in again so this session lasts. */
+async function renewSession(password: string) {
+  const { user, updateTokens } = useAuthStore.getState()
+  if (!user) return
+  try {
+    updateTokens(await authApi.login({ phone: user.phone, password }))
+  } catch {
+    // The password did change; this session simply ends when its access token expires.
+  }
+}
+
 function PasswordForm({ onClose, onSaved }: DialogProps) {
   const [formError, setFormError] = useState<string | null>(null)
   const { register, handleSubmit, setError, formState } = useForm<PasswordValues>({
@@ -244,6 +255,7 @@ function PasswordForm({ onClose, onSaved }: DialogProps) {
     setFormError(null)
     try {
       await accountApi.changePassword(values)
+      await renewSession(values.password)
       onSaved(ACCOUNT_LABELS.saved.password)
     } catch (err) {
       if (toApiError(err).status === 400) setError("current_password", { message: V.currentWrong })

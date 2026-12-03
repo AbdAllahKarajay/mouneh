@@ -16,3 +16,4 @@ export type {
   CartScheduling,
   MergeChoice,
 } from "./cart-types"
+export { maxQuantity } from "./cart-rules"

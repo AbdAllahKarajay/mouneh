@@ -16,9 +16,9 @@ import { CART_LABELS as L, ORDER_TYPE_LABELS } from "../labels"
 
 const ICONS = { regular: ShoppingCart, shipping: Globe, event: Star } as const
 
-type CartSummaryProps = { orderType: OrderType; scheduled: boolean; subtotal: number }
+type CartSummaryProps = { orderType: OrderType; scheduled: boolean; subtotal: number; blocked: boolean }
 
-export function CartSummary({ orderType, scheduled, subtotal }: CartSummaryProps) {
+export function CartSummary({ orderType, scheduled, subtotal, blocked }: CartSummaryProps) {
   const Icon = ICONS[orderType]
   return (
     <SummaryCard title={L.summary}>
@@ -47,9 +47,12 @@ export function CartSummary({ orderType, scheduled, subtotal }: CartSummaryProps
         </div>
       </dl>
       <div className="px-[22px] pt-5 pb-[22px]">
+        {blocked && <p className="mb-3 text-center text-sm leading-snug font-light text-brand-burgundy">{L.fixStock}</p>}
         <Link
           to="/checkout"
-          className="grid h-14 w-full place-items-center rounded-[10px] bg-brand-burgundy text-base leading-none font-light text-(--b-on-primary) transition-opacity outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand-orange"
+          aria-disabled={blocked || undefined}
+          onClick={(event) => blocked && event.preventDefault()}
+          className="grid h-14 w-full place-items-center rounded-[10px] bg-brand-burgundy text-base leading-none font-light text-(--b-on-primary) transition-opacity outline-none hover:opacity-90 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand-orange"
         >
           {L.checkout}
         </Link>

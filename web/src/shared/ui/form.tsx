@@ -5,6 +5,7 @@
  * @rules - Uncontrolled, wired with react-hook-form `register` (ref passed as a prop, React 19).
  *        - Focus border brand-orange, invalid border burgundy (not designed; same choice as the auth screens, ف5).
  *        - Switch: olive when on, knob at the end side when on (left in RTL, as drawn in Figma).
+ *        - PhoneField only lets a phone number be typed (shared/lib/phone).
  * @used-by features/checkout steps
  * @spec Figma «إتمام الطلب» (إضافة عنوان، إرسال كهدية، بيانات الشحن، معلومات المناسبة)
  */
@@ -12,6 +13,7 @@ import "@/shared/styles/b-tokens.css"
 import { useId, type ComponentProps, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { cleanPhoneEvent } from "@/shared/lib/phone-event"
 
 const control =
   "w-full rounded-[10px] border border-(--b-stroke) bg-(--b-field) px-4 text-base font-light text-(--b-text-soft) outline-none transition-colors placeholder:text-(--b-text-subtle)/60 focus:border-brand-orange aria-invalid:border-brand-burgundy disabled:opacity-60"
@@ -46,8 +48,20 @@ export function TextField({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(control, "h-[52px]", className)} {...props} />
 }
 
-export function PhoneField({ className, ...props }: ComponentProps<"input">) {
-  return <TextField type="tel" inputMode="tel" dir="ltr" className={cn("text-end", className)} {...props} />
+export function PhoneField({ className, onChange, ...props }: ComponentProps<"input">) {
+  return (
+    <TextField
+      type="tel"
+      inputMode="tel"
+      dir="ltr"
+      className={cn("text-end", className)}
+      onChange={(event) => {
+        cleanPhoneEvent(event)
+        onChange?.(event)
+      }}
+      {...props}
+    />
+  )
 }
 
 export function TextArea({ className, ...props }: ComponentProps<"textarea">) {

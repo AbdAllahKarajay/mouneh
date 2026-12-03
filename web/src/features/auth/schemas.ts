@@ -1,7 +1,7 @@
 /**
  * @module features/auth/schemas
  * @purpose Client-side validation of the auth forms, mirroring the Swagger limits (the server stays the source of truth).
- * @rules Names 1–100 · password 8–128 · terms accepted · phone 6–20 after normalization · OTP exactly 6 digits.
+ * @rules Names 1–100 · password 8–128 · terms accepted · phone 10 digits (09…) or international · OTP exactly 6 digits.
  * @spec swagger RegisterRequest, LoginRequest, OtpVerifyRequest
  */
 import { z } from "zod"

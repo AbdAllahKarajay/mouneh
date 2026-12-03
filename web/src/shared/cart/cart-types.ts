@@ -36,7 +36,7 @@ export type Cart = {
 export type CartConflictReason = "order_type" | "grandma" | "scheduling"
 
 /** Problems that no cart action can fix: the product cannot go in this kind of order. */
-export type CartIneligibleReason = "channel" | "unavailable"
+export type CartIneligibleReason = "channel" | "unavailable" | "stock"
 
 export type AddCheck =
   | { status: "ok" }

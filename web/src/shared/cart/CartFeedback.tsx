@@ -37,6 +37,7 @@ const CONFLICT: Record<CartConflictReason, { title: string; text: string }> = {
 const INELIGIBLE: Record<CartIneligibleReason, string> = {
   channel: "هذا المنتج غير متاح لهذا النوع من الطلبات.",
   unavailable: "هذا المنتج غير متوفر حالياً.",
+  stock: "الكمية المطلوبة أكبر من المتوفر حالياً.",
 }
 
 const L = {

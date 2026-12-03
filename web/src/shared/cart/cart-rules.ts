@@ -5,6 +5,7 @@
  *        - One grandma per cart (boxes and event products included).
  *        - The product must be enabled for that order type (Product.channels) and not unavailable.
  *        - Scheduling: a made-to-order item cannot share the cart with an item that does not allow scheduling.
+ *        - The quantity cannot pass Product.stock (ready products).
  *        The backend re-validates everything at checkout; these rules only stop obvious mistakes early.
  * @used-by cart-store, useCart
  * @spec concept.md §4 (متى يصبح الطلب مجدولاً), §5 (قواعد السلة) · swagger ProductChannels, FulfillmentType
@@ -28,6 +29,12 @@ export function toCartItem(product: Product, quantity: number): CartItem {
   }
 }
 
+/** The most that can be ordered of a product: its stock, or null (no limit) when it is made to order. */
+export function maxQuantity(product: Product): number | null {
+  if (product.availability === "unavailable" || product.status !== "active") return 0
+  return product.fulfillment_type === "made_to_order" ? null : (product.stock ?? null)
+}
+
 type SchedulingTraits = Pick<CartItem, "fulfillmentType" | "allowScheduling">
 
 function schedulingClash(items: SchedulingTraits[]): boolean {
@@ -36,12 +43,13 @@ function schedulingClash(items: SchedulingTraits[]): boolean {
   return hasMadeToOrder && hasNonSchedulable
 }
 
-export function checkAdd(cart: Cart, product: Product, orderType: OrderType): AddCheck {
+export function checkAdd(cart: Cart, product: Product, orderType: OrderType, quantity = 1): AddCheck {
   if (product.availability === "unavailable" || product.status !== "active") {
     return { status: "ineligible", reason: "unavailable" }
   }
   if (!product.channels[orderType]) return { status: "ineligible", reason: "channel" }
-  if (cart.items.length === 0) return { status: "ok" }
+  const max = maxQuantity(product)
+  if (cart.items.length === 0) return max !== null && quantity > max ? { status: "ineligible", reason: "stock" } : { status: "ok" }
 
   if (cart.orderType !== orderType) return { status: "conflict", reason: "order_type" }
   if (cart.items[0].grandma.id !== String(product.grandma.id)) return { status: "conflict", reason: "grandma" }
@@ -51,7 +59,9 @@ export function checkAdd(cart: Cart, product: Product, orderType: OrderType): Ad
     allowScheduling: product.allow_scheduling,
   }
   if (schedulingClash([...cart.items, traits])) return { status: "conflict", reason: "scheduling" }
-  return { status: "ok" }
+
+  const inCart = cart.items.find((i) => i.productId === String(product.id))?.quantity ?? 0
+  return max !== null && inCart + quantity > max ? { status: "ineligible", reason: "stock" } : { status: "ok" }
 }
 
 /** True when two non-empty carts can be merged into one without breaking a rule. */

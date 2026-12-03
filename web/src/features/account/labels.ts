@@ -11,6 +11,12 @@ export const ACCOUNT_LABELS = {
   logout: "تسجيل الخروج",
   hello: (name: string) => `مرحباً، ${name}`,
   welcome: "أهلاً بك في مونة ستي",
+  logoutDialog: {
+    title: "تسجيل الخروج",
+    question: "هل أنت متأكد من رغبتك في تسجيل الخروج من حسابك؟",
+    confirm: "تسجيل الخروج",
+    back: "تراجع",
+  },
   info: {
     title: "معلومات حسابك",
     firstName: "الاسم الأول",

@@ -2,13 +2,13 @@
  * @component SubscriptionBadge, DeliveryBadge, SubscriptionDates, SubscriptionProgress
  * @feature my-subscriptions
  * @purpose Pieces shared by the list cards and the details page: status pills, the dates strip and the progress row.
- * @rules Progress = done / (done + remaining); the bar fills once on mount (none under prefers-reduced-motion).
+ * @rules Badges show their icon on the details page only (Figma). Progress = done / (done + remaining); the bar fills once on mount (none under prefers-reduced-motion).
  *        Next delivery = the first scheduled or preparing one.
  * @used-by MySubscriptionsPage, SubscriptionDetailsPage
  * @spec Figma «الحساب الشخصي(اشتراكاتي)»
  */
 import { useEffect, useState } from "react"
-import { CalendarDays } from "lucide-react"
+import { Calendar, CalendarDays, CircleCheck, CircleX, Clock, Package, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { formatNumericDay } from "@/shared/lib/format"
 import type { Subscription, SubscriptionDeliveryStatus, SubscriptionStatus } from "@/shared/types/api"
@@ -19,17 +19,41 @@ const olive = "bg-brand-olive/18 text-brand-olive"
 const burgundy = "bg-brand-burgundy/18 text-brand-burgundy"
 const orange = "bg-(--b-notice) text-(--b-notice-text)"
 
-export function SubscriptionBadge({ status }: { status: SubscriptionStatus }) {
+const iconPill = "min-h-9 min-w-[116px] justify-center gap-2 text-sm font-normal"
+
+const STATUS_ICONS: Record<SubscriptionStatus, LucideIcon> = {
+  active: CircleCheck,
+  completed: CircleCheck,
+  pending_payment: Clock,
+  cancelled: CircleX,
+}
+
+export function SubscriptionBadge({ status, withIcon }: { status: SubscriptionStatus; withIcon?: boolean }) {
+  const Icon = STATUS_ICONS[status]
   return (
-    <span className={cn(pill, status === "cancelled" ? burgundy : status === "pending_payment" ? orange : olive)}>
+    <span className={cn(pill, status === "cancelled" ? burgundy : status === "pending_payment" ? orange : olive, withIcon && iconPill)}>
+      {withIcon && <Icon className="size-[18px]" strokeWidth={1.7} aria-hidden="true" />}
       {STATUS_LABELS[status]}
     </span>
   )
 }
 
+const DELIVERY_ICONS: Record<SubscriptionDeliveryStatus, LucideIcon> = {
+  scheduled: Calendar,
+  preparing: Package,
+  delivered: CircleCheck,
+  cancelled: CircleX,
+}
+
 export function DeliveryBadge({ status }: { status: SubscriptionDeliveryStatus }) {
+  const Icon = DELIVERY_ICONS[status]
   const tone = status === "delivered" ? olive : status === "cancelled" ? burgundy : status === "preparing" ? orange : "bg-brand-sand text-(--b-text-soft)"
-  return <span className={cn(pill, tone)}>{DELIVERY_LABELS[status]}</span>
+  return (
+    <span className={cn(pill, iconPill, "max-sm:min-h-[27px] max-sm:min-w-0 max-sm:px-2.5 max-sm:text-xs", tone)}>
+      <Icon className="size-[18px] max-sm:hidden" strokeWidth={1.7} aria-hidden="true" />
+      {DELIVERY_LABELS[status]}
+    </span>
+  )
 }
 
 function nextDelivery(subscription: Subscription | undefined): string | undefined {

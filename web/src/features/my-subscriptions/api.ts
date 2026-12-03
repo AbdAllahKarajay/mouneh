@@ -18,8 +18,7 @@ const mySubscriptionsApi = {
   list: (status: SubscriptionStatus, signal?: AbortSignal) =>
     listMySubscriptions({ status, page: 1, limit: 100 }, signal),
   get: getMySubscription,
-  requestCancellation: (id: Id, reason?: string) =>
-    requestSubscriptionCancellation(id, reason ? { reason } : {}),
+  requestCancellation: (id: Id) => requestSubscriptionCancellation(id, {}),
 }
 
 export type SubscriptionTab = "current" | "past"
@@ -76,7 +75,7 @@ export function useRequestCancellation(id: Id) {
   const client = useQueryClient()
   const userId = useUserId()
   return useMutation({
-    mutationFn: (reason?: string) => mySubscriptionsApi.requestCancellation(id, reason),
+    mutationFn: () => mySubscriptionsApi.requestCancellation(id),
     onSettled: () => client.invalidateQueries({ queryKey: queryKeys.subscriptions.all(userId) }),
   })
 }

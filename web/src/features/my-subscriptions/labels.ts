@@ -1,6 +1,6 @@
 /**
  * @module features/my-subscriptions/labels
- * @purpose Arabic UI text of «اشتراكاتي» (Figma) and its details page (not designed; concept §3.9-د, §6).
+ * @purpose Arabic UI text of «اشتراكاتي» (Figma) and its details page with the cancellation dialogs (Figma).
  */
 import type { SubscriptionDeliveryStatus, SubscriptionStatus } from "@/shared/types/api"
 
@@ -38,45 +38,41 @@ export const LIST_LABELS = {
   none: "—",
 } as const
 
+const ORDINALS = [
+  "الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة",
+  "السابعة", "الثامنة", "التاسعة", "العاشرة", "الحادية عشرة", "الثانية عشرة",
+]
+
 export const DETAILS_LABELS = {
   title: "تفاصيل الاشتراك",
   back: "رجوع لاشتراكاتي",
   notFound: "هذا الاشتراك غير موجود.",
-  deliveries: "مواعيد التسليم",
-  deliveryNumber: (n: number) => `التسليمة ${n}`,
+  done: "التسليمات المنفذة",
+  remaining: "التسليمات المتبقية",
+  deliveries: "جدول التسليمات",
+  delivery: "التسليمة",
+  date: "موعد التسليم",
+  status: "الحالة",
+  ordinal: (n: number) => ORDINALS[n - 1] ?? `رقم ${n}`,
   noDeliveries: "تُنشأ مواعيد التسليم بعد تفعيل الاشتراك.",
-  box: "محتويات الصندوق",
-  delivery: "معلومات التوصيل",
-  grandma: "الجدة",
-  address: "العنوان",
-  phone: "رقم الهاتف",
-  payment: "معلومات الدفع",
-  method: "طريقة الدفع",
-  subtotal: "سعر الاشتراك",
-  fee: "رسوم التوصيل",
-  total: "المبلغ الإجمالي",
-  deadline: "مهلة الدفع",
-  refund: "المبلغ المسترد",
-  request: {
-    title: "طلب الإلغاء",
-    date: "تاريخ الطلب",
-    status: "حالة الطلب",
-    reason: "السبب",
-    statuses: { pending: "قيد المراجعة", approved: "تمت الموافقة", rejected: "مرفوض" },
-  },
+  payNotice: (deadline: string) => (deadline ? `أكمل الدفع قبل ${deadline} لتفعيل اشتراكك.` : "أكمل الدفع لتفعيل اشتراكك."),
+  pay: "متابعة الدفع",
   cancel: "طلب إلغاء الاشتراك",
+  cancelReview: "يخضع طلب الإلغاء لمراجعة الإدارة.",
   cancelPending: "طلب إلغائك قيد المراجعة من الإدارة.",
+  cancelRejected: "رُفض طلب إلغائك السابق. يخضع أي طلب جديد لمراجعة الإدارة.",
   dialog: {
     title: "طلب إلغاء الاشتراك",
-    question: (name: string) => `هل تريد طلب إلغاء «${name}»؟`,
-    warning: "تراجع الإدارة طلبك، وتحدد سياسة المنصة مصير مبلغ التسليمات المتبقية.",
-    reason: "سبب الإلغاء",
-    optional: "(اختياري)",
-    placeholder: "اكتب سبب إلغاء اشتراكك هنا...",
-    confirm: "إرسال الطلب",
+    question: (name: string) => `هل أنت متأكد من رغبتك في طلب إلغاء اشتراكك في ${name}؟`,
+    policy: "سيتم إرسال طلب الإلغاء إلى الإدارة لمراجعته، وتحديد مصير المبلغ المتعلق بالتسليمات المتبقية وفق سياسة المنصة.",
+    confirm: "إلغاء الاشتراك",
     back: "تراجع",
-    tooLong: "السبب أطول من المسموح (1000 حرف).",
     conflict: "لا يمكن إرسال طلب إلغاء لهذا الاشتراك الآن.",
     error: "حدث خطأ غير متوقع. حاول مرة أخرى.",
+  },
+  sent: {
+    title: "تم إرسال طلب الإلغاء بنجاح",
+    text: "تم إرسال طلب إلغاء اشتراكك إلى الإدارة، وهو الآن بانتظار المراجعة.",
+    ok: "حسناً",
   },
 } as const

@@ -2,20 +2,21 @@
  * @component AccountLayout
  * @feature account
  * @purpose Shell of every /account page: side menu, welcome banner and the page outlet.
- * @rules Menu items are exactly Figma's; notifications open from the header bell (/notifications). Logout ends the session and goes home.
+ * @rules Menu items are exactly Figma's; notifications open from the header bell (/notifications). Logout asks for confirmation (LogoutDialog) first.
  *        Below lg the menu is one horizontally scrolling row (no mobile design).
  * @data useAuth
  * @used-by router (/account)
  * @spec concept §3.9 · Figma «الحساب الشخصي» (Aside - قائمة الحساب)
  */
 import "@/shared/styles/b-tokens.css"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ChevronLeft, LogOut, MapPin, Package, ShoppingBag, User, type LucideIcon } from "lucide-react"
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
+import { NavLink, Outlet, useLocation } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/shared/auth"
 import { ACCOUNT_LABELS as L } from "../labels"
+import { LogoutDialog } from "./LogoutDialog"
 
 const LINKS: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: "/account", label: L.profile, icon: User, end: true },
@@ -28,8 +29,8 @@ const item =
   "flex h-11 w-full items-center gap-2.5 px-3 whitespace-nowrap lg:h-[53px] lg:gap-4 text-lg leading-none font-light outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-orange"
 
 export function AccountLayout() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
+  const { user } = useAuth()
+  const [leaving, setLeaving] = useState(false)
   const { pathname } = useLocation()
   const menu = useRef<HTMLUListElement>(null)
 
@@ -66,7 +67,7 @@ export function AccountLayout() {
               <li className="shrink-0 border-(--b-stroke) lg:border-b">
                 <button
                   type="button"
-                  onClick={() => void logout().then(() => navigate("/", { replace: true }))}
+                  onClick={() => setLeaving(true)}
                   className={cn(item, "text-brand-burgundy hover:bg-brand-sand/50")}
                 >
                   <LogOut className="size-6 shrink-0" strokeWidth={1.6} aria-hidden="true" />
@@ -106,6 +107,7 @@ export function AccountLayout() {
           </div>
         </div>
       </Container>
+      <LogoutDialog open={leaving} onClose={() => setLeaving(false)} />
     </div>
   )
 }

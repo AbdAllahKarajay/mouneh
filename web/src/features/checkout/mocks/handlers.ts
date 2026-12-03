@@ -132,6 +132,7 @@ export const checkoutHandlers = [
     const body = (await request.json()) as AddressInput
     const now = new Date().toISOString()
     const address: Address = { ...body, id: String(nextId++), is_default: Boolean(body.is_default), created_at: now, updated_at: now }
+    if (address.is_default) addresses.forEach((a) => (a.is_default = false))
     addresses.push(address)
     return HttpResponse.json(address, { status: 201 })
   }),

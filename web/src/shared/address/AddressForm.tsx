@@ -2,7 +2,9 @@
  * @component AddressForm, ZoneSentence
  * @module shared/address
  * @purpose Adds or edits a saved address (swagger AddressInput).
- * @rules Figma's «اسم العنوان» and «حفظ العنوان واستخدامه لاحقاً» are left out: the API has no name field and every saved
+ * @rules Sends exactly the Swagger AddressInput: delivery_zone_id, city (1–100), street (1–255), phone (6–20, +963…),
+ *        access_details (optional, ≤1000, omitted when empty), is_default.
+ *        Figma's «اسم العنوان» and «حفظ العنوان واستخدامه لاحقاً» are left out: the API has no name field and every saved
  *        address is kept (ك1, ك2). 422 details go under their field; 409 ADDRESS_LIMIT_REACHED is a general message.
  * @used-by checkout AddressStep, account AddressDialog
  * @spec swagger AddressInput · Figma «إضافة عنوان»
@@ -15,12 +17,12 @@ import { formatMoney } from "@/shared/lib/format"
 import { toApiPhone } from "@/shared/lib/phone"
 import type { Address, DeliveryZone } from "@/shared/types/api"
 import { FormAlert, SubmitButton } from "@/shared/ui/feedback"
-import { Field, PhoneField, SelectField, TextField } from "@/shared/ui/form"
+import { Field, PhoneField, SelectField, TextArea, TextField } from "@/shared/ui/form"
 import { Notice } from "@/shared/ui/Notice"
 import { useSaveAddress } from "./hooks"
 import { ADDRESS_LABELS as L, addressSchema, type AddressValues } from "./lib"
 
-const FIELDS = ["delivery_zone_id", "city", "street", "phone", "access_details"] as const
+const FIELDS = ["delivery_zone_id", "city", "street", "phone", "access_details", "is_default"] as const
 
 type AddressFormProps = {
   zones: DeliveryZone[]
@@ -42,6 +44,7 @@ export function AddressForm({ zones, address, submitLabel, cancelLabel, onCancel
       street: address?.street ?? "",
       phone: address?.phone ?? "",
       access_details: address?.access_details ?? "",
+      is_default: address?.is_default ?? false,
     },
   })
   const { errors, isSubmitting } = formState
@@ -57,7 +60,6 @@ export function AddressForm({ zones, address, submitLabel, cancelLabel, onCancel
           ...values,
           phone: toApiPhone(values.phone),
           access_details: values.access_details || undefined,
-          is_default: address?.is_default ?? false,
         },
       })
       onSaved(saved)
@@ -92,13 +94,17 @@ export function AddressForm({ zones, address, submitLabel, cancelLabel, onCancel
         <Field label={L.street} error={errors.street?.message}>
           {(ids) => <TextField {...ids} {...register("street")} />}
         </Field>
-        <Field label={L.access} error={errors.access_details?.message}>
-          {(ids) => <TextField {...ids} {...register("access_details")} />}
-        </Field>
         <Field label={L.phone} error={errors.phone?.message}>
           {(ids) => <PhoneField {...ids} {...register("phone")} />}
         </Field>
+        <Field label={L.access} error={errors.access_details?.message} className="sm:col-span-2">
+          {(ids) => <TextArea className="min-h-[76px]" {...ids} {...register("access_details")} />}
+        </Field>
       </div>
+      <label className="mt-4 flex w-fit cursor-pointer items-center gap-2.5 text-base leading-none font-light">
+        <input type="checkbox" className="size-[18px] accent-brand-burgundy" {...register("is_default")} />
+        {L.isDefault}
+      </label>
       {zone && (
         <Notice tone="olive" className="mt-4">
           <ZoneSentence parts={L.zoneServed(zone.name, formatMoney(zone.fee))} />

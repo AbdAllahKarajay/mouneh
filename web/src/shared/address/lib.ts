@@ -12,7 +12,8 @@ export const ADDRESS_LABELS = {
   zone: "المنطقة",
   street: "الشارع",
   phone: "رقم الهاتف",
-  access: "تفاصيل الوصول",
+  access: "تفاصيل الوصول (اختياري)",
+  isDefault: "تعيين كعنوان افتراضي",
   select: "اختر…",
   zoneServed: (zone: string, fee: string) => ["منطقة ", zone, ` ضمن مناطق الخدمة · رسوم التوصيل ${fee}.`] as const,
   required: "هذا الحقل مطلوب.",
@@ -32,6 +33,7 @@ export const addressSchema = z.object({
   street: text(255),
   phone: z.string().trim().min(1, L.required).refine(isValidPhone, L.phoneInvalid),
   access_details: z.string().trim().max(1000, L.tooLong),
+  is_default: z.boolean(),
 })
 export type AddressValues = z.infer<typeof addressSchema>
 

@@ -2,8 +2,8 @@
  * @component ScheduleStep
  * @feature checkout
  * @purpose Regular order, step 2: automatic nearest slot, optional scheduling switch, or the mandatory date + period picker.
- * @rules - "required" (a made-to-order item): date and period are mandatory, no switch (concept §4; the API answers
- *          SCHEDULING_REQUIRED). "optional": the switch; off = nearest slot.
+ * @rules - "required" (a made-to-order item): the switch stays on and the customer must pick an available date and period.
+ *          "optional": the switch can be turned off so the backend assigns the nearest slot.
  *          "unavailable": nearest slot only, nothing is sent.
  *        - Only dates returned by the API can be picked; the days before min_date are shown disabled.
  *        - A slot saved with the cart is kept only if it is still available.
@@ -20,9 +20,7 @@ import type { DeliveryAvailability, Id } from "@/shared/types/api"
 import { FormAlert } from "@/shared/ui/feedback"
 import { Switch } from "@/shared/ui/form"
 import { Notice } from "@/shared/ui/Notice"
-import { QueryGate } from "@/shared/ui/QueryGate"
 import { ContinueButton } from "../components/StepCard"
-import { useAvailability } from "../hooks/queries"
 import { CHECKOUT_LABELS, leadDays } from "../labels"
 import { longestLeadDays } from "../lib/checkout-request"
 
@@ -31,18 +29,10 @@ const L = CHECKOUT_LABELS.schedule
 type ScheduleStepProps = {
   items: CartItem[]
   scheduling: CartScheduling
+  availability: DeliveryAvailability
   value: CartSchedule | null
   busy: boolean
   onSubmit: (schedule: CartSchedule | null) => void
-}
-
-export function ScheduleStep(props: ScheduleStepProps) {
-  const availability = useAvailability(props.items.map((i) => i.productId))
-  return (
-    <QueryGate queries={[availability]}>
-      {() => availability.data && <SlotPicker {...props} availability={availability.data} />}
-    </QueryGate>
-  )
 }
 
 function stillAvailable(value: CartSchedule | null, availability: DeliveryAvailability): CartSchedule | null {
@@ -50,22 +40,21 @@ function stillAvailable(value: CartSchedule | null, availability: DeliveryAvaila
   return day?.periods.some((p) => String(p.id) === String(value?.period.id)) ? value : null
 }
 
-type SlotPickerProps = ScheduleStepProps & { availability: DeliveryAvailability }
-
-function SlotPicker({ items, scheduling, value, busy, onSubmit, availability }: SlotPickerProps) {
+export function ScheduleStep({ items, scheduling, value, busy, onSubmit, availability }: ScheduleStepProps) {
   const kept = stillAvailable(value, availability)
-  const [wanted, setWanted] = useState(scheduling === "optional" && kept !== null)
+  const [scheduleSelected, setScheduleSelected] = useState(kept !== null)
   const [date, setDate] = useState<string | null>(kept?.date ?? null)
   const [periodId, setPeriodId] = useState<Id | null>(kept ? String(kept.period.id) : null)
   const [error, setError] = useState<string | null>(null)
-  const scheduled = scheduling === "required" || (scheduling === "optional" && wanted)
 
   const { earliest, dates } = availability
+  const required = scheduling === "required"
+  const scheduled = required || (scheduling === "optional" && scheduleSelected)
   const lead = longestLeadDays(items)
   const madeToOrder = items.find((i) => i.fulfillmentType === "made_to_order")
   const periods = dates.find((d) => d.date === date)?.periods ?? []
   const period = periods.find((p) => String(p.id) === periodId)
-  const hasSlots = scheduled ? dates.length > 0 : Boolean(earliest)
+  const canContinue = !scheduled || dates.some((day) => day.periods.length > 0)
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -78,12 +67,20 @@ function SlotPicker({ items, scheduling, value, busy, onSubmit, availability }: 
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      {scheduling === "required" && madeToOrder && earliest && (
+      {required && madeToOrder && earliest && (
         <Notice tone="orange">
           <RequiredNotice parts={L.requiredNotice(madeToOrder.name, leadDays(lead).replace(/^ \((.*)\)$/, " · $1"), formatDay(earliest.date))} />
         </Notice>
       )}
-      {scheduling === "optional" && <Switch checked={scheduled} onChange={setWanted} label={L.toggle} hint={L.toggleHint} />}
+      {scheduling !== "unavailable" && (
+        <Switch
+          checked={scheduled}
+          onChange={setScheduleSelected}
+          disabled={required}
+          label={L.toggle}
+          hint={required ? L.toggleHintMadeToOrder : L.toggleHint}
+        />
+      )}
 
       {!scheduled && earliest && (
         <div className="flex min-h-[146px] flex-wrap items-center gap-x-4 gap-y-2 rounded-[16px] border border-brand-olive/25 bg-brand-olive/18 px-7 py-5 text-brand-olive">
@@ -112,6 +109,7 @@ function SlotPicker({ items, scheduling, value, busy, onSubmit, availability }: 
                 disabled={!dates.some((d) => d.date === day)}
                 onSelect={() => {
                   setDate(day)
+                  setPeriodId(null)
                   setError(null)
                 }}
               />
@@ -136,15 +134,15 @@ function SlotPicker({ items, scheduling, value, busy, onSubmit, availability }: 
               ))}
             </div>
           )}
-          {scheduling === "required" && date && lead > 0 && (
+          {required && date && lead > 0 && (
             <Notice tone="sand">{L.prepStart(items[0].grandma.name, formatDay(addDays(date, -lead)))}</Notice>
           )}
         </>
       )}
 
-      {!hasSlots && <FormAlert>{L.none}</FormAlert>}
+      {!canContinue && <FormAlert>{L.none}</FormAlert>}
       {error && <FormAlert>{error}</FormAlert>}
-      {hasSlots && (
+      {canContinue && (
         <div className="-mt-4">
           <ContinueButton loading={busy} />
         </div>

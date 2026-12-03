@@ -92,10 +92,11 @@ function CardExpiryPicker() {
   )
 }
 
-export function SubscriptionCardDetails({ planId, isPaying, paymentDisabled }: {
+export function SubscriptionCardDetails({ planId, isPaying, paymentDisabled, resuming }: {
   planId: string
   isPaying: boolean
   paymentDisabled: boolean
+  resuming: boolean
 }) {
   return (
     <section aria-labelledby="subscription-card-details" className="mt-6 border-t border-[#e6d8c0] pt-8 pb-3">
@@ -103,7 +104,7 @@ export function SubscriptionCardDetails({ planId, isPaying, paymentDisabled }: {
         <Database aria-hidden="true" className="size-[22px] shrink-0" />
         بيانات البطاقة
       </h2>
-      <p className="mt-3 text-sm text-brand-ink">يُتاح إدخال بيانات البطاقة عند ربط مزوّد الدفع.</p>
+      <p className="mt-3 text-sm text-brand-ink">أدخل بيانات البطاقة على صفحة مزوّد الدفع بعد فتحها.</p>
       <fieldset disabled className="mt-6 grid gap-[18px] text-lg leading-none font-light">
         <label className={rowClass}>
           <span>اسم حامل البطاقة</span>
@@ -148,7 +149,7 @@ export function SubscriptionCardDetails({ planId, isPaying, paymentDisabled }: {
       </fieldset>
       <div className="mt-[18px] flex flex-wrap gap-3.5">
         <Button type="submit" disabled={paymentDisabled} className={`${actionClass} cursor-pointer bg-brand-burgundy text-brand-paper hover:bg-brand-burgundy/90`}>
-          {isPaying ? "جاري بدء الدفع…" : "بدء الدفع"}
+          {isPaying ? "جاري فتح جلسة الدفع…" : resuming ? "استكمال الدفع" : "بدء الدفع"}
         </Button>
         <Button asChild variant="outline" className={`${actionClass} border-brand-burgundy bg-brand-cream text-brand-burgundy hover:bg-brand-sand hover:text-brand-burgundy`}>
           <Link to={ROUTES.subscriptionCheckout(planId)}>العودة لإتمام الاشتراك</Link>

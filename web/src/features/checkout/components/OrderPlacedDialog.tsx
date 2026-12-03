@@ -23,8 +23,9 @@ type OrderPlacedDialogProps = { order: Order; method: PaymentMethod }
 
 export function OrderPlacedDialog({ order, method }: OrderPlacedDialogProps) {
   const navigate = useNavigate()
-  const { status, retry } = usePlacedOrder(order.id, method)
+  const { status, retry, message } = usePlacedOrder(order.id, method)
   const confirmed = status === "confirmed"
+  const canRetry = status === "failed" || (status === "pending" && Boolean(message))
   const toOrders = order.order_type === "event"
   const Icon = confirmed ? Check : status === "starting" ? LoaderCircle : Clock
   const leave = (path: string) => navigate(path, { replace: true })
@@ -50,18 +51,18 @@ export function OrderPlacedDialog({ order, method }: OrderPlacedDialogProps) {
             {confirmed ? L.title : L.pendingTitle}
           </Dialog.Title>
           <Dialog.Description aria-live="polite" className="pt-5 text-lg leading-[22px] font-light text-(--b-text-soft)">
-            {confirmed ? L.text : status === "failed" ? L.failedText : L.pendingText}
+            {confirmed ? L.text : message ?? (status === "failed" ? L.failedText : L.pendingText)}
           </Dialog.Description>
-          {status === "failed" && (
+          {canRetry && (
             <SubmitButton type="button" onClick={retry} className="mt-[18px] h-[49px]">
-              {L.retryPayment}
+              {status === "pending" ? L.resumePayment : L.retryPayment}
             </SubmitButton>
           )}
           <SubmitButton
             type="button"
             onClick={() => leave(toOrders ? "/account/orders" : "/products")}
             className={
-              status === "failed"
+              canRetry
                 ? "mt-2.5 h-[49px] border border-brand-burgundy bg-transparent text-brand-burgundy"
                 : "mt-[18px] h-[49px]"
             }

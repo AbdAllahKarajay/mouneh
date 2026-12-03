@@ -71,18 +71,20 @@ export function SelectField({ className, children, ...props }: ComponentProps<"s
 type SwitchProps = {
   checked: boolean
   onChange: (checked: boolean) => void
+  disabled?: boolean
   label: string
   hint?: string
   className?: string
 }
 
-export function Switch({ checked, onChange, label, hint, className }: SwitchProps) {
+export function Switch({ checked, onChange, disabled, label, hint, className }: SwitchProps) {
   const id = useId()
   return (
     <div className={cn("flex items-center gap-3.5", className)}>
       <button
         type="button"
         role="switch"
+        disabled={disabled}
         id={id}
         aria-checked={checked}
         aria-describedby={hint ? `${id}-hint` : undefined}

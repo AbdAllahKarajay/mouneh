@@ -23,6 +23,8 @@ export function checkoutErrorMessage(err: unknown): string {
   for (const code of [...e.details.map((d) => d.code), e.code]) {
     if (code in E) return E[code as keyof typeof E]
   }
+  // A refused product id (e.g. a mock product of Part A's pages) has no business code.
+  if (e.isValidation && e.details.some((d) => /product_id/.test(d.field ?? ""))) return E.PRODUCT_NOT_AVAILABLE
   const arabic = [...e.details.map((d) => d.message), e.message].find((m) => /[؀-ۿ]/.test(m ?? ""))
   return arabic ?? (e.isValidation ? E.invalid : E.generic)
 }

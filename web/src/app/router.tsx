@@ -25,7 +25,8 @@ import { AddressesPage } from "@/features/account/pages/AddressesPage" // Part B
 import { OrdersPage } from "@/features/orders/pages/OrdersPage" // Part B (E4)
 import { OrderDetailsPage } from "@/features/orders/pages/OrderDetailsPage" // Part B (E4)
 import { NotificationsPage } from "@/features/notifications/pages/NotificationsPage" // Part B (E4)
-import { PlaceholderPage } from "@/components/shared/PlaceholderPage" // Part B (E4)
+import { MySubscriptionsPage } from "@/features/my-subscriptions/pages/MySubscriptionsPage" // Part B (E4)
+import { SubscriptionDetailsPage } from "@/features/my-subscriptions/pages/SubscriptionDetailsPage" // Part B (E4)
 
 export const router = createBrowserRouter([
   {
@@ -49,6 +50,7 @@ export const router = createBrowserRouter([
         element: <RequireAuth />, // Part B (E4)
         children: [
           { path: "checkout", element: <CheckoutPage /> },
+          { path: "notifications", element: <NotificationsPage /> },
           {
             path: "account",
             element: <AccountLayout />,
@@ -57,8 +59,9 @@ export const router = createBrowserRouter([
               { path: "addresses", element: <AddressesPage /> },
               { path: "orders", element: <OrdersPage /> },
               { path: "orders/:orderId", element: <OrderDetailsPage /> },
-              { path: "notifications", element: <NotificationsPage /> },
-              { path: "subscriptions", element: <PlaceholderPage title="اشتراكاتي" /> }, // Part A page later
+              { path: "subscriptions", element: <MySubscriptionsPage /> },
+              { path: "subscriptions/:subscriptionId", element: <SubscriptionDetailsPage /> },
+              { path: "notifications", element: <Navigate to="/notifications" replace /> },
             ],
           },
         ],

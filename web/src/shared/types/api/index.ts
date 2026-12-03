@@ -62,6 +62,13 @@ export type PaymentInitiation = Schemas["PaymentInitiation"]
 export type OrderPreview = Schemas["OrderPreview"]
 // PackagingOption (contract #10): no schema in Swagger v3.3.4 — open question س12.
 
+// Subscriptions (customer account)
+export type Subscription = Schemas["Subscription"]
+export type SubscriptionStatus = Schemas["SubscriptionStatus"]
+export type SubscriptionDelivery = Schemas["SubscriptionDelivery"]
+export type SubscriptionDeliveryStatus = Schemas["SubscriptionDeliveryStatus"]
+export type SubscriptionCancellationRequest = Schemas["SubscriptionCancellationRequest"]
+
 // Catalog (owned by Part A — re-exported read-only for the cart)
 export type Product = Schemas["Product"]
 export type GrandmaRef = Schemas["GrandmaRef"]

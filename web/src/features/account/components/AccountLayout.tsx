@@ -2,8 +2,7 @@
  * @component AccountLayout
  * @feature account
  * @purpose Shell of every /account page: side menu, welcome banner and the page outlet.
- * @rules «الإشعارات» is added to the Figma menu because concept §3.9-هـ puts notifications inside the account (ط3).
- *        «اشتراكاتي» belongs to Part A (placeholder route). Logout ends the session and goes home.
+ * @rules Menu items are exactly Figma's; notifications open from the header bell (/notifications). Logout ends the session and goes home.
  *        Below lg the menu is one horizontally scrolling row (no mobile design).
  * @data useAuth
  * @used-by router (/account)
@@ -11,7 +10,7 @@
  */
 import "@/shared/styles/b-tokens.css"
 import { useEffect, useRef } from "react"
-import { Bell, ChevronLeft, LogOut, MapPin, Package, ShoppingBag, User, type LucideIcon } from "lucide-react"
+import { ChevronLeft, LogOut, MapPin, Package, ShoppingBag, User, type LucideIcon } from "lucide-react"
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { cn } from "@/lib/utils"
@@ -23,7 +22,6 @@ const LINKS: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = 
   { to: "/account/addresses", label: L.addresses, icon: MapPin },
   { to: "/account/orders", label: L.orders, icon: ShoppingBag },
   { to: "/account/subscriptions", label: L.subscriptions, icon: Package },
-  { to: "/account/notifications", label: L.notifications, icon: Bell },
 ]
 
 const item =

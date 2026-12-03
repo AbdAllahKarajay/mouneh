@@ -7,6 +7,7 @@ import { MOCK_GRANDMAS, findMockVoiceMessage, getMockGrandmaDetail } from "./dat
 import { authHandlers } from "@/features/auth/mocks/handlers" // Part B (E3)
 import { accountHandlers } from "@/features/account/mocks/handlers" // Part B (E3)
 import { ordersHandlers } from "@/features/orders/mocks/handlers" // Part B (E3)
+import { mySubscriptionsHandlers } from "@/features/my-subscriptions/mocks/handlers" // Part B (E3)
 import { notificationsHandlers } from "@/features/notifications/mocks/handlers" // Part B (E3)
 import { checkoutHandlers } from "@/features/checkout/mocks/handlers" // Part B (E3)
 
@@ -140,5 +141,6 @@ export const handlers = [
   ...accountHandlers, // Part B (E3)
   ...ordersHandlers, // Part B (E3)
   ...notificationsHandlers, // Part B (E3)
+  ...mySubscriptionsHandlers, // Part B (E3)
 ]
 

@@ -8,7 +8,6 @@ export const ACCOUNT_LABELS = {
   addresses: "عناويني",
   orders: "طلباتي",
   subscriptions: "اشتراكاتي",
-  notifications: "الإشعارات",
   logout: "تسجيل الخروج",
   hello: (name: string) => `مرحباً، ${name}`,
   welcome: "أهلاً بك في مونة ستي",

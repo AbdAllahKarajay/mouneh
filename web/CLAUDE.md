@@ -50,7 +50,7 @@
 - **تحديث 2026-12-02:** التصميم الجديد للـ Auth أعلى `docs/figma-auth-report.md`؛ الباك المحلي عبر `.env.local` (`VITE_API_BASE_URL=http://localhost:3000/api/v1`، MSW يبقى لصفحات A)؛ ملاحظات الباك `docs/backend-auth-findings.md`. رسائل الأخطاء دائماً عبر `userMessage` (الباك يرسل 422 بالإنجليزية).
 - **WB-03 ✅:** `/forgot-password` (4 خطوات). Auth كاملة (4 نقاط).
 - **2026-12-03 ✅:** `/cart` و`/checkout` (عادي/مجدول/شحن/مناسبة، نوع الطلب من السلة) و`HeaderActions`. المشترك: `shared/ui/{form,feedback,Popup,SummaryCard}`، `shared/lib/{format,phone}`، `shared/auth/RequireAuth`. مفاتيح تجربة الـ mock في رأس `features/checkout/mocks/handlers.ts`؛ ملء السلة للتطوير: `/cart?demo=regular|scheduled|shipping|event`. الأسئلة ك1–ك11 في الخطة §12.
-- **2026-12-03 ✅:** `/account` (ملف، عناوين، طلباتي، تفاصيل، إشعارات). المشترك: `shared/address`، `shared/notifications`، `shared/ui/{IconDialog,QueryGate,Notice,OtpCodeInput}`. طلبات الـ mock وأرقامها في رأس `features/orders/mocks/handlers.ts` (`localStorage mouneh.mock.live=1` يحرّك الطلب 10250 لمشاهدة التتبع).
+- **2026-12-03 ✅:** `/account` (ملف، عناوين، طلباتي، تفاصيل، اشتراكاتي) و`/notifications` (صفحة مستقلة من الهيدر). المشترك: `shared/address`، `shared/notifications`، `shared/ui/{IconDialog,QueryGate,Notice,OtpCodeInput}`. طلبات الـ mock وأرقامها في رأس `features/orders/mocks/handlers.ts` (`localStorage mouneh.mock.live=1` يحرّك الطلب 10250 لمشاهدة التتبع).
 - **التالي:** قرارات ك1–ك11 وط1–ط6 (الخطة §12)، ثم التجربة على الباك الحقيقي.
 - **التجربة:** MSW لا يعمل في متصفح Claude المدمج (Service Worker) — جرّب في Chrome على `localhost:5173`.
 - **lint:** 3 أخطاء قائمة في `components/ui` (ملفات A) — ليست من B.

@@ -8,12 +8,13 @@
  * @used-by router (/account/orders)
  * @spec concept §3.9-ج · Figma «الحساب الشخصي(طلباتي)»
  */
-import { ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react"
+import { ChevronLeft, ShoppingBag } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ASSETS } from "@/lib/assets"
 import { cn } from "@/lib/utils"
 import { dayOf, formatMoney, formatNumericDay } from "@/shared/lib/format"
 import type { OrderSummary, OrderType } from "@/shared/types/api"
+import { Pagination } from "@/shared/ui/Pagination"
 import { QueryGate } from "@/shared/ui/QueryGate"
 import type { StatusGroup } from "../api"
 import { PaymentBadge, StatusBadge } from "../components/badges"
@@ -86,7 +87,7 @@ export function OrdersPage() {
                 </ul>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs font-light text-(--b-text-subtle)">
                   <p>{L.range(from, from + data.length - 1, meta.total)}</p>
-                  <Pagination page={page} pages={meta.total_pages} onPage={(next) => show(group, next)} />
+                  <Pagination label={L.pages} page={page} pages={meta.total_pages} onPage={(next) => show(group, next)} />
                   <p className="max-sm:hidden">{L.perPage(PAGE_SIZE)}</p>
                 </div>
               </>
@@ -148,28 +149,5 @@ function Cell({ label, children }: { label: string; children: React.ReactNode })
       <span className="text-xs leading-none font-light text-(--b-text-subtle)">{label}</span>
       {children}
     </div>
-  )
-}
-
-const pageButton =
-  "grid size-[34px] place-items-center rounded-[8px] border border-(--b-stroke) text-sm text-brand-ink outline-none hover:bg-brand-sand focus-visible:ring-2 focus-visible:ring-brand-orange disabled:pointer-events-none disabled:opacity-40 aria-[current=page]:border-brand-burgundy aria-[current=page]:bg-brand-burgundy aria-[current=page]:text-brand-cream"
-
-function Pagination({ page, pages, onPage }: { page: number; pages: number; onPage: (page: number) => void }) {
-  if (pages <= 1) return null
-  const numbers = Array.from({ length: pages }, (_, i) => i + 1).filter((n) => Math.abs(n - page) <= 2 || n === 1 || n === pages)
-  return (
-    <nav aria-label={L.pages} className="flex items-center gap-2">
-      <button type="button" aria-label={L.previous} disabled={page <= 1} onClick={() => onPage(page - 1)} className={pageButton}>
-        <ChevronRight className="size-4" aria-hidden="true" />
-      </button>
-      {numbers.map((n) => (
-        <button key={n} type="button" aria-current={n === page ? "page" : undefined} onClick={() => onPage(n)} className={pageButton}>
-          {n}
-        </button>
-      ))}
-      <button type="button" aria-label={L.next} disabled={page >= pages} onClick={() => onPage(page + 1)} className={pageButton}>
-        <ChevronLeft className="size-4" aria-hidden="true" />
-      </button>
-    </nav>
   )
 }

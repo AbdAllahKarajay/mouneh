@@ -16,6 +16,7 @@ const types: Record<NotificationType, string> = {
 export const NOTIFICATIONS_LABELS = {
   title: "الإشعارات",
   subtitle: "كل جديد عن طلباتك واشتراكاتك",
+  unreadSubtitle: (n: number) => (n === 1 ? "عندك إشعار جديد" : n === 2 ? "عندك إشعاران جديدان" : n <= 10 ? `عندك ${n} إشعارات جديدة` : `عندك ${n} إشعاراً جديداً`),
   filters: "تصفية الإشعارات",
   all: "الكل",
   unread: "غير مقروءة",
@@ -27,8 +28,5 @@ export const NOTIFICATIONS_LABELS = {
   empty: "ما في إشعارات لسا. بنخبرك بكل جديد عن طلباتك.",
   emptyUnread: "قرأت كل إشعاراتك.",
   pages: "صفحات الإشعارات",
-  previous: "الصفحة السابقة",
-  next: "الصفحة التالية",
-  pageOf: (page: number, pages: number) => `${page} من ${pages}`,
   types,
 } as const

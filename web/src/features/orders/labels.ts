@@ -78,8 +78,6 @@ export const ORDERS_LABELS = {
   range: (from: number, to: number, total: number) => `عرض ${from} - ${to} من ${total} طلبات`,
   perPage: (n: number) => `${n} طلبات لكل صفحة`,
   pages: "صفحات الطلبات",
-  previous: "الصفحة السابقة",
-  next: "الصفحة التالية",
 } as const
 
 export const DETAILS_LABELS = {

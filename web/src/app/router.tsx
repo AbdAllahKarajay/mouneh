@@ -16,6 +16,7 @@ import { GuestOnly } from "@/shared/auth/GuestOnly" // Part B (E4)
 import { LoginPage } from "@/features/auth/pages/LoginPage" // Part B (E4)
 import { RegisterPage } from "@/features/auth/pages/RegisterPage" // Part B (E4)
 import { ForgotPasswordPage } from "@/features/auth/pages/ForgotPasswordPage" // Part B (E4)
+import { GuestPage } from "@/features/auth/pages/GuestPage" // Part B (E4)
 import { RequireAuth } from "@/shared/auth/RequireAuth" // Part B (E4)
 import { CartPage } from "@/features/cart/pages/CartPage" // Part B (E4)
 import { CheckoutPage } from "@/features/checkout/pages/CheckoutPage" // Part B (E4)
@@ -62,6 +63,11 @@ export const router = createBrowserRouter([
           { path: "checkout", element: <CheckoutPage /> },
           { path: "subscriptions/:planId/checkout", element: <SubscriptionCheckoutPage /> },
           { path: ROUTES.subscriptionPayment(":planId"), element: <SubscriptionPaymentPage /> },
+        ],
+      },
+      {
+        element: <RequireAuth guest={<GuestPage />} />, // Part B: visitors see the guest screen, not a redirect
+        children: [
           { path: "notifications", element: <NotificationsPage /> },
           {
             path: "account",

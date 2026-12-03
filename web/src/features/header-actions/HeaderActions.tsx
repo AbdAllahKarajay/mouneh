@@ -2,7 +2,7 @@
  * @component HeaderActions
  * @feature header-actions
  * @purpose Contract #3: header buttons — profile, notifications (unread count), cart (line count), in Figma order.
- * @rules The icon of the current page is burgundy (Figma). /account* and /notifications are guarded: a guest goes to login first.
+ * @rules The icon of the current page is burgundy (Figma). /account* and /notifications show GuestPage to a visitor.
  *        Also mounts what every page needs: CartFeedback, the session cache guard and (dev only) the query devtools.
  * @data useCart().cartCount, useUnreadCount
  * @used-by layouts/Navbar (A)

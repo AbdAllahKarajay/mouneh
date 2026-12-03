@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse, type PathParams } from "msw"
 import type { Schemas } from "@/api/contract"
-import { authDemoAccount, MOCK_OTP_CODE, MOCK_RATE_LIMITED_PHONE } from "@/features/auth/mocks/auth-fixtures"
+import { authDemoAccount, MOCK_OTP_CODE, MOCK_RATE_LIMITED_PHONE, MOCK_WHATSAPP_PHONE } from "@/features/auth/mocks/auth-fixtures"
+import type { OtpSentResponse } from "@/shared/types/api"
 import { mockError, nextId, timestamp, unauthorized } from "./support"
 
 type Credentials = { user: Schemas["User"]; password: string }
@@ -26,8 +27,8 @@ export function mockAccount(request: Request) {
 }
 
 export function otpSent(phone: string) {
-  return HttpResponse.json<Schemas["OtpSentResponse"]>(
-    { phone, expires_at: new Date(Date.now() + 5 * 60_000).toISOString() },
+  return HttpResponse.json<OtpSentResponse>(
+    { phone, expires_at: new Date(Date.now() + 5 * 60_000).toISOString(), delivery_mode: phone === MOCK_WHATSAPP_PHONE ? "whatsapp" : "mock" },
     { status: 202 },
   )
 }
@@ -39,7 +40,7 @@ function issue(user: Schemas["User"], status = 200) {
   return HttpResponse.json<Schemas["AuthResponse"]>({ access_token, refresh_token, token_type: "Bearer", user }, { status })
 }
 
-const invalidCode = () => mockError(400, "INVALID_OTP", "رمز التحقق غير صحيح أو منتهي الصلاحية.")
+export const invalidCode = () => mockError(400, "INVALID_OTP", "رمز التحقق غير صحيح أو منتهي الصلاحية.")
 const phoneUsed = () => mockError(409, "CONFLICT", "رقم الهاتف مستخدم.")
 const rateLimited = () => HttpResponse.json<Schemas["ErrorResponse"]>({
   error: { code: "TOO_MANY_REQUESTS", message: "محاولات كثيرة. حاول مرة أخرى بعد قليل." },

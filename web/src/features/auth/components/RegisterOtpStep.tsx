@@ -1,20 +1,23 @@
 /**
  * @component RegisterOtpStep
  * @feature auth
- * @purpose Figma "OTP" screen: the 6-digit SMS code after sign-up, with resend (replaces the old popup, 2026-12-02).
+ * @purpose Figma "OTP" screen: the 6-digit code after sign-up, how it was sent (OtpDelivery), with resend (replaces the old popup, 2026-12-02).
  * @data Calls onVerify(code) / onResend() supplied by useRegisterFlow; shows their errors.
- * @rules Auto-submits on the 6th digit; the code is cleared on error and on resend; double submits ignored.
- * @uses AuthShell, OtpCodeInput, SubmitButton, FormAlert
+ * @rules Auto-submits on the 6th digit; the code is cleared on error and on resend; double submits ignored. After 5 wrong tries a new code is needed.
+ * @uses AuthShell, OtpDelivery, OtpCodeInput, SubmitButton, FormAlert
  * @used-by RegisterPage
  * @spec Figma Auth/OTP · swagger POST /auth/register/verify-otp, POST /auth/register (resend, ف3)
  */
 import { useState, type FormEvent } from "react"
+import { cn } from "@/lib/utils"
 import { AUTH_LABELS } from "../labels"
 import { userMessage } from "../lib/form-errors"
 import { otpSchema } from "../schemas"
 import { AuthShell } from "./AuthShell"
 import { FormAlert, SubmitButton } from "@/shared/ui/feedback"
 import { OtpCodeInput } from "@/shared/ui/OtpCodeInput"
+import { OtpDelivery } from "@/shared/ui/OtpDelivery"
+import { OTP_ERRORS, type useOtp } from "@/shared/auth/useOtp"
 
 const L = AUTH_LABELS.otp
 
@@ -23,9 +26,11 @@ type RegisterOtpStepProps = {
   onResend: () => Promise<unknown>
   verifying: boolean
   resending: boolean
+  phone: string
+  otp: ReturnType<typeof useOtp>
 }
 
-export function RegisterOtpStep({ onVerify, onResend, verifying, resending }: RegisterOtpStepProps) {
+export function RegisterOtpStep({ onVerify, onResend, verifying, resending, phone, otp }: RegisterOtpStepProps) {
   const [code, setCode] = useState("")
   const [error, setError] = useState<string | null>(null)
 
@@ -35,12 +40,16 @@ export function RegisterOtpStep({ onVerify, onResend, verifying, resending }: Re
     try {
       await action()
     } catch (err) {
-      setError(userMessage(err))
+      setError(otp.fail(err) ?? userMessage(err))
       setCode("")
     }
   }
 
   const verify = (value: string) => {
+    if (otp.exhausted) {
+      setCode("")
+      return setError(OTP_ERRORS.exhausted)
+    }
     const parsed = otpSchema.safeParse({ code: value })
     if (!parsed.success) return setError(parsed.error.issues[0].message)
     void run(() => onVerify(value))
@@ -65,7 +74,10 @@ export function RegisterOtpStep({ onVerify, onResend, verifying, resending }: Re
                 setCode("")
                 void run(onResend)
               }}
-              className="self-center text-base leading-5 font-light text-brand-ink outline-none hover:text-brand-burgundy focus-visible:underline disabled:opacity-60 lg:-mt-7"
+              className={cn(
+                "self-center text-base leading-5 font-light text-brand-ink outline-none hover:text-brand-burgundy focus-visible:underline disabled:opacity-60",
+                !error && "lg:-mt-7",
+              )}
             >
               {L.resend}
             </button>
@@ -73,8 +85,19 @@ export function RegisterOtpStep({ onVerify, onResend, verifying, resending }: Re
           </div>
         }
       >
-        <p className="text-xl leading-[25px] font-light text-(--b-text-subtle)">{L.description}</p>
-        <div className="mt-2 flex flex-col gap-3">
+        <p className="text-xl leading-[25px] font-light text-(--b-text-subtle)">{otp.mode ? L.enterCode : L.description}</p>
+        <OtpDelivery
+          mode={otp.mode}
+          phone={phone}
+          resent={otp.resent}
+          disabled={verifying || resending || otp.exhausted}
+          onUseCode={(value) => {
+            setCode(value)
+            verify(value)
+          }}
+          className="mt-3"
+        />
+        <div className="mt-3 flex flex-col gap-3">
           <OtpCodeInput value={code} onChange={setCode} onComplete={verify} invalid={!!error} />
           {error && <FormAlert>{error}</FormAlert>}
         </div>

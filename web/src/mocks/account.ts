@@ -1,6 +1,6 @@
 import { http, HttpResponse, type PathParams } from "msw"
 import type { Schemas } from "@/api/contract"
-import { mockAccount, mockOtp, otpSent, phoneChanges } from "./auth"
+import { invalidCode, mockAccount, mockOtp, otpSent, phoneChanges } from "./auth"
 import { addresses, missing, mockError, nextId, paginate, timestamp, unauthorized, zones } from "./support"
 
 export const notifications = new Map<string, Schemas["Notification"][]>()
@@ -40,7 +40,7 @@ export const accountHandlers = [
     const account = mockAccount(request)
     if (!account) return unauthorized()
     const { phone, code } = await request.json()
-    if (phoneChanges.get(account.user.id) !== phone || code !== mockOtp) return mockError(422, "VALIDATION_ERROR", "رمز التحقق غير صالح.", "code")
+    if (phoneChanges.get(account.user.id) !== phone || code !== mockOtp) return invalidCode()
     phoneChanges.delete(account.user.id)
     account.user = { ...account.user, phone, updated_at: timestamp() }
     return HttpResponse.json<Schemas["User"]>(account.user)

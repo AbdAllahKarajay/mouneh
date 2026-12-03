@@ -33,6 +33,8 @@ export function RegisterPage() {
         onResend={otp.resend}
         verifying={otp.verifying}
         resending={otp.resending}
+        phone={otp.phone}
+        otp={otp}
       />
     )
   }

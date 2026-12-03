@@ -14,6 +14,7 @@ import { AuthShell } from "../components/AuthShell"
 import { AuthField, PasswordInput, PhoneInput } from "../components/fields"
 import { FormAlert, SubmitButton } from "@/shared/ui/feedback"
 import { OtpCodeInput } from "@/shared/ui/OtpCodeInput"
+import { OtpDelivery } from "@/shared/ui/OtpDelivery"
 import { PasswordChangedDialog } from "../components/PasswordChangedDialog"
 import { useForgotPasswordFlow } from "../hooks/useForgotPasswordFlow"
 import { AUTH_LABELS } from "../labels"
@@ -82,8 +83,19 @@ export function ForgotPasswordPage() {
             </div>
           }
         >
-          <p className="text-base leading-5 font-light text-brand-ink">{L.codeDescription}</p>
-          <div className="mt-2 flex flex-col gap-2">
+          <p className="text-base leading-5 font-light text-brand-ink">{codeStep.otp.mode ? AUTH_LABELS.otp.enterCode : L.codeDescription}</p>
+          <OtpDelivery
+            mode={codeStep.otp.mode}
+            phone={codeStep.phone}
+            resent={codeStep.otp.resent}
+            disabled={codeStep.verifying || codeStep.resending || codeStep.otp.exhausted}
+            onUseCode={(value) => {
+              codeStep.setCode(value)
+              void codeStep.verifyCode(value)
+            }}
+            className="mt-3"
+          />
+          <div className="mt-3 flex flex-col gap-2">
             <OtpCodeInput
               value={codeStep.code}
               onChange={codeStep.setCode}

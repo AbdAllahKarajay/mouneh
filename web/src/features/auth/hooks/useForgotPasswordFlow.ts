@@ -17,6 +17,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { toApiError } from "@/shared/api"
 import { authApi } from "@/shared/auth"
+import { OTP_ERRORS, useOtp } from "@/shared/auth/useOtp"
 import { applyApiError, userMessage } from "../lib/form-errors"
 import { toApiPhone } from "@/shared/lib/phone"
 import { newPasswordSchema, otpSchema, phoneOnlySchema, type NewPasswordValues, type PhoneOnlyValues } from "../schemas"
@@ -35,6 +36,7 @@ export function useForgotPasswordFlow() {
   const [verifying, setVerifying] = useState(false)
   const [resending, setResending] = useState(false)
   const countdown = useCountdown()
+  const otp = useOtp()
 
   const phoneForm = useForm<PhoneOnlyValues>({ resolver: zodResolver(phoneOnlySchema), defaultValues: { phone: "" } })
   const passwordForm = useForm<NewPasswordValues>({
@@ -56,7 +58,8 @@ export function useForgotPasswordFlow() {
     setFormError(null)
     const apiPhone = toApiPhone(values.phone)
     try {
-      await authApi.forgotPassword({ phone: apiPhone })
+      otp.restart()
+      otp.onSent(await authApi.forgotPassword({ phone: apiPhone }))
       setPhone(apiPhone)
       setCode("")
       startCountdownFrom()
@@ -68,6 +71,10 @@ export function useForgotPasswordFlow() {
 
   const verifyCode = async (value: string) => {
     if (verifying) return
+    if (otp.exhausted) {
+      setCode("")
+      return setFormError(OTP_ERRORS.exhausted)
+    }
     const parsed = otpSchema.safeParse({ code: value })
     if (!parsed.success) return setFormError(parsed.error.issues[0].message)
     setFormError(null)
@@ -77,7 +84,7 @@ export function useForgotPasswordFlow() {
       setResetToken(reset_token)
       goTo("password")
     } catch (err) {
-      setFormError(userMessage(err))
+      setFormError(otp.fail(err) ?? userMessage(err))
       setCode("")
     } finally {
       setVerifying(false)
@@ -90,7 +97,7 @@ export function useForgotPasswordFlow() {
     setCode("")
     setResending(true)
     try {
-      await authApi.forgotPassword({ phone })
+      otp.onSent(await authApi.forgotPassword({ phone }))
       startCountdownFrom()
     } catch (err) {
       setFormError(userMessage(err))
@@ -124,7 +131,7 @@ export function useForgotPasswordFlow() {
     formError,
     phoneForm,
     submitPhone,
-    codeStep: { code, setCode, verifyCode, verifying, resendCode, resending, changePhone, countdown },
+    codeStep: { otp, phone, code, setCode, verifyCode, verifying, resendCode, resending, changePhone, countdown },
     passwordForm,
     submitPassword,
   }

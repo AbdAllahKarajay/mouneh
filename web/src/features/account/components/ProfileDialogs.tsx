@@ -15,13 +15,15 @@ import { useForm, type FieldValues, type Path, type UseFormSetError } from "reac
 import { z } from "zod"
 import { toApiError } from "@/shared/api"
 import { authApi, useAuthStore } from "@/shared/auth"
+import { OTP_ERRORS, useOtp } from "@/shared/auth/useOtp"
 import { isValidPhone, toApiPhone } from "@/shared/lib/phone"
 import { useCountdown } from "@/shared/lib/useCountdown"
-import type { User } from "@/shared/types/api"
+import type { OtpSentResponse, User } from "@/shared/types/api"
 import { FormAlert } from "@/shared/ui/feedback"
 import { Field, PhoneField, TextField } from "@/shared/ui/form"
 import { DialogButton, IconDialog } from "@/shared/ui/IconDialog"
 import { OtpCodeInput } from "@/shared/ui/OtpCodeInput"
+import { OtpDelivery } from "@/shared/ui/OtpDelivery"
 import { accountApi } from "../api"
 import { ACCOUNT_LABELS } from "../labels"
 
@@ -104,6 +106,7 @@ type PhoneValues = z.infer<typeof phoneSchema>
 
 export function PhoneDialog(props: DialogProps) {
   const [phone, setPhone] = useState<string | null>(null)
+  const otp = useOtp()
   const close = () => {
     setPhone(null)
     props.onClose()
@@ -114,11 +117,12 @@ export function PhoneDialog(props: DialogProps) {
       onClose={close}
       icon={PhoneCall}
       title={L.phoneTitle}
-      description={<p>{phone ? L.codeHint : L.phoneHint}</p>}
+      description={<p>{phone ? (otp.mode ? L.enterCode : L.codeHint) : L.phoneHint}</p>}
     >
       {phone ? (
         <PhoneCodeForm
           phone={phone}
+          otp={otp}
           onCancel={() => setPhone(null)}
           onSaved={() => {
             setPhone(null)
@@ -126,16 +130,22 @@ export function PhoneDialog(props: DialogProps) {
           }}
         />
       ) : (
-        <PhoneForm onCancel={close} onSent={setPhone} />
+        <PhoneForm
+          onCancel={close}
+          onSent={(next, sent) => {
+            otp.restart()
+            otp.onSent(sent)
+            setPhone(next)
+          }}
+        />
       )}
     </IconDialog>
   )
 }
 
-async function requestPhone(phone: string): Promise<string | null> {
+async function requestPhone(phone: string): Promise<OtpSentResponse | string> {
   try {
-    await accountApi.requestPhone({ phone })
-    return null
+    return await accountApi.requestPhone({ phone })
   } catch (err) {
     const e = toApiError(err)
     if (e.isConflict) return V.phoneTaken
@@ -143,16 +153,16 @@ async function requestPhone(phone: string): Promise<string | null> {
   }
 }
 
-function PhoneForm({ onCancel, onSent }: { onCancel: () => void; onSent: (phone: string) => void }) {
+function PhoneForm({ onCancel, onSent }: { onCancel: () => void; onSent: (phone: string, sent: OtpSentResponse) => void }) {
   const { register, handleSubmit, setError, formState } = useForm<PhoneValues>({
     resolver: zodResolver(phoneSchema),
     defaultValues: { phone: "" },
   })
   const submit = handleSubmit(async (values) => {
     const phone = toApiPhone(values.phone)
-    const error = await requestPhone(phone)
-    if (error) setError("phone", { message: error })
-    else onSent(phone)
+    const sent = await requestPhone(phone)
+    if (typeof sent === "string") setError("phone", { message: sent })
+    else onSent(phone, sent)
   })
   return (
     <form noValidate onSubmit={(event) => void submit(event)}>
@@ -164,7 +174,9 @@ function PhoneForm({ onCancel, onSent }: { onCancel: () => void; onSent: (phone:
   )
 }
 
-function PhoneCodeForm({ phone, onCancel, onSaved }: { phone: string; onCancel: () => void; onSaved: () => void }) {
+type PhoneCodeFormProps = { phone: string; otp: ReturnType<typeof useOtp>; onCancel: () => void; onSaved: () => void }
+
+function PhoneCodeForm({ phone, otp, onCancel, onSaved }: PhoneCodeFormProps) {
   const [code, setCode] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -173,14 +185,17 @@ function PhoneCodeForm({ phone, onCancel, onSaved }: { phone: string; onCancel: 
 
   async function verify(value: string) {
     if (busy || value.length !== 6) return
+    if (otp.exhausted) {
+      setCode("")
+      return setError(OTP_ERRORS.exhausted)
+    }
     setError(null)
     setBusy(true)
     try {
       useAuthStore.getState().setUser(await accountApi.verifyPhone({ phone, code: value }))
       onSaved()
     } catch (err) {
-      const status = toApiError(err).status
-      setError(status === 400 || status === 422 ? V.otp : errorMessage(err))
+      setError(otp.fail(err) ?? errorMessage(err))
       setCode("")
       setBusy(false)
     }
@@ -189,7 +204,11 @@ function PhoneCodeForm({ phone, onCancel, onSaved }: { phone: string; onCancel: 
   async function resend() {
     setSent(true)
     countdown.start(RESEND_SECONDS)
-    setError(await requestPhone(phone))
+    setCode("")
+    setError(null)
+    const next = await requestPhone(phone)
+    if (typeof next === "string") setError(next)
+    else otp.onSent(next)
   }
 
   return (
@@ -201,6 +220,16 @@ function PhoneCodeForm({ phone, onCancel, onSaved }: { phone: string; onCancel: 
       }}
       className="flex flex-col gap-4"
     >
+      <OtpDelivery
+        mode={otp.mode}
+        phone={phone}
+        resent={otp.resent}
+        disabled={busy || otp.exhausted}
+        onUseCode={(value) => {
+          setCode(value)
+          void verify(value)
+        }}
+      />
       <OtpCodeInput value={code} onChange={setCode} onComplete={(value) => void verify(value)} invalid={error !== null} />
       {error && <FormAlert>{error}</FormAlert>}
       <button

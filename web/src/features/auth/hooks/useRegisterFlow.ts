@@ -3,7 +3,7 @@
  * @feature auth
  * @purpose Sign-up flow: form → POST /auth/register (OTP sent) → OTP screen → verify → session → back to the saved page.
  * @data react-hook-form + zod (registerSchema) · authApi.register / verifyRegistrationOtp · useAuth().startSession
- * @returns form, onSubmit, isSubmitting, formError, otp { open, verify, resend, verifying, resending }
+ * @returns form, onSubmit, isSubmitting, formError, otp { open, phone, verify, resend, verifying, resending, code state (useOtp) }
  * @rules - The terms checkbox must be checked (swagger accept_terms). Figma has one password field: confirm_password is sent equal.
  *        - Phone sent as +963XXXXXXXXX (ف2). Resend = POST /auth/register again with the same body (ف3).
  *        - 409 (phone already registered) and other non-field errors → formError.
@@ -16,6 +16,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useLocation, useNavigate } from "react-router-dom"
 import { authApi, readReturnTo, useAuth } from "@/shared/auth"
+import { useOtp } from "@/shared/auth/useOtp"
 import type { RegisterRequest } from "@/shared/types/api"
 import { applyApiError } from "../lib/form-errors"
 import { toApiPhone } from "@/shared/lib/phone"
@@ -32,6 +33,7 @@ export function useRegisterFlow() {
   const [otpOpen, setOtpOpen] = useState(false)
   const [verifying, setVerifying] = useState(false)
   const [resending, setResending] = useState(false)
+  const otp = useOtp()
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -49,7 +51,7 @@ export function useRegisterFlow() {
       accept_terms: true,
     }
     try {
-      await authApi.register(body)
+      otp.onSent(await authApi.register(body))
       setRequest(body)
       setOtpOpen(true)
     } catch (err) {
@@ -74,7 +76,7 @@ export function useRegisterFlow() {
     if (!request) return
     setResending(true)
     try {
-      await authApi.register(request)
+      otp.onSent(await authApi.register(request))
     } finally {
       setResending(false)
     }
@@ -85,6 +87,6 @@ export function useRegisterFlow() {
     onSubmit,
     isSubmitting: form.formState.isSubmitting,
     formError,
-    otp: { open: otpOpen, verify, resend, verifying, resending },
+    otp: { ...otp, open: otpOpen, phone: request?.phone ?? "", verify, resend, verifying, resending },
   }
 }

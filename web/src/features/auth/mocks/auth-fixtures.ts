@@ -1,6 +1,8 @@
 import type { User } from "@/shared/types/api"
 
 export const MOCK_OTP_CODE = "123456"
+/** Codes to this number answer delivery_mode "whatsapp"; every other one answers "mock". */
+export const MOCK_WHATSAPP_PHONE = "+963900000111"
 export const MOCK_RATE_LIMITED_PHONE = "+963900000429"
 
 // Keep this account separate from the catalog integration test account.

@@ -26,7 +26,9 @@ export type RegisterRequest = Schemas["RegisterRequest"]
 export type LoginRequest = Schemas["LoginRequest"]
 export type PhoneRequest = Schemas["PhoneRequest"]
 export type OtpVerifyRequest = Schemas["OtpVerifyRequest"]
-export type OtpSentResponse = Schemas["OtpSentResponse"]
+/** How the code was sent. The Backend returns it (2026-12-03); swagger 3.5.0 does not list it yet. */
+export type OtpDeliveryMode = "whatsapp" | "mock"
+export type OtpSentResponse = Schemas["OtpSentResponse"] & { delivery_mode?: OtpDeliveryMode }
 export type ResetTokenResponse = Schemas["ResetTokenResponse"]
 export type ResetPasswordRequest = Schemas["ResetPasswordRequest"]
 export type AuthResponse = Schemas["AuthResponse"]

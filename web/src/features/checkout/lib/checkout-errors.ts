@@ -6,6 +6,7 @@
  * @spec swagger OrderValidationError, 409 OUT_OF_STOCK / ADDRESS_LIMIT_REACHED
  */
 import { queryKeys, toApiError } from "@/shared/api"
+import type { CartItem } from "@/shared/cart"
 import { CHECKOUT_LABELS } from "../labels"
 
 const E = CHECKOUT_LABELS.errors
@@ -21,7 +22,8 @@ export function checkoutErrorMessage(err: unknown): string {
   const e = toApiError(err)
   if (e.isRateLimited) return E.rateLimited
   for (const code of [...e.details.map((d) => d.code), e.code]) {
-    if (code in E) return E[code as keyof typeof E]
+    const text = E[code as keyof typeof E]
+    if (typeof text === "string") return text
   }
   // A refused product id (e.g. a mock product of Part A's pages) has no business code.
   if (e.isValidation && e.details.some((d) => /product_id/.test(d.field ?? ""))) return E.PRODUCT_NOT_AVAILABLE
@@ -42,11 +44,22 @@ export function staleReferences(err: unknown): (readonly unknown[])[] {
   ]
 }
 
-export function toCheckoutProblem(err: unknown): CheckoutProblem {
+/** Names of the cart lines the server refused: fields come as items[0].product_id or items.0.product_id. */
+function refusedNames(err: unknown, items: CartItem[]): string[] {
+  const indexes = toApiError(err).details.flatMap((d) => {
+    const match = /^items[[.](\d+)\]?\.product_id$/.exec(d.field ?? "")
+    return match ? [Number(match[1])] : []
+  })
+  return [...new Set(indexes)].flatMap((i) => (items[i] ? [items[i].name] : []))
+}
+
+export function toCheckoutProblem(err: unknown, items: CartItem[] = []): CheckoutProblem {
   const e = toApiError(err)
   const zone = e.details.find((d) => d.code === "ZONE_NOT_SERVED")
   if (zone) return { kind: "zone", giftZone: (zone.field ?? "").startsWith("gift") }
   const date = e.details.find((d) => DATE_CODES.includes(d.code))
   if (date) return { kind: "date", beforeLead: date.code === "DATE_BEFORE_LEAD_TIME" }
-  return { kind: "message", text: checkoutErrorMessage(e) }
+  const text = checkoutErrorMessage(e)
+  const names = text === E.PRODUCT_NOT_AVAILABLE ? refusedNames(e, items) : []
+  return { kind: "message", text: names.length ? E.productsRefused(names) : text }
 }

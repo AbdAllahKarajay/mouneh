@@ -65,7 +65,7 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
   }
 
   function report(err: unknown) {
-    const problem: CheckoutProblem = toCheckoutProblem(err)
+    const problem: CheckoutProblem = toCheckoutProblem(err, items)
     for (const key of staleReferences(err)) void client.invalidateQueries({ queryKey: key })
     if (problem.kind === "zone") setPopup({ kind: "zone", step: problem.giftZone ? 3 : 1 })
     else if (problem.kind === "date") setPopup({ kind: "date", beforeLead: problem.beforeLead })

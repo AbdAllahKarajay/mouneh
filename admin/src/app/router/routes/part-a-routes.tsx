@@ -22,10 +22,11 @@ import type { RouteObject } from "react-router-dom"
 import { getSidebarItem } from "@/app/config/sidebar-config"
 import { ROUTES } from "@/app/router/paths"
 import { sectionRoute } from "@/app/router/route-helpers"
+import { GrandmasPage } from "@/features/grandmas/pages/GrandmasPage"
 
 export const partARoutes: RouteObject[] = [
   sectionRoute(getSidebarItem(ROUTES.products)),
-  sectionRoute(getSidebarItem(ROUTES.grandmas)),
+  sectionRoute(getSidebarItem(ROUTES.grandmas), [{ index: true, element: <GrandmasPage /> }]),
   sectionRoute(getSidebarItem(ROUTES.subscriptions)),
   sectionRoute(getSidebarItem(ROUTES.reports)),
 ]

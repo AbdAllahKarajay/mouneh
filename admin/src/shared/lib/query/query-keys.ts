@@ -35,6 +35,10 @@ export const queryKeys = {
   categories: () => ["categories"] as const,
   seasons: () => ["seasons"] as const,
   grandmas: {
+    lists: () => ["grandmas", "list"] as const,
+    list: (params: QueryParams) => ["grandmas", "list", params] as const,
+    details: () => ["grandmas", "detail"] as const,
+    detail: (grandmaId: string) => ["grandmas", "detail", grandmaId] as const,
     options: () => ["grandmas", "options"] as const,
     products: () => ["grandmas", "products"] as const,
     productsOf: (grandmaId: string) => ["grandmas", "products", grandmaId] as const,

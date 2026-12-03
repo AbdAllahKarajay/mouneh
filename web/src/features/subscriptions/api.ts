@@ -91,12 +91,22 @@ export function useCreateSubscription() {
 export function usePendingSubscription(subscriptionId: string) {
   const userId = useAuthStore((state) => state.user?.id)
   return useQuery<SubscriptionCheckout>({
+    ...QUERY_POLICY.live,
     queryKey: subscriptionCheckoutKey(userId, subscriptionId),
     enabled: Boolean(subscriptionId && userId),
     queryFn: async ({ signal }) => {
       const subscription = await getMySubscription(subscriptionId, signal)
       const transactions = subscription.payment_transactions ?? []
       return { subscription, transaction: transactions.find(({ status }) => status !== "failed") ?? transactions.at(-1) }
+    },
+    refetchInterval: ({ state: { data } }) => {
+      if (data?.subscription.status !== "pending_payment" || !data.subscription.payment_deadline) return false
+
+      const deadline = Date.parse(data.subscription.payment_deadline)
+      if (!Number.isFinite(deadline)) return false
+
+      // The deadline blocks new payments locally. The server job confirms cancellation.
+      return Math.max(5_000, Math.min(deadline - Date.now(), 2_147_483_647))
     },
   })
 }
@@ -108,8 +118,10 @@ export function useInitiatePayment(subscriptionId: string) {
     mutationKey: subscriptionPaymentKey(subscriptionId),
     retry: false,
     mutationFn: (payment_method_id: string) => createPayment({ payment_method_id, subscription_id: subscriptionId }),
-    onSuccess: ({ transaction }) => {
-      queryClient.setQueryData<SubscriptionCheckout>(subscriptionCheckoutKey(userId, subscriptionId), (checkout) =>
+    onSuccess: async ({ transaction }) => {
+      const checkoutKey = subscriptionCheckoutKey(userId, subscriptionId)
+      await queryClient.cancelQueries({ queryKey: checkoutKey, exact: true })
+      queryClient.setQueryData<SubscriptionCheckout>(checkoutKey, (checkout) =>
         checkout && { ...checkout, transaction },
       )
     },

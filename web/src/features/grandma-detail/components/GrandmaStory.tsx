@@ -22,7 +22,9 @@ export function GrandmaStory({ grandma }: GrandmaStoryProps) {
         </section>
       )}
 
-      {grandma.audio.map((audio) => <AudioStory key={audio.uuid} audio={audio} />)}
+      {grandma.audio.length > 0
+        ? grandma.audio.map((audio) => <AudioStory key={audio.uuid} name={grandma.name} audio={audio} />)
+        : <AudioStory name={grandma.name} />}
 
       {grandma.recipes.length > 0 && (
         <section aria-labelledby="recipes-title">

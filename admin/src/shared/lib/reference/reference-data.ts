@@ -2,10 +2,11 @@
  * @service referenceData + useCategories, useSeasons, useGrandmaOptions
  * @feature shared
  * @purpose Rarely changing lookups used by more than one feature, loaded once and cached long:
- *          categories, seasons (Swagger: plain arrays) and the grandma options (first 100).
+ *          categories, seasons (Swagger: plain arrays) and the paginated grandma options.
  * @data GET /admin/categories, /admin/seasons, /admin/grandmas (Part A data, read only).
  * @rules - One query per resource, so two screens never request the same lookup twice.
  *        - useGrandmaOptions(enabled): pass false without grandmas.view (the Backend answers 403).
+ *        - Request all pages explicitly for selectors that need the full list.
  * @uses apiRequest, useApiQuery, queryKeys
  * @used-by features/taxonomy, features/boxes, features/orders
  */
@@ -29,14 +30,17 @@ async function fetchSeasons(signal: AbortSignal): Promise<Season[]> {
   return raw.map(({ id, name, start_date, end_date, status }) => ({ id, name, start_date, end_date, status }))
 }
 
-async function fetchGrandmaOptions(signal: AbortSignal): Promise<GrandmaOption[]> {
-  const page = await apiRequest<ApiSchema<"GrandmaAdminPage">>({
-    method: "GET",
-    url: "/admin/grandmas",
-    params: { page: 1, limit: 100 },
-    signal,
-  })
-  return page.data.map(({ id, name }) => ({ id, name }))
+async function fetchGrandmaOptions(
+  url: "/admin/grandmas" | "/grandmas",
+  signal: AbortSignal,
+  allPages: boolean,
+): Promise<GrandmaOption[]> {
+  const options = new Map<string, GrandmaOption>()
+  for (let page = 1; ; page++) {
+    const result = await apiRequest<ApiSchema<"GrandmaPage">>({ method: "GET", url, params: { page, limit: 100 }, signal })
+    for (const { id, name } of result.data) options.set(id, { id, name })
+    if (!allPages || page >= result.meta.total_pages) return [...options.values()]
+  }
 }
 
 export function useCategories() {
@@ -47,11 +51,20 @@ export function useSeasons() {
   return useApiQuery({ queryKey: queryKeys.seasons(), queryFn: fetchSeasons, policy: QUERY_POLICY.taxonomy })
 }
 
-export function useGrandmaOptions(enabled: boolean) {
+export function useGrandmaOptions(enabled: boolean, allPages = false) {
   return useApiQuery({
-    queryKey: queryKeys.grandmas.options(),
-    queryFn: fetchGrandmaOptions,
+    queryKey: allPages ? queryKeys.grandmas.allOptions() : queryKeys.grandmas.options(),
+    queryFn: (signal) => fetchGrandmaOptions("/admin/grandmas", signal, allPages),
     policy: QUERY_POLICY.grandmaOptions,
+    enabled,
+  })
+}
+
+export function usePublicGrandmaOptions(enabled: boolean) {
+  return useApiQuery({
+    queryKey: queryKeys.grandmas.publicOptions(),
+    queryFn: (signal) => fetchGrandmaOptions("/grandmas", signal, true),
+    policy: QUERY_POLICY.list,
     enabled,
   })
 }

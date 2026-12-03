@@ -1,0 +1,120 @@
+import type { Availability, Channels, Fulfillment, ProductStatus } from "@/features/products/types/product.types"
+import type { StatusTone } from "@/shared/components/status-badge/StatusBadge"
+
+export const statusLabels = {
+  draft: "مسودة",
+  active: "نشط",
+  hidden: "مخفي",
+} satisfies Record<ProductStatus, string>
+
+export const availabilityLabels = {
+  available: "متوفر",
+  made_to_order: "يُحضّر حسب الطلب",
+  unavailable: "غير متوفر",
+} satisfies Record<Availability, string>
+
+export const statusTones: Record<ProductStatus, StatusTone> = { draft: "warning", active: "success", hidden: "neutral" }
+export const availabilityTones: Record<Availability, StatusTone> = { available: "success", made_to_order: "info", unavailable: "neutral" }
+
+export const fulfillmentLabels = {
+  ready: "جاهز من المخزون",
+  made_to_order: "يُحضّر حسب الطلب",
+} satisfies Record<Fulfillment, string>
+
+export const channelLabels: Record<keyof Channels, string> = { regular: "عادي", shipping: "شحن خارجي", event: "مناسبات" }
+export const productChannels: (keyof Channels)[] = ["regular", "shipping", "event"]
+export const statusActions: Record<ProductStatus, string> = { active: "تفعيل المنتج", hidden: "إخفاء المنتج", draft: "إرجاع إلى المسودة" }
+
+export const productLabels = {
+  title: "إدارة المنتجات",
+  description: "إدارة المنتجات وأسعارها ومخزونها وقنوات البيع.",
+  new: "إضافة منتج",
+  edit: "تعديل المنتج",
+  details: "تفاصيل المنتج",
+  view: "عرض التفاصيل",
+  back: "العودة إلى المنتجات",
+  search: "ابحث باسم المنتج",
+  all: "الكل",
+  empty: "لا توجد منتجات بعد",
+  noMatches: "لا توجد منتجات مطابقة",
+  noMatchesHelp: "جرّب البحث باسم آخر أو تغيير الفلاتر.",
+  filtersError: "تعذّر تحميل خيارات الفلاتر.",
+  lookupsError: "تعذّر تحميل خيارات النموذج.",
+  unavailableRecord: "المنتج غير موجود في قسم المنتجات العادية.",
+  staleRecord: "تغيّرت بيانات المنتج منذ فتح النموذج. أعد فتحه لعرض آخر نسخة قبل الحفظ.",
+  statusConfirm: (name: string, status: ProductStatus) => `ستتغير حالة «${name}» إلى «${statusLabels[status]}».`,
+  created: "تمت إضافة المنتج.",
+  saved: "تم حفظ بيانات المنتج.",
+  statusSaved: "تم تحديث حالة المنتج.",
+  basics: "المعلومات الأساسية",
+  pricing: "السعر والمخزون",
+  scheduling: "التوفر والجدولة",
+  salesChannels: "قنوات البيع",
+  name: "اسم المنتج",
+  productDescription: "الوصف",
+  category: "التصنيف",
+  grandma: "الجدة",
+  season: "الموسم",
+  noSeason: "بلا موسم",
+  hiddenCategory: (name: string) => `${name} (مخفي)`,
+  hiddenCategoryHint: "منتجات هذا التصنيف لا تظهر على الموقع العام ما دام التصنيف مخفياً.",
+  price: "السعر",
+  unit: "وحدة البيع",
+  unitHint: "مثال: مرطبان 500 غ أو كيلوغرام.",
+  stock: "المخزون",
+  stockHint: "القيمة صفر تعني نفاد المخزون.",
+  noStock: "يُحضّر هذا المنتج عند الطلب ولا يحتاج إلى كمية مخزون.",
+  storage: "تعليمات التخزين",
+  status: "الحالة",
+  statusHint: "يمكن تغيير الحالة من إجراءات المنتج.",
+  availability: "التوفر",
+  availabilityHint: "يحسب الخادم التوفر من نوع التحضير والمخزون.",
+  fulfillment: "نوع التحضير",
+  leadTime: "مدة التحضير بالأيام",
+  allowScheduling: "السماح بجدولة الطلب",
+  requiredScheduling: "الجدولة إلزامية للمنتج الذي يُحضّر حسب الطلب.",
+  shippingBlocked: "التصنيف المحدد لا يسمح بالشحن الخارجي.",
+  selectCategory: "اختر تصنيفاً لمعرفة أهليته للشحن.",
+  yes: "نعم",
+  no: "لا",
+  actions: "الإجراءات",
+  images: {
+    title: "صور المنتج",
+    newHint: "بعد حفظ المنتج يمكنك رفع صوره أو إضافتها بالرابط.",
+    empty: "لا توجد صور للمنتج.",
+    placeholder: "صورة المنتج غير متوفرة",
+    add: "إضافة صورة",
+    replace: "استبدال الصورة",
+    remove: "حذف الصورة",
+    addHint: "اختر ملفاً من جهازك أو الصق رابطاً مباشراً للصورة.",
+    replaceHint: "تُحفظ الصورة الجديدة أولاً، ثم يُحذف الرابط القديم.",
+    removeHint: "سيُحذف رابط هذه الصورة من المنتج.",
+    first: "أول صورة في العرض",
+    open: "معاينة بالحجم الكامل",
+    file: "ملف الصورة",
+    fileHint: "JPEG أو PNG أو WebP بحجم لا يتجاوز 5 ميبيبايت.",
+    url: "رابط الصورة",
+    invalidUrl: "أدخل رابط صورة يبدأ بـ https:// أو http://.",
+    invalidType: "اختر صورة بصيغة JPEG أو PNG أو WebP.",
+    invalidSize: "اختر صورة بحجم أكبر من صفر ولا يتجاوز 5 ميبيبايت.",
+    added: "تمت إضافة الصورة.",
+    replaced: "تم استبدال الصورة.",
+    removed: "تم حذف الصورة.",
+    partialReplace: "تمت إضافة الصورة الجديدة، وتعذّر حذف الصورة القديمة. يمكنك إعادة المحاولة.",
+  },
+  errors: {
+    name: "أدخل اسم المنتج من حرف إلى 200 حرف.",
+    category: "اختر تصنيفاً.",
+    grandma: "اختر الجدة.",
+    season: "اختر موسماً صالحاً.",
+    price: "أدخل سعراً من 0 إلى 99,999,999.99 بمنزلتين عشريتين كحدّ أقصى.",
+    unit: "أدخل وحدة بيع من حرف إلى 50 حرفاً.",
+    storage: "يجب ألا تتجاوز تعليمات التخزين 500 حرف.",
+    stock: "أدخل كمية مخزون تساوي صفراً أو أكثر.",
+    leadTime: "أدخل عدد أيام صحيحاً لا يقل عن يوم واحد.",
+    status: "اختر حالة صالحة.",
+    fulfillment: "اختر نوع تحضير صالحاً.",
+    scheduling: "اختر ما إذا كانت الجدولة مسموحة.",
+    channel: "اختر ما إذا كانت قناة البيع مفعّلة.",
+  },
+}

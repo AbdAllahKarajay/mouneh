@@ -20,6 +20,9 @@ export const ROUTES = {
   // Part A (provisional)
   grandmas: "/admin/grandmas",
   products: "/admin/products",
+  productNew: "/admin/products/new",
+  productDetails: "/admin/products/:productId",
+  productEdit: "/admin/products/:productId/edit",
   // Part B sub-pages under «المنتجات» (sidebar children; static paths win over A's `:productId`)
   boxes: "/admin/products/boxes",
   taxonomy: "/admin/products/categories-seasons",
@@ -30,6 +33,14 @@ export const ROUTES = {
   admins: "/admin/admins",
   activityLog: "/admin/activity-log",
 } as const
+
+export function productDetailsPath(productId: string) {
+  return ROUTES.productDetails.replace(":productId", encodeURIComponent(productId))
+}
+
+export function productEditPath(productId: string) {
+  return ROUTES.productEdit.replace(":productId", encodeURIComponent(productId))
+}
 
 /** `/admin/orders/:orderId` with a real id. */
 export function orderDetailsPath(orderId: string) {

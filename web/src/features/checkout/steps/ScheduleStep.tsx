@@ -2,7 +2,8 @@
  * @component ScheduleStep
  * @feature checkout
  * @purpose Regular order, step 2: automatic nearest slot, optional scheduling switch, or the mandatory date + period picker.
- * @rules - "required" (a made-to-order item): must pick both date and period. "optional": the switch; off = nearest slot.
+ * @rules - "required" (a made-to-order item): the switch starts on; off = the backend assigns the nearest slot (follows the
+ *          backend, ب2; concept §4 makes the choice mandatory). "optional": the switch; off = nearest slot.
  *          "unavailable": nearest slot only, nothing is sent.
  *        - Only dates returned by the API can be picked; the days before min_date are shown disabled.
  *        - A slot saved with the cart is kept only if it is still available.
@@ -81,8 +82,13 @@ function SlotPicker({ items, scheduling, value, busy, onSubmit, availability }: 
           <RequiredNotice parts={L.requiredNotice(madeToOrder.name, leadDays(lead).replace(/^ \((.*)\)$/, " · $1"), formatDay(earliest.date))} />
         </Notice>
       )}
-      {scheduling === "optional" && (
-        <Switch checked={scheduled} onChange={setScheduled} label={L.toggle} hint={L.toggleHint} />
+      {scheduling !== "unavailable" && (
+        <Switch
+          checked={scheduled}
+          onChange={setScheduled}
+          label={L.toggle}
+          hint={scheduling === "required" ? L.toggleHintMadeToOrder : L.toggleHint}
+        />
       )}
 
       {!scheduled && earliest && (
@@ -136,7 +142,7 @@ function SlotPicker({ items, scheduling, value, busy, onSubmit, availability }: 
               ))}
             </div>
           )}
-          {scheduling === "required" && date && lead > 0 && (
+          {scheduling === "required" && scheduled && date && lead > 0 && (
             <Notice tone="sand">{L.prepStart(items[0].grandma.name, formatDay(addDays(date, -lead)))}</Notice>
           )}
         </>

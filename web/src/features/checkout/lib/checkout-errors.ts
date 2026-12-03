@@ -5,7 +5,7 @@
  * @used-by useCheckout
  * @spec swagger OrderValidationError, 409 OUT_OF_STOCK / ADDRESS_LIMIT_REACHED
  */
-import { toApiError } from "@/shared/api"
+import { queryKeys, toApiError } from "@/shared/api"
 import { CHECKOUT_LABELS } from "../labels"
 
 const E = CHECKOUT_LABELS.errors
@@ -25,6 +25,19 @@ export function checkoutErrorMessage(err: unknown): string {
   }
   const arabic = [...e.details.map((d) => d.message), e.message].find((m) => /[؀-ۿ]/.test(m ?? ""))
   return arabic ?? (e.isValidation ? E.invalid : E.generic)
+}
+
+/** Cached reference data that a refusal proves out of date. */
+export function staleReferences(err: unknown): (readonly unknown[])[] {
+  const e = toApiError(err)
+  const codes = [e.code, ...e.details.map((d) => d.code)]
+  const has = (...wanted: string[]) => wanted.some((code) => codes.includes(code))
+  return [
+    ...(has("ZONE_NOT_SERVED") ? [queryKeys.zones] : []),
+    ...(has("COUNTRY_NOT_SUPPORTED") ? [queryKeys.countries] : []),
+    ...(has("PAYMENT_METHOD_INACTIVE") ? [queryKeys.paymentMethods] : []),
+    ...(has(...DATE_CODES) ? [["checkout", "availability"]] : []),
+  ]
 }
 
 export function toCheckoutProblem(err: unknown): CheckoutProblem {

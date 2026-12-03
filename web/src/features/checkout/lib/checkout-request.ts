@@ -34,6 +34,12 @@ export const EMPTY_DRAFT: CheckoutDraft = {
   paymentMethod: null,
 }
 
+/**
+ * Order types that can be a gift. Shipping: concept §7, Swagger and Figma allow it but the backend answers
+ * GIFT_NOT_ALLOWED (ب1); set it to true once the backend accepts — the shipping gift form is still in GiftStep.
+ */
+export const GIFT_ALLOWED: Record<OrderType, boolean> = { regular: true, shipping: false, event: false }
+
 const optional = (value: string) => value || undefined
 
 function giftDetail(gift: GiftValues, orderType: OrderType): CheckoutRequest["gift"] {
@@ -54,7 +60,7 @@ function giftDetail(gift: GiftValues, orderType: OrderType): CheckoutRequest["gi
 }
 
 export function buildCheckoutRequest(orderType: OrderType, items: CartItem[], draft: CheckoutDraft): CheckoutRequest {
-  const gift = orderType === "event" ? null : draft.gift
+  const gift = GIFT_ALLOWED[orderType] ? draft.gift : null
   const request: CheckoutRequest = {
     order_type: orderType,
     items: items.map((i) => ({ product_id: i.productId, quantity: i.quantity })),

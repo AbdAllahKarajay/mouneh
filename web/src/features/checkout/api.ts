@@ -22,13 +22,14 @@ import type {
 } from "@/shared/types/api"
 
 export const checkoutApi = {
-  countries: () => apiRequest<ShippingCountry[]>({ url: "/shipping-countries" }),
-  paymentMethods: () => apiRequest<PaymentMethod[]>({ url: "/payment-methods" }),
-  availability: (productIds: Id[]) =>
+  countries: (signal?: AbortSignal) => apiRequest<ShippingCountry[]>({ url: "/shipping-countries", signal }),
+  paymentMethods: (signal?: AbortSignal) => apiRequest<PaymentMethod[]>({ url: "/payment-methods", signal }),
+  availability: (productIds: Id[], signal?: AbortSignal) =>
     apiRequest<DeliveryAvailability>({
       url: "/delivery/availability",
       params: { product_ids: productIds },
       paramsSerializer: { indexes: null },
+      signal,
     }),
   preview: (body: CheckoutRequest) => apiRequest<OrderPreview>({ method: "POST", url: "/orders/preview", data: body }),
   createOrder: (body: CreateOrderRequest) => apiRequest<Order>({ method: "POST", url: "/orders", data: body }),
@@ -38,5 +39,7 @@ export const checkoutApi = {
       url: "/payments",
       data: { order_id: orderId, payment_method_id: paymentMethodId },
     }),
-  payment: (paymentId: Id) => apiRequest<PaymentTransaction>({ url: `/payments/${paymentId}` }),
+  payment: (paymentId: Id, signal?: AbortSignal) =>
+    apiRequest<PaymentTransaction>({ url: `/payments/${paymentId}`, signal }),
+  order: (orderId: Id) => apiRequest<Order>({ url: `/orders/${orderId}` }),
 }

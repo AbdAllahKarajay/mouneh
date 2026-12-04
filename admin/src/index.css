@@ -35,8 +35,8 @@
     --font-weight-light: var(--type-weight-light);
     --font-weight-normal: var(--type-weight-regular);
     --font-weight-medium: var(--type-weight-regular);
-    --font-weight-semibold: var(--type-weight-regular);
-    --font-weight-bold: var(--type-weight-regular);
+    --font-weight-semibold: var(--type-weight-bold);
+    --font-weight-bold: var(--type-weight-bold);
     --text-xs--line-height: calc(var(--type-line-size) / 0.75);
     --text-sm--line-height: calc(var(--type-line-size) * (1.25 / 0.875));
     --text-base--line-height: calc(var(--type-line-size) * 1.5);
@@ -103,10 +103,13 @@
  * (bg-primary, text-foreground, bg-success, ...), never raw colors.
  */
 :root {
-    /* Inter supplies Latin glyphs and digits. Cocon supplies Arabic glyphs. */
-    --type-family: "Inter", "Cocon Next Arabic", sans-serif;
+    /* Same stack as the website (web/src/index.css): Cocon Next Arabic first, for Arabic and Latin alike.
+       Inter stays for tabular figures only (.tabular-nums, table numbers) so columns do not jump. */
+    --type-family: "Cocon Next Arabic", "Inter", sans-serif;
+    --type-numeric: "Inter", "Cocon Next Arabic", sans-serif;
     --type-weight-light: 300;
     --type-weight-regular: 400;
+    --type-weight-bold: 700;
     /* Keep the previous line and letter spacing, including control sizes based on 1lh. */
     --type-line-size: calc(1em + 8px);
 
@@ -116,31 +119,38 @@
     --brand-orange: #E8A35C;
     --brand-cream: #EFE3CF;
     --brand-ivory: #FBF5EA;
+    /* Website surfaces (web b-tokens): page paper, input stroke, soft and subtle browns. */
+    --brand-paper: #FFFDF8;
+    --brand-stroke: #DFCEB2;
+    --brand-text-soft: #5C473E;
+    --brand-text-subtle: #766357;
 
-    --background: var(--brand-ivory);
+    /* Like the website: paper page, cream (ivory) cards with a sand stroke, sand for quiet fills. */
+    --background: var(--brand-paper);
     --foreground: var(--brand-dark-brown);
-    --card: color-mix(in oklab, var(--brand-ivory) 40%, white);
+    --card: var(--brand-ivory);
     --card-foreground: var(--brand-dark-brown);
-    --popover: color-mix(in oklab, var(--brand-ivory) 40%, white);
+    --popover: var(--brand-paper);
     --popover-foreground: var(--brand-dark-brown);
     --primary: var(--brand-burgundy);
     --primary-foreground: var(--brand-ivory);
     --secondary: var(--brand-cream);
     --secondary-foreground: var(--brand-dark-brown);
     --muted: var(--brand-cream);
-    --muted-foreground: color-mix(in oklab, var(--brand-dark-brown) 65%, var(--brand-ivory));
-    --accent: var(--brand-cream);
+    --muted-foreground: var(--brand-text-subtle);
+    --accent: color-mix(in oklab, var(--brand-cream) 60%, var(--brand-paper));
     --accent-foreground: var(--brand-dark-brown);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: color-mix(in oklab, var(--brand-dark-brown) 14%, var(--brand-ivory));
-    --input: color-mix(in oklab, var(--brand-dark-brown) 18%, var(--brand-ivory));
-    --ring: color-mix(in oklab, var(--brand-burgundy) 55%, var(--brand-ivory));
+    --destructive: #B3261E;
+    --border: color-mix(in oklab, var(--brand-stroke) 70%, var(--brand-paper));
+    --input: var(--brand-stroke);
+    /* The website focus ring is brand orange. */
+    --ring: var(--brand-orange);
 
     --success: var(--brand-olive);
     --success-foreground: var(--brand-ivory);
     --warning: var(--brand-orange);
     --warning-foreground: var(--brand-dark-brown);
-    --info: color-mix(in oklab, var(--brand-dark-brown) 75%, var(--brand-ivory));
+    --info: var(--brand-text-soft);
     --info-foreground: var(--brand-ivory);
 
     --chart-1: var(--brand-burgundy);
@@ -148,16 +158,18 @@
     --chart-3: var(--brand-orange);
     --chart-4: var(--brand-dark-brown);
     --chart-5: color-mix(in oklab, var(--brand-cream) 60%, var(--brand-dark-brown));
-    --radius: 0.625rem;
+    /* 12px controls, ~17px cards (xl), ~22px panels (2xl): the website radii. */
+    --radius: 0.75rem;
 
-    --sidebar: var(--brand-cream);
+    /* Sidebar = the website account menu: a cream panel, the current page a burgundy pill (DashboardLayout). */
+    --sidebar: color-mix(in oklab, var(--brand-cream) 55%, var(--brand-paper));
     --sidebar-foreground: var(--brand-dark-brown);
     --sidebar-primary: var(--brand-burgundy);
     --sidebar-primary-foreground: var(--brand-ivory);
-    --sidebar-accent: color-mix(in oklab, var(--brand-dark-brown) 9%, var(--brand-cream));
-    --sidebar-accent-foreground: var(--brand-dark-brown);
-    --sidebar-border: color-mix(in oklab, var(--brand-dark-brown) 14%, var(--brand-cream));
-    --sidebar-ring: color-mix(in oklab, var(--brand-burgundy) 55%, var(--brand-cream));
+    --sidebar-accent: var(--brand-burgundy);
+    --sidebar-accent-foreground: var(--brand-ivory);
+    --sidebar-border: var(--brand-stroke);
+    --sidebar-ring: var(--brand-orange);
 }
 
 .dark {
@@ -215,8 +227,18 @@
   :where(button, input, select, textarea, ::file-selector-button) {
     font-family: inherit;
   }
-  :where(b, strong, th) {
+  :where(b, strong) {
+    font-weight: var(--type-weight-bold);
+  }
+  :where(th) {
     font-weight: var(--type-weight-regular);
+  }
+  /* Figures in tables and amounts: Inter's tabular digits, so columns line up. */
+  :where(.tabular-nums, [data-slot="table-cell"]) {
+    font-variant-numeric: tabular-nums;
+  }
+  :where(.tabular-nums) {
+    font-family: var(--type-numeric);
   }
   :where(p.text-muted-foreground, small, [data-slot$="-description"]) {
     font-weight: var(--type-weight-light);
@@ -286,6 +308,19 @@
 [data-sidebar="menu-button"][data-size="lg"] > .grid > span {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+/* Sidebar like the website account menu: hover is a sand fill, only the current page is the burgundy pill. */
+:is([data-sidebar="menu-button"], [data-slot="sidebar-menu-sub-button"]) {
+  border-radius: 10px;
+  transition: background-color 200ms, color 200ms;
+}
+:is([data-sidebar="menu-button"], [data-slot="sidebar-menu-sub-button"]):not([data-active="true"]):hover {
+  background-color: var(--brand-cream);
+  color: var(--brand-dark-brown);
+}
+:is([data-sidebar="menu-button"], [data-slot="sidebar-menu-sub-button"])[data-active="true"] {
+  font-weight: var(--type-weight-regular);
+  box-shadow: 0 2px 8px color-mix(in oklab, var(--brand-burgundy) 22%, transparent);
 }
 [data-slot="sidebar-menu-sub-button"] {
   min-block-size: calc(1lh + 0.25rem);

@@ -33,6 +33,10 @@ export async function getCartDeliveryAvailability(productIds: string[], signal?:
   return a.min_date >= b.min_date ? a : b
 }
 
+export function getGrandma(grandmaId: string, signal?: AbortSignal) {
+  return request<"getGrandma">("get", `/grandmas/${encodeURIComponent(grandmaId)}`, { signal })
+}
+
 export function previewOrder(data: Body<"previewOrder">) {
   return request<"previewOrder">("post", "/orders/preview", { data, authenticated: true })
 }
@@ -41,6 +45,7 @@ export const checkoutApi = {
   countries: listShippingCountries,
   paymentMethods: listPaymentMethods,
   availability: getCartDeliveryAvailability,
+  grandma: getGrandma,
   preview: previewOrder,
   createOrder,
   startPayment: (orderId: Id, paymentMethodId: Id) =>

@@ -24,6 +24,7 @@ export const queryKeys = {
   payment: (id: string | null, user: UserId) => ["checkout", "payment", user, id] as const,
   product: (id: string) => ["product", id] as const,
   productImage: (id: string) => ["b-product-image", id] as const,
+  grandmaImage: (id: string) => ["b-grandma-image", id] as const,
   me: (user: UserId) => ["me", user] as const,
   addresses: (user: UserId) => ["addresses", user] as const,
   orders: {

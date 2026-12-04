@@ -4,7 +4,7 @@
  * @spec swagger AddressInput, DeliveryZone
  */
 import { z } from "zod"
-import { isValidPhone } from "@/shared/lib/phone"
+import { isValidPhone, PHONE_ERROR } from "@/shared/lib/phone"
 import type { Address, AddressInput, DeliveryZone } from "@/shared/types/api"
 
 export const ADDRESS_LABELS = {
@@ -18,7 +18,7 @@ export const ADDRESS_LABELS = {
   zoneServed: (zone: string, fee: string) => ["منطقة ", zone, ` ضمن مناطق الخدمة · رسوم التوصيل ${fee}.`] as const,
   required: "هذا الحقل مطلوب.",
   tooLong: "النص أطول من المسموح.",
-  phoneInvalid: "رقم الهاتف غير صالح.",
+  phoneInvalid: PHONE_ERROR,
   invalid: "القيمة غير صالحة.",
   zoneRefused: "المنطقة غير متاحة حالياً. اختر منطقة أخرى.",
   limit: "وصلت للحد الأقصى (5 عناوين). احذف عنواناً من حسابك أولاً.",

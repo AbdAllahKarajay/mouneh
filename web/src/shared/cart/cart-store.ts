@@ -57,7 +57,7 @@ export const useCartStore = create<CartState>()(
 
       addItem: (owner, product, quantity, orderType) => {
         const cart = getCart(get().carts, owner)
-        const check = checkAdd(cart, product, orderType)
+        const check = checkAdd(cart, product, orderType, quantity)
         if (check.status !== "ok") return check
         const existing = cart.items.find((i) => i.productId === String(product.id))
         const items = existing
@@ -68,7 +68,7 @@ export const useCartStore = create<CartState>()(
       },
 
       replaceWith: (owner, product, quantity, orderType) => {
-        const check = checkAdd(EMPTY_CART, product, orderType)
+        const check = checkAdd(EMPTY_CART, product, orderType, quantity)
         if (check.status !== "ok") return check
         set({ carts: { ...get().carts, [owner]: { orderType, items: [toCartItem(product, quantity)] } } })
         return { status: "added" }

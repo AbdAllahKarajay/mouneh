@@ -4,6 +4,7 @@
  * @rules Figma typos are corrected («االعنوان», «حفط»). Texts that contradict the API (payment before the order) are
  *        reworded — see IMPLEMENTATION_PLAN §12 (ك3, ك4).
  */
+import { PHONE_ERROR } from "@/shared/lib/phone"
 import type { EventType, OrderType } from "@/shared/types/api"
 
 export const STEPPER_LABELS = ["التسليم", "الموعد", "خيارات إضافية", "الدفع", "المراجعة"] as const
@@ -167,7 +168,7 @@ export const CHECKOUT_LABELS = {
   validation: {
     required: "هذا الحقل مطلوب.",
     tooLong: "النص أطول من المسموح.",
-    phone: "رقم الهاتف غير صالح.",
+    phone: PHONE_ERROR,
     guests: "أدخل عدداً صحيحاً (1 على الأقل).",
     past: "لا يمكن اختيار تاريخ في الماضي.",
     time: "اختر وقت المناسبة.",

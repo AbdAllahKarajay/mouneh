@@ -2,6 +2,8 @@
  * @module features/account/labels
  * @purpose All Arabic UI text of the account area (copied from Figma «الحساب الشخصي», «عناويني»; dialogs are not designed).
  */
+import { PHONE_ERROR } from "@/shared/lib/phone"
+
 export const ACCOUNT_LABELS = {
   nav: "قائمة الحساب",
   profile: "الملف الشخصي",
@@ -66,7 +68,7 @@ export const ACCOUNT_LABELS = {
   validation: {
     required: "هذا الحقل مطلوب.",
     tooLong: "النص أطول من المسموح.",
-    phone: "رقم الهاتف غير صالح.",
+    phone: PHONE_ERROR,
     password: "كلمة المرور بين 8 و128 حرفاً.",
     mismatch: "كلمتا المرور غير متطابقتين.",
     invalid: "القيمة غير صالحة.",

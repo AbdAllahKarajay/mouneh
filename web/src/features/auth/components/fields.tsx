@@ -5,7 +5,7 @@
  * @data Uncontrolled inputs wired with react-hook-form `register` (ref passed as a prop, React 19).
  * @rules - Focus border brand-orange; invalid border burgundy (no focus/error design yet, ف5).
  *        - PasswordInput: eye toggle at the end side (left in RTL). PhoneInput: digits typed LTR, no visible dial code
- *          (lib/phone adds +963).
+ *          (lib/phone adds +963 and limits what can be typed).
  *        - TermsCheckbox: must be checked to register (swagger accept_terms).
  * @uses b-tokens.css, lucide
  * @used-by LoginPage, RegisterPage, ForgotPasswordPage
@@ -14,6 +14,7 @@
 import { useId, useState, type ComponentProps, type ReactNode } from "react"
 import { Check, Eye, EyeOff } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { cleanPhoneEvent } from "@/shared/lib/phone-event"
 import { AUTH_LABELS } from "../labels"
 
 const inputBox =
@@ -64,7 +65,7 @@ export function TextInput({ className, invalid, errorId, ...props }: InputProps)
   )
 }
 
-export function PhoneInput({ className, ...props }: InputProps) {
+export function PhoneInput({ className, onChange, ...props }: InputProps) {
   return (
     <TextInput
       type="tel"
@@ -72,6 +73,10 @@ export function PhoneInput({ className, ...props }: InputProps) {
       dir="ltr"
       autoComplete="tel"
       className={cn("text-end", className)}
+      onChange={(event) => {
+        cleanPhoneEvent(event)
+        onChange?.(event)
+      }}
       {...props}
     />
   )

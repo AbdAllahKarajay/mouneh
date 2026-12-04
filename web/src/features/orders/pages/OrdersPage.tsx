@@ -18,6 +18,7 @@ import { dayOf, formatMoney, formatNumericDay } from "@/shared/lib/format"
 import type { OrderSummary, OrderType } from "@/shared/types/api"
 import { Pagination } from "@/shared/ui/Pagination"
 import { QueryGate } from "@/shared/ui/QueryGate"
+import { FilterTabs } from "@/shared/ui/FilterTabs"
 import type { StatusGroup } from "../api"
 import { PaymentBadge, StatusBadge } from "../components/badges"
 import { PAGE_SIZE, STATUS_GROUPS, useOrderCounts, useOrders } from "../hooks/queries"
@@ -57,20 +58,14 @@ export function OrdersPage() {
       </h1>
       <p className="mt-3 text-base leading-none font-light text-(--b-text-subtle)">{L.subtitle}</p>
 
-      <div role="group" aria-label={L.filters} className="mt-5 grid grid-cols-2 gap-2.5 sm:flex">
-        {STATUS_GROUPS.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            aria-pressed={tab === group}
-            onClick={() => show(tab)}
-            className="h-[41px] rounded-[8px] bg-brand-sand px-3 text-base leading-none font-light outline-none transition-colors hover:bg-brand-sand/70 focus-visible:ring-2 focus-visible:ring-brand-orange aria-pressed:bg-brand-burgundy aria-pressed:text-brand-cream sm:max-w-[194px] sm:flex-1"
-          >
-            {L.tabs[tab]}
-            {counts[tab] !== undefined && ` (${counts[tab]})`}
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        label={L.filters}
+        items={STATUS_GROUPS}
+        value={group}
+        onChange={(tab) => show(tab)}
+        render={(tab) => `${L.tabs[tab]}${counts[tab] !== undefined ? ` (${counts[tab]})` : ""}`}
+        className="mt-5"
+      />
 
       <div className="mt-2.5">
         <QueryGate queries={[orders]} skeleton={limit}>
@@ -116,17 +111,17 @@ function readLimit(value: string | null): number {
   return Number.isInteger(limit) && limit >= 1 && limit <= 100 ? limit : PAGE_SIZE
 }
 
-const cell = "flex min-w-0 flex-col items-center justify-center gap-2.5 text-center lg:border-s lg:border-(--b-stroke) lg:px-3"
+const cell = "flex min-w-0 flex-col items-center justify-center gap-2.5 text-center xl:border-s xl:border-(--b-stroke) xl:px-3"
 
 function OrderCard({ order }: { order: OrderSummary }) {
   return (
-    <li className="grid grid-cols-2 items-center gap-x-3 gap-y-5 rounded-[18px] border border-(--b-stroke) bg-brand-cream p-3 lg:grid-cols-[110px_1.15fr_1.1fr_1.25fr_1.15fr_auto]">
-      <div className="flex flex-col items-center gap-2 max-lg:col-span-2 max-lg:flex-row max-lg:justify-between">
+    <li className="grid grid-cols-2 items-center gap-x-3 gap-y-5 rounded-[18px] border border-(--b-stroke) bg-brand-cream p-3 xl:grid-cols-[110px_1.15fr_1.1fr_1.25fr_1.15fr_auto]">
+      <div className="flex flex-col items-center gap-2 max-xl:col-span-2 max-xl:flex-row max-xl:justify-between">
         <StatusBadge status={order.status} type={order.order_type} className="text-center" />
         <img
           src={IMAGES[order.order_type]}
           alt=""
-          className="h-[76px] w-full rounded-[12px] bg-brand-sand object-cover max-lg:order-first max-lg:w-[108px]"
+          className="h-[76px] w-full rounded-[12px] bg-brand-sand object-cover max-xl:order-first max-xl:w-[108px]"
         />
       </div>
       <Cell label={L.number}>
@@ -147,7 +142,7 @@ function OrderCard({ order }: { order: OrderSummary }) {
           {order.delivery_date && order.status !== "cancelled" ? formatNumericDay(order.delivery_date) : "—"}
         </span>
       </Cell>
-      <div className="max-lg:col-span-2 lg:border-s lg:border-(--b-stroke) lg:ps-3">
+      <div className="max-xl:col-span-2 xl:border-s xl:border-(--b-stroke) xl:ps-3">
         <Link
           to={`/account/orders/${order.id}`}
           className="flex h-[46px] items-center justify-center gap-2 rounded-full border border-brand-burgundy px-3.5 text-sm leading-none font-light whitespace-nowrap text-brand-burgundy outline-none transition-colors hover:bg-brand-burgundy hover:text-brand-cream focus-visible:ring-2 focus-visible:ring-brand-orange"

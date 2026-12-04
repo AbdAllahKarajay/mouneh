@@ -1,24 +1,40 @@
 /**
  * @module shared/lib/phone
- * @purpose Normalizes Syrian phone input to the format sent to the API: "+963" + national number without the leading 0.
- * @rules Decision ف2 (2026-12-01): Login accepts a free field (e.g. 0996887994); Sign up shows a fixed +963 prefix.
- *        Both send "+963XXXXXXXXX". Input that already starts with "+" is kept as typed (digits only).
+ * @purpose What may be typed in a phone field, whether it is complete, and the form sent to the API.
+ * @rules - Local numbers are exactly 10 digits, whatever they start with (Farah, 2026-12-03) and are sent as "+963XXXXXXXXX" (ف2).
+ *        - Customers and recipients abroad type "+" (or 00) and the country code: 8–15 digits (E.164).
+ *        - Arabic digits are accepted; anything else is dropped while typing.
  * @spec swagger PhoneNumber (6–20 chars, E.164 recommended) · docs/figma-auth-report.md ف2
  */
 export const SYRIA_DIAL_CODE = "+963"
+export const PHONE_ERROR = "رقم الهاتف لازم يكون 10 أرقام، أو رقم دولي يبدأ بـ +."
 
-export function toApiPhone(input: string): string {
-  const compact = input.replace(/[\s\-()]/g, "")
-  if (!compact) return ""
-  if (compact.startsWith("+")) return `+${compact.slice(1).replace(/\D/g, "")}`
-  const digits = compact.replace(/\D/g, "")
-  if (digits.startsWith("00963")) return `${SYRIA_DIAL_CODE}${digits.slice(5)}`
-  if (digits.startsWith("963")) return `${SYRIA_DIAL_CODE}${digits.slice(3)}`
-  return `${SYRIA_DIAL_CODE}${digits.replace(/^0+/, "")}`
+const LOCAL_DIGITS = 10
+const INTERNATIONAL_DIGITS = 15
+
+const toLatinDigits = (text: string) =>
+  text.replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) & 0xf))
+
+/** Keeps digits (and one leading "+") and cuts what is longer than a phone number. */
+export function cleanPhoneInput(input: string): string {
+  const text = toLatinDigits(input).replace(/[^\d+]/g, "")
+  const digits = text.replace(/\D/g, "")
+  if (text.startsWith("+")) return `+${digits.slice(0, INTERNATIONAL_DIGITS)}`
+  if (digits.startsWith("00")) return `+${digits.slice(2, 2 + INTERNATIONAL_DIGITS)}`
+  if (digits.startsWith("963") && digits.length > LOCAL_DIGITS) return `+${digits.slice(0, INTERNATIONAL_DIGITS)}`
+  return digits.slice(0, LOCAL_DIGITS)
 }
 
-/** Valid when the normalized number has 6–20 characters and 7+ digits after the dial code. */
+export function toApiPhone(input: string): string {
+  const phone = cleanPhoneInput(input)
+  if (!phone) return ""
+  // "+9630996…" is a common way to write it: the 0 is not part of the international number.
+  if (phone.startsWith("+")) return phone.replace(/^\+9630+/, SYRIA_DIAL_CODE)
+  return `${SYRIA_DIAL_CODE}${phone.replace(/^0+/, "")}`
+}
+
 export function isValidPhone(input: string): boolean {
-  const phone = toApiPhone(input)
-  return phone.length >= 6 && phone.length <= 20 && /^\+\d{8,19}$/.test(phone)
+  const phone = cleanPhoneInput(input)
+  if (!phone.startsWith("+")) return phone.length === LOCAL_DIGITS
+  return /^\+[1-9]\d{7,14}$/.test(toApiPhone(phone))
 }

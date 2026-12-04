@@ -15,16 +15,23 @@ import { queryKeys, retryTransient, toApiError } from "@/shared/api"
 import { getProduct } from "@/features/products/api"
 import type { Id } from "@/shared/types/api"
 import { useAddToCartStore } from "./add-to-cart-store"
+import { maxQuantity } from "./cart-rules"
 import { useCart, type AddItemOptions } from "./useCart"
 
 const L = {
   missing: "هذا المنتج لم يعد متاحاً.",
   failed: "ما قدرنا نضيف المنتج. تحقق من الاتصال وحاول مرة ثانية.",
+  stock: (name: string, max: number, inCart: number) =>
+    inCart === 0
+      ? `المتوفر من ${name} حالياً ${max} فقط.`
+      : inCart >= max
+        ? `وصلت للحد المتوفر من ${name}: عندك ${inCart} بالسلة.`
+        : `المتوفر من ${name} حالياً ${max} فقط، وعندك منه ${inCart} بالسلة.`,
 }
 
 export function useAddToCart() {
   const client = useQueryClient()
-  const { addItem } = useCart()
+  const { addItem, items } = useCart()
   const show = useAddToCartStore((s) => s.show)
   const locked = useRef(false)
   const [busy, setBusy] = useState(false)
@@ -46,7 +53,10 @@ export function useAddToCart() {
         if (options.feedbackOnSuccess !== false) show({ kind: "added", name: product.name })
       }
       else if (result.status === "conflict") show({ kind: "conflict", reason: result.reason, product, quantity, orderType })
-      else show({ kind: "ineligible", reason: result.reason })
+      else if (result.reason === "stock") {
+        const inCart = items.find((i) => i.productId === String(product.id))?.quantity ?? 0
+        show({ kind: "failed", text: L.stock(product.name, maxQuantity(product) ?? 0, inCart) })
+      } else show({ kind: "ineligible", reason: result.reason })
       return result
     } catch (err) {
       const { status } = toApiError(err)

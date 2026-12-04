@@ -2,7 +2,7 @@
  * @page CartPage
  * @feature cart
  * @purpose The local cart: items, summary, delivery slot of a scheduled order, and the empty state.
- * @data useCart (localStorage) — no endpoint (concept §5).
+ * @data useCart (localStorage) · GET /products/{id} for the stock of each line.
  * @rules Three Figma variants (regular / shipping / event) differ only by the order-type chip.
  *        «مجدول» appears when the cart requires scheduling or a slot was picked at checkout.
  * @used-by router (/cart), HeaderActions
@@ -13,17 +13,22 @@ import { useEffect } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { useCart } from "@/shared/cart"
+import { useScrollTopOnNavigate } from "@/shared/lib/useScrollTopOnNavigate"
 import { MergeCartDialog } from "@/shared/cart/MergeCartDialog"
 import { CartItemCard } from "../components/CartItemCard"
 import { CartSummary } from "../components/CartSummary"
 import { DeliveryDateCard } from "../components/DeliveryDateCard"
 import { EmptyCart } from "../components/EmptyCart"
+import { useCartStock } from "../hooks/useCartStock"
 import { CART_LABELS as L } from "../labels"
 import { fillDemoCart } from "../lib/demo-cart"
 
 export function CartPage() {
+  useScrollTopOnNavigate()
   const cart = useCart()
   const { clear, addItem } = cart
+  const stock = useCartStock(cart.items)
+  const blocked = cart.items.some((i) => i.quantity > (stock[i.productId] ?? Infinity))
   const [params, setParams] = useSearchParams()
   const demo = import.meta.env.DEV ? params.get("demo") : null
 
@@ -51,6 +56,7 @@ export function CartPage() {
                     <CartItemCard
                       key={item.productId}
                       item={item}
+                      max={stock[item.productId]}
                       onQuantityChange={(quantity) => cart.setQuantity(item.productId, quantity)}
                       onRemove={() => cart.removeItem(item.productId)}
                     />
@@ -58,7 +64,7 @@ export function CartPage() {
                 </ul>
                 {scheduled && <DeliveryDateCard schedule={cart.schedule} />}
               </div>
-              <CartSummary orderType={cart.orderType} scheduled={scheduled} subtotal={cart.subtotal} />
+              <CartSummary orderType={cart.orderType} scheduled={scheduled} subtotal={cart.subtotal} blocked={blocked} />
             </div>
           </>
         )}

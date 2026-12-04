@@ -25,11 +25,11 @@ export function PasswordChangedDialog({ open }: { open: boolean }) {
     <Dialog.Root open={open} onOpenChange={(next) => !next && goToLogin()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-(--b-overlay)/49" />
-        <Dialog.Content className="fixed inset-0 z-50 m-auto flex h-fit w-[560px] max-w-[calc(100%-2rem)] flex-col items-center gap-[18px] rounded-[16px] border border-brand-sand bg-brand-cream p-6 text-center outline-none sm:p-10">
+        <Dialog.Content className="fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100%-2rem)] w-[560px] max-w-[calc(100%-2rem)] flex-col items-center gap-[18px] overflow-y-auto rounded-[16px] border border-brand-sand bg-brand-cream p-6 text-center outline-none sm:p-10">
           <span className="grid size-[84px] place-items-center rounded-full bg-brand-sand text-brand-olive">
             <Check className="size-9" strokeWidth={2.5} aria-hidden="true" />
           </span>
-          <Dialog.Title className="pt-[3px] pb-1 text-4xl leading-[45px] font-bold text-brand-burgundy">
+          <Dialog.Title className="pt-[3px] pb-1 text-3xl leading-tight sm:text-4xl sm:leading-[45px] font-bold text-brand-burgundy">
             {L.doneTitle}
           </Dialog.Title>
           <Dialog.Description className="text-lg leading-[22px] font-light text-(--b-text-soft)">

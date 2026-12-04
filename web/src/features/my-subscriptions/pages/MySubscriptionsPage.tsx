@@ -13,6 +13,7 @@ import { ASSETS } from "@/lib/assets"
 import type { Subscription } from "@/shared/types/api"
 import { Pagination } from "@/shared/ui/Pagination"
 import { QueryGate } from "@/shared/ui/QueryGate"
+import { FilterTabs } from "@/shared/ui/FilterTabs"
 import { useMySubscriptions, useSubscriptions, type SubscriptionTab } from "../api"
 import { SubscriptionBadge, SubscriptionDates, SubscriptionProgress } from "../components/SubscriptionParts"
 import { LIST_LABELS as L, PLAN_TYPE_LABELS } from "../labels"
@@ -41,20 +42,14 @@ export function MySubscriptionsPage() {
       </h1>
       <p className="mt-3 text-base leading-none font-light text-(--b-text-subtle)">{L.subtitle}</p>
 
-      <div role="group" aria-label={L.filters} className="mt-6 flex gap-2 rounded-[14px] border border-(--b-stroke) bg-brand-cream p-2">
-        {TABS.map((item) => (
-          <button
-            key={item}
-            type="button"
-            aria-pressed={item === tab}
-            onClick={() => show(item)}
-            className="min-h-[41px] flex-1 rounded-[8px] bg-brand-sand px-2 text-sm leading-tight font-light outline-none transition-colors hover:bg-brand-sand/70 focus-visible:ring-2 focus-visible:ring-brand-orange aria-pressed:bg-brand-burgundy aria-pressed:text-brand-cream sm:text-base"
-          >
-            {L.tabs[item]}
-            {!subscriptions.isPending && !subscriptions.isError && ` (${subscriptions.byTab[item].length})`}
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        label={L.filters}
+        items={TABS}
+        value={tab}
+        onChange={(item) => show(item)}
+        render={(item) => `${L.tabs[item]}${!subscriptions.isPending && !subscriptions.isError ? ` (${subscriptions.byTab[item].length})` : ""}`}
+        className="mt-6"
+      />
 
       <div className="mt-6">
         <QueryGate queries={[subscriptions]}>

@@ -2,6 +2,8 @@
  * @module features/auth/labels
  * @purpose All Arabic UI text of the auth screens (texts copied from Figma "auth").
  */
+import { PHONE_ERROR } from "@/shared/lib/phone"
+
 export const AUTH_LABELS = {
   guest: {
     login: "تسجيل الدخول",
@@ -70,7 +72,7 @@ export const AUTH_LABELS = {
     termsRequired: "يجب الموافقة على الشروط والسياسة.",
     required: "هذا الحقل مطلوب.",
     tooLong: "النص أطول من المسموح.",
-    phoneInvalid: "رقم الهاتف غير صالح.",
+    phoneInvalid: PHONE_ERROR,
     passwordMin: "كلمة المرور 8 أحرف على الأقل.",
     passwordMax: "كلمة المرور أطول من المسموح.",
     otpLength: "أدخل الرمز المكوّن من 6 أرقام.",

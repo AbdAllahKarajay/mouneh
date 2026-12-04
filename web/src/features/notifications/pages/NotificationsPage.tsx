@@ -3,7 +3,9 @@
  * @feature notifications
  * @purpose In-app notifications, a page of its own opened from the header bell: all / unread, grouped by day, read state and link to the order.
  * @rules - Texts come from the backend (Arabic). Icon and title depend on the notification type only.
- *        - Opening one marks it as read. «تعليم الكل كمقروء» covers the unread ones on this page (no bulk endpoint).
+ *        - Opening one marks it as read. «تعليم الكل كمقروء» covers the unread ones on this page (no bulk endpoint);
+ *          it is a light text action at the end of the first day heading, shown only while this page has unread ones
+ *          (list-header bulk action, as in PatternFly / Courier notification centers), so the tabs keep a row of their own.
  *        - Subscription notifications open «اشتراكاتي» (Part A). Not designed in Figma: built from the site's cards, title and banner.
  *        Not in the account menu (Farah, 2026-12-03), although concept §3.9-هـ lists it inside the account.
  *        Filter and page live in the URL (?status=unread&page=).
@@ -33,6 +35,7 @@ import type { Notification, NotificationType } from "@/shared/types/api"
 import { Pagination } from "@/shared/ui/Pagination"
 import { FormAlert } from "@/shared/ui/feedback"
 import { QueryGate } from "@/shared/ui/QueryGate"
+import { FilterTabs } from "@/shared/ui/FilterTabs"
 import { NOTIFICATIONS_LABELS as L } from "../labels"
 
 const PAGE_SIZE = 10
@@ -95,30 +98,13 @@ export function NotificationsPage() {
           aria-labelledby="notifications-title"
           className="mt-5 rounded-[22px] border border-(--b-stroke) bg-brand-cream/60 p-4 sm:p-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div role="group" aria-label={L.filters} className="flex min-w-full flex-1 gap-2.5 sm:min-w-0">
-              {[false, true].map((value) => (
-                <button
-                  key={String(value)}
-                  type="button"
-                  aria-pressed={unreadOnly === value}
-                  onClick={() => show(value)}
-                  className="h-[41px] flex-1 rounded-[8px] bg-brand-sand px-3 text-base leading-none font-light outline-none transition-colors hover:bg-brand-sand/70 focus-visible:ring-2 focus-visible:ring-brand-orange aria-pressed:bg-brand-burgundy aria-pressed:text-brand-cream sm:max-w-[194px]"
-                >
-                  {value ? `${L.unread}${unread ? ` (${unread})` : ""}` : L.all}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              disabled={unreadIds.length === 0 || markRead.isPending}
-              onClick={() => markRead.mutate(unreadIds)}
-              className="flex h-[41px] items-center gap-2 rounded-full border border-brand-burgundy px-4 text-sm leading-none font-light text-brand-burgundy outline-none transition-colors hover:bg-brand-burgundy hover:text-brand-cream focus-visible:ring-2 focus-visible:ring-brand-orange disabled:pointer-events-none disabled:opacity-40"
-            >
-              <CheckCheck className="size-4" aria-hidden="true" />
-              {L.markAll}
-            </button>
-          </div>
+          <FilterTabs
+            label={L.filters}
+            items={[false, true] as const}
+            value={unreadOnly}
+            onChange={(value) => show(value)}
+            render={(value) => (value ? `${L.unread}${unread ? ` (${unread})` : ""}` : L.all)}
+          />
           {markRead.isError && <FormAlert className="mt-3">{L.markError}</FormAlert>}
 
           <div className="mt-3">
@@ -133,9 +119,22 @@ export function NotificationsPage() {
                   </div>
                 ) : (
                   <>
-                    {groupByDay(items).map(([day, group]) => (
+                    {groupByDay(items).map(([day, group], index) => (
                       <section key={day} aria-label={dayTitle(day)} className="mt-4 first:mt-0">
-                        <h2 className="mb-2.5 text-sm leading-none font-light text-(--b-text-subtle)">{dayTitle(day)}</h2>
+                        <div className="mb-2.5 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                          <h2 className="text-sm leading-none font-light text-(--b-text-subtle)">{dayTitle(day)}</h2>
+                          {index === 0 && unreadIds.length > 0 && (
+                            <button
+                              type="button"
+                              disabled={markRead.isPending}
+                              onClick={() => markRead.mutate(unreadIds)}
+                              className="flex min-h-8 items-center gap-1.5 rounded-sm px-1 text-sm leading-none font-normal text-brand-burgundy outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand-orange disabled:opacity-50"
+                            >
+                              <CheckCheck className="size-4" aria-hidden="true" />
+                              {L.markAll}
+                            </button>
+                          )}
+                        </div>
                         <ul className="flex flex-col gap-2.5">
                           {group.map((n) => (
                             <NotificationCard key={n.id} notification={n} onOpen={() => open(n)} />

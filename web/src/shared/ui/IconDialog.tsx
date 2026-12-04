@@ -2,7 +2,7 @@
  * @component IconDialog, DialogButton
  * @module shared/ui
  * @purpose Figma account dialog: cream card (radius 22, 1px --b-stroke), close X at the end, icon circle, centered title.
- * @rules Overlay --b-overlay at 49%. Scrolls inside the viewport. `tone` colors the icon circle (burgundy tint / sand /
+ * @rules Overlay --b-overlay at 49%. The X is DialogCloseButton (shared with OrderPlacedDialog). Scrolls inside the viewport. `tone` colors the icon circle (burgundy tint / sand /
  *        olive = success, title included). `confirm` = the confirmation layout: roomier padding and 50px bold buttons.
  * @used-by CancelOrderDialog, ReviewDialog, account dialogs, LogoutDialog, CancelSubscriptionDialog
  * @spec Figma «Dialog» (إلغاء الطلب 440، تقييم المنتجات 520، تسجيل الخروج / طلب إلغاء الاشتراك / تم إرسال الطلب 440)
@@ -38,12 +38,7 @@ export function IconDialog({ open, onClose, icon: Icon, tone = "sand", title, de
             confirm && "p-5 sm:px-7 sm:pt-[38px] sm:pb-7",
           )}
         >
-          <Dialog.Close
-            aria-label="إغلاق"
-            className="absolute end-4 top-4 grid size-8 place-items-center rounded-full text-(--b-text-subtle) outline-none hover:bg-brand-sand focus-visible:ring-2 focus-visible:ring-brand-orange"
-          >
-            <X className="size-5" aria-hidden="true" />
-          </Dialog.Close>
+          <DialogCloseButton />
           <span
             className={cn(
               "grid shrink-0 place-items-center rounded-full",
@@ -71,6 +66,18 @@ export function IconDialog({ open, onClose, icon: Icon, tone = "sand", title, de
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  )
+}
+
+/** The dialog X: same corner (top, inline end) and size in every B dialog, out of the header flow so a long title never moves it. */
+export function DialogCloseButton({ label = "إغلاق" }: { label?: string }) {
+  return (
+    <Dialog.Close
+      aria-label={label}
+      className="absolute end-4 top-4 z-10 grid size-9 place-items-center rounded-full text-(--b-text-subtle) outline-none hover:bg-brand-sand focus-visible:ring-2 focus-visible:ring-brand-orange"
+    >
+      <X className="size-5" aria-hidden="true" />
+    </Dialog.Close>
   )
 }
 

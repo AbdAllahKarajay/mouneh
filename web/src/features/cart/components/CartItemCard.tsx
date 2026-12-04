@@ -2,7 +2,8 @@
  * @component CartItemCard
  * @feature cart
  * @purpose One cart line: image, name, grandma, price / unit, quantity stepper, line total and delete.
- * @rules Quantity never goes below 1; deleting is explicit (trash button). Prices are display-only (the backend re-prices).
+ * @rules Quantity never goes below 1; deleting is explicit (trash button). It stops at the stock; a line above it (stock dropped) says so.
+ *        Prices are display-only (the backend re-prices).
  * @used-by CartPage
  * @spec concept.md §5 · Figma «السلة (شراء عادي)»
  */
@@ -14,6 +15,8 @@ import { CART_LABELS as L } from "../labels"
 
 type CartItemCardProps = {
   item: CartItem
+  /** null or undefined = no known limit. */
+  max: number | null | undefined
   onQuantityChange: (quantity: number) => void
   onRemove: () => void
 }
@@ -21,7 +24,9 @@ type CartItemCardProps = {
 const stepButton =
   "grid size-[38px] place-items-center rounded-full bg-brand-sand text-brand-burgundy transition-opacity outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-brand-orange disabled:cursor-not-allowed disabled:opacity-40"
 
-export function CartItemCard({ item, onQuantityChange, onRemove }: CartItemCardProps) {
+export function CartItemCard({ item, max, onQuantityChange, onRemove }: CartItemCardProps) {
+  const limited = max !== null && max !== undefined
+  const over = limited && item.quantity > max
   return (
     <li className="relative flex flex-col gap-4 rounded-[20px] border border-(--b-stroke) bg-brand-cream p-4 sm:flex-row sm:gap-[22px]">
       <img
@@ -47,8 +52,8 @@ export function CartItemCard({ item, onQuantityChange, onRemove }: CartItemCardP
               <button
                 type="button"
                 aria-label={L.decrease}
-                disabled={item.quantity <= 1}
-                onClick={() => onQuantityChange(item.quantity - 1)}
+                disabled={item.quantity <= 1 || max === 0}
+                onClick={() => onQuantityChange(over ? Math.min(item.quantity - 1, max) : item.quantity - 1)}
                 className={stepButton}
               >
                 <Minus className="size-4" aria-hidden="true" />
@@ -59,13 +64,17 @@ export function CartItemCard({ item, onQuantityChange, onRemove }: CartItemCardP
               <button
                 type="button"
                 aria-label={L.increase}
+                disabled={limited && item.quantity + 1 > max}
                 onClick={() => onQuantityChange(item.quantity + 1)}
                 className={stepButton}
               >
                 <Plus className="size-4" aria-hidden="true" />
               </button>
             </div>
-            <span className="text-base leading-tight font-light text-(--b-text-soft)">{item.saleUnit}</span>
+            <div className="min-w-0">
+              <p className="text-base leading-tight font-light text-(--b-text-soft)">{item.saleUnit}</p>
+              {limited && !over && <p className="mt-1 text-sm leading-tight font-light text-brand-olive">{L.inStock(max)}</p>}
+            </div>
           </div>
           <div>
             <p className="text-sm leading-none font-light text-(--b-text-soft)">{L.itemTotal}</p>
@@ -74,6 +83,11 @@ export function CartItemCard({ item, onQuantityChange, onRemove }: CartItemCardP
             </p>
           </div>
         </div>
+        {over && (
+          <p role="alert" className="mt-3 text-sm leading-snug font-normal text-brand-burgundy">
+            {max === 0 ? L.outOfStock : L.overStock(max)}
+          </p>
+        )}
       </div>
       <button
         type="button"

@@ -9,11 +9,12 @@
  * @used-by CheckoutPage
  * @spec Figma «في حال النجاح» · concept §10
  */
-import { Check, Clock, LoaderCircle, X } from "lucide-react"
+import { Check, Clock, LoaderCircle } from "lucide-react"
 import { Dialog } from "radix-ui"
 import { useNavigate } from "react-router-dom"
 import type { Order, PaymentMethod } from "@/shared/types/api"
 import { SubmitButton } from "@/shared/ui/feedback"
+import { DialogCloseButton } from "@/shared/ui/IconDialog"
 import { usePlacedOrder } from "../hooks/usePlacedOrder"
 import { CHECKOUT_LABELS } from "../labels"
 
@@ -36,18 +37,13 @@ export function OrderPlacedDialog({ order, method }: OrderPlacedDialogProps) {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-(--b-overlay)/49" />
         <Dialog.Content
           onInteractOutside={(event) => event.preventDefault()}
-          className="fixed inset-0 z-50 m-auto flex h-fit w-[560px] max-w-[calc(100%-2rem)] flex-col items-center rounded-[16px] border border-brand-sand bg-brand-cream px-6 pt-20 pb-10 text-center outline-none sm:px-10"
+          className="fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100%-2rem)] w-[560px] max-w-[calc(100%-2rem)] flex-col items-center overflow-y-auto rounded-[16px] border border-brand-sand bg-brand-cream px-6 pt-16 pb-8 sm:pt-20 sm:pb-10 text-center outline-none sm:px-10"
         >
-          <Dialog.Close
-            aria-label={L.close}
-            className="absolute end-9 top-3 grid size-9 place-items-center rounded-full outline-none hover:bg-brand-sand focus-visible:ring-2 focus-visible:ring-brand-orange"
-          >
-            <X className="size-6" aria-hidden="true" />
-          </Dialog.Close>
+          <DialogCloseButton label={L.close} />
           <span className="grid size-[84px] place-items-center rounded-full bg-brand-sand text-brand-olive">
             <Icon className={status === "starting" ? "size-9 animate-spin" : "size-9"} strokeWidth={2.5} aria-hidden="true" />
           </span>
-          <Dialog.Title className="pt-6 text-4xl leading-[45px] font-bold text-brand-burgundy">
+          <Dialog.Title className="pt-6 text-3xl leading-tight font-bold sm:text-4xl sm:leading-[45px] text-brand-burgundy">
             {confirmed ? L.title : L.pendingTitle}
           </Dialog.Title>
           <Dialog.Description aria-live="polite" className="pt-5 text-lg leading-[22px] font-light text-(--b-text-soft)">

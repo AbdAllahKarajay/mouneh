@@ -78,7 +78,7 @@ export function useReviewItem(orderId: Id) {
   })
 }
 
-/** Product id → first image. Missing products (hidden, deleted) simply have no picture. */
+/** Product id → first image: undefined while loading, "" when there is none (hidden or deleted products, errors). */
 export function useProductImages(ids: Id[]): Record<Id, string | undefined> {
   const unique = [...new Set(ids)]
   const results = useQueries({
@@ -88,5 +88,5 @@ export function useProductImages(ids: Id[]): Record<Id, string | undefined> {
       queryFn: ({ signal }: { signal: AbortSignal }) => ordersApi.product(id, signal).then((p) => p.images[0]?.image_url ?? ""),
     })),
   })
-  return Object.fromEntries(unique.map((id, i) => [id, results[i].data || undefined]))
+  return Object.fromEntries(unique.map((id, i) => [id, results[i].isError ? "" : results[i].data]))
 }

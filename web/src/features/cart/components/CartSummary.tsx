@@ -3,13 +3,16 @@
  * @feature cart
  * @purpose «ملخص السلة»: current order type (+ «مجدول»), subtotal, total and the checkout link.
  * @rules The total equals the subtotal here: fees are only known at checkout. Guests are sent to login by the /checkout guard.
+ *        Motion: both amounts roll to a new value (useTick).
  * @uses SummaryCard
  * @used-by CartPage
  * @spec concept.md §5 · Figma «السلة»
  */
+import "@/shared/styles/motion.css"
 import { Globe, ShoppingCart, Star } from "lucide-react"
 import { Link } from "react-router-dom"
 import { formatMoney } from "@/shared/lib/format"
+import { useTick } from "@/shared/lib/useBump"
 import type { OrderType } from "@/shared/types/api"
 import { SummaryCard } from "@/shared/ui/SummaryCard"
 import { CART_LABELS as L, ORDER_TYPE_LABELS } from "../labels"
@@ -20,6 +23,7 @@ type CartSummaryProps = { orderType: OrderType; scheduled: boolean; subtotal: nu
 
 export function CartSummary({ orderType, scheduled, subtotal, blocked }: CartSummaryProps) {
   const Icon = ICONS[orderType]
+  const tick = useTick(subtotal)
   return (
     <SummaryCard title={L.summary}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-[22px]">
@@ -39,11 +43,15 @@ export function CartSummary({ orderType, scheduled, subtotal, blocked }: CartSum
       <dl className="flex flex-col gap-7 px-[22px] pt-8">
         <div className="flex items-center justify-between gap-3">
           <dt className="text-lg leading-none font-normal">{L.subtotal}</dt>
-          <dd className="text-lg leading-none font-normal whitespace-nowrap">{formatMoney(subtotal)}</dd>
+          <dd className="text-lg leading-none font-normal whitespace-nowrap">
+            <span key={tick.key} className={tick.className}>{formatMoney(subtotal)}</span>
+          </dd>
         </div>
         <div className="flex items-center justify-between gap-3">
           <dt className="text-lg leading-none font-normal">{L.total}</dt>
-          <dd className="text-[28px] leading-none font-bold whitespace-nowrap text-brand-burgundy">{formatMoney(subtotal)}</dd>
+          <dd className="text-[28px] leading-none font-bold whitespace-nowrap text-brand-burgundy">
+            <span key={tick.key} className={tick.className}>{formatMoney(subtotal)}</span>
+          </dd>
         </div>
       </dl>
       <div className="px-[22px] pt-5 pb-[22px]">

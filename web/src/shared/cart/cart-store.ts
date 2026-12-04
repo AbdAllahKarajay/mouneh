@@ -7,6 +7,8 @@
  *        - setSchedule keeps the slot chosen at checkout; adding/removing items drops it. updatePrices applies accepted new prices.
  *        - What is read from localStorage is validated (cart-storage): broken lines are dropped, the rest is kept.
  *          Another tab's changes are picked up through the storage event.
+ *        - restoreItem undoes one removal: the whole previous cart (slot included) when nothing changed since, else the
+ *          line back at its place when it still fits the cart (same order type and grandma); otherwise nothing.
  *        - adoptGuestCart(userId) runs on login/registration (س14): empty account cart → take the guest cart;
  *          compatible → merge; incompatible → keep both and set mergeConflict for the UI to ask.
  * @used-by useCart, auth-store (adoptGuestCart)
@@ -31,6 +33,8 @@ type CartState = {
   replaceWith: (owner: CartOwner, product: Product, quantity: number, orderType: OrderType) => AddItemResult
   setQuantity: (owner: CartOwner, productId: Id, quantity: number) => void
   removeItem: (owner: CartOwner, productId: Id) => void
+  /** Undo of removeItem; `previous` is the cart as it was just before. Returns whether the line came back. */
+  restoreItem: (owner: CartOwner, previous: Cart, productId: Id) => boolean
   clear: (owner: CartOwner) => void
   setSchedule: (owner: CartOwner, schedule: CartSchedule | undefined) => void
   updatePrices: (owner: CartOwner, prices: Record<Id, number>) => void
@@ -89,6 +93,25 @@ export const useCartStore = create<CartState>()(
             ? { ...get().carts, [owner]: { ...cart, items, schedule: undefined } }
             : without(get().carts, owner),
         })
+      },
+
+      restoreItem: (owner, previous, productId) => {
+        const cart = getCart(get().carts, owner)
+        const index = previous.items.findIndex((i) => i.productId === productId)
+        if (index < 0 || cart.items.some((i) => i.productId === productId)) return false
+        const untouched =
+          cart.items.length === previous.items.length - 1 &&
+          cart.items.every((item) => previous.items.some((p) => p.productId === item.productId && p.quantity === item.quantity))
+        if (cart.items.length === 0 || untouched) {
+          set({ carts: { ...get().carts, [owner]: previous } })
+          return true
+        }
+        const line = previous.items[index]
+        if (cart.orderType !== previous.orderType || cart.items[0].grandma.id !== line.grandma.id) return false
+        const items = [...cart.items]
+        items.splice(Math.min(index, items.length), 0, line)
+        set({ carts: { ...get().carts, [owner]: { ...cart, items, schedule: undefined } } })
+        return true
       },
 
       setSchedule: (owner, schedule) => {

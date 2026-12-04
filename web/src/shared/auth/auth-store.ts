@@ -7,6 +7,8 @@
  *        - startSession also hands the guest cart over to the account (س14, cart-store.adoptGuestCart).
  *        - Other tabs' changes (login, logout, rotated tokens) are picked up through the storage event.
  *        - endSession clears tokens only; the account's saved cart stays in the browser for next login.
+ *        - When the server ends the session (refresh token rejected), a tab-scoped flag lets the login page say why
+ *          (sessionExpired); a new session clears it. A normal logout does not set it.
  * @used-by useAuth, api-client (via adapter)
  * @spec swagger AuthResponse, POST /auth/refresh (ADR-008: access 15 min, refresh 30 days rotating)
  */
@@ -28,6 +30,25 @@ type AuthState = {
   endSession: () => void
 }
 
+const EXPIRED_KEY = "mouneh.auth.expired"
+
+/** True after the server ended this tab's session, until the next login. */
+export function sessionExpired(): boolean {
+  try {
+    return sessionStorage.getItem(EXPIRED_KEY) === "1"
+  } catch {
+    return false
+  }
+}
+
+function clearSessionExpired() {
+  try {
+    sessionStorage.removeItem(EXPIRED_KEY)
+  } catch {
+    // Storage unavailable: nothing to clear.
+  }
+}
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
@@ -36,6 +57,7 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       sessionKey: null,
       startSession: (auth) => {
+        clearSessionExpired()
         set({ user: auth.user, accessToken: auth.access_token, refreshToken: auth.refresh_token, sessionKey: crypto.randomUUID() })
         useCartStore.getState().adoptGuestCart(String(auth.user.id))
       },
@@ -57,7 +79,14 @@ configureSession({
   getRefreshToken: () => useAuthStore.getState().refreshToken,
   syncFromStorage: () => useAuthStore.persist?.rehydrate(),
   onRefreshed: (auth) => useAuthStore.getState().updateTokens(auth),
-  onExpired: () => useAuthStore.getState().endSession(),
+  onExpired: () => {
+    try {
+      sessionStorage.setItem(EXPIRED_KEY, "1")
+    } catch {
+      // Storage unavailable: the login page just shows no reason.
+    }
+    useAuthStore.getState().endSession()
+  },
 })
 
 if (typeof window !== "undefined") {

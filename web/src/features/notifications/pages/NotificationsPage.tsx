@@ -3,6 +3,8 @@
  * @feature notifications
  * @purpose In-app notifications, a page of its own opened from the header bell: all / unread, grouped by day, read state and link to the order.
  * @rules - Texts come from the backend (Arabic). Icon and title depend on the notification type only.
+ *        - Motion: the cards come in one after another when the page, tab or page number changes (not on a refetch); a
+ *          read card changes color smoothly; the «جديد» dot rings twice then stays still.
  *        - Opening one marks it as read. «تعليم الكل كمقروء» covers the unread ones on this page (no bulk endpoint);
  *          it is a light text action at the end of the first day heading, shown only while this page has unread ones
  *          (list-header bulk action, as in PatternFly / Courier notification centers), so the tabs keep a row of their own.
@@ -113,14 +115,14 @@ export function NotificationsPage() {
             <QueryGate queries={[list]} skeleton={<NotificationsSkeleton />}>
               {() =>
                 items.length === 0 ? (
-                  <div className="flex flex-col items-center gap-4 py-14 text-center">
+                  <div key={String(unreadOnly)} className="m-enter flex flex-col items-center gap-4 py-14 text-center">
                     <span className="grid size-[63px] place-items-center rounded-full bg-brand-sand text-brand-burgundy">
                       <BellRing className="size-7" strokeWidth={1.6} aria-hidden="true" />
                     </span>
                     <p className="text-lg font-light text-(--b-text-soft)">{unreadOnly ? L.emptyUnread : L.empty}</p>
                   </div>
                 ) : (
-                  <>
+                  <div key={`${unreadOnly}-${page}`}>
                     {groupByDay(items).map(([day, group], index) => (
                       <section key={day} aria-label={dayTitle(day)} className="mt-4 first:mt-0">
                         <div className="mb-2.5 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-1">
@@ -137,7 +139,7 @@ export function NotificationsPage() {
                             </button>
                           )}
                         </div>
-                        <ul className="flex flex-col gap-2.5">
+                        <ul className="m-stagger flex flex-col gap-2.5">
                           {group.map((n) => (
                             <NotificationCard key={n.id} notification={n} onOpen={() => open(n)} />
                           ))}
@@ -147,7 +149,7 @@ export function NotificationsPage() {
                     <div className="mt-5 flex justify-center">
                       <Pagination label={L.pages} page={page} pages={list.data?.meta.total_pages ?? 1} onPage={(next) => show(unreadOnly, next)} />
                     </div>
-                  </>
+                  </div>
                 )
               }
             </QueryGate>
@@ -183,7 +185,7 @@ function NotificationCard({ notification: n, onOpen }: { notification: Notificat
         type="button"
         onClick={onOpen}
         className={cn(
-          "relative flex w-full items-center gap-3.5 rounded-[18px] border px-3.5 py-3 text-start outline-none transition-colors hover:border-brand-burgundy/50 focus-visible:ring-2 focus-visible:ring-brand-orange sm:px-[18px]",
+          "m-press relative flex w-full items-center gap-3.5 rounded-[18px] border px-3.5 py-3 text-start outline-none duration-300 hover:border-brand-burgundy/50 focus-visible:ring-2 focus-visible:ring-brand-orange sm:px-[18px]",
           unread ? "border-brand-orange/60 bg-brand-cream" : "border-(--b-stroke) bg-(--b-surface)/60",
         )}
       >
@@ -203,7 +205,7 @@ function NotificationCard({ notification: n, onOpen }: { notification: Notificat
             {unread && (
               <span className="flex items-center gap-1.5 text-xs font-light text-(--b-notice-text)">
                 <span className="relative flex size-2">
-                  <span aria-hidden="true" className="absolute inset-0 rounded-full bg-brand-orange motion-safe:animate-ping" />
+                  <span aria-hidden="true" className="m-ping-twice absolute inset-0 rounded-full bg-brand-orange" />
                   <span className="relative size-2 rounded-full bg-brand-orange" />
                 </span>
                 {L.new}

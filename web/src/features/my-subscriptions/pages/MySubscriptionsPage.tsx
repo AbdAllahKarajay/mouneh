@@ -3,10 +3,12 @@
  * @feature my-subscriptions
  * @purpose «اشتراكاتي»: current / past tabs with counters and subscription cards (two per page as drawn).
  * @rules Tab and page live in the URL (?tab=past&page=). Pending payment counts as current.
+ *        Motion: the cards rise one after the other when the tab or page changes.
  * @data useMySubscriptions (lists), useSubscriptions (details of the visible cards, for the next delivery)
  * @used-by router (/account/subscriptions)
  * @spec concept §3.9-د · Figma «الحساب الشخصي(اشتراكاتي)» (الحالية، السابقة)
  */
+import "@/shared/styles/motion.css"
 import { ChevronLeft, Package } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ASSETS } from "@/lib/assets"
@@ -67,7 +69,7 @@ export function MySubscriptionsPage() {
               </div>
             ) : (
               <>
-                <ul className="flex flex-col gap-6">
+                <ul key={`${tab}-${page}`} className="m-stagger flex flex-col gap-6">
                   {visible.map((s) => (
                     <SubscriptionCard key={s.id} subscription={s} details={details[s.id]} />
                   ))}

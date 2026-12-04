@@ -4,6 +4,7 @@
  * @purpose Shell of every /account page: side menu, welcome banner and the page outlet.
  * @rules Menu items are exactly Figma's; notifications open from the header bell (/notifications). Logout asks for confirmation (LogoutDialog) first.
  *        Below lg (no mobile design in Figma) the menu is a tab strip: icon above the label, current page burgundy
+ *        The current tab's underline grows out from its middle (m-fill-x keyframes); the page below rises in on change.
  *        with an underline, logout after a divider. Kept apart from the in-page filter bars (FilterTabs) on purpose.
  * @data useAuth
  * @used-by router (/account)
@@ -36,7 +37,7 @@ const item = cn(
 )
 const idle = "text-brand-ink hover:bg-brand-sand/50"
 const current = cn(
-  "font-normal text-brand-burgundy after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-full after:bg-brand-burgundy",
+  "font-normal text-brand-burgundy after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-full after:bg-brand-burgundy after:animate-[m-fill-x_var(--m-page)_var(--m-ease-out)_backwards] motion-reduce:after:animate-none",
   "lg:bg-brand-burgundy lg:font-light lg:text-brand-cream lg:after:hidden",
 )
 const cell = "flex min-w-fit grow basis-auto border-(--b-stroke) lg:block lg:min-w-0 lg:border-b"

@@ -49,6 +49,7 @@
 @keyframes m-tick-up { from { opacity: 0; transform: translateY(60%); } }
 @keyframes m-tick-down { from { opacity: 0; transform: translateY(-60%); } }
 @keyframes m-fill-x { from { transform: scaleX(0); } }
+@keyframes m-ping { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(2.4); opacity: 0; } }
 
 /* Entrances --------------------------------------------------------------- */
 .m-enter { animation: m-rise var(--m-page) var(--m-ease-out) backwards; }
@@ -74,6 +75,8 @@
 .m-pop-in { animation: m-pop-in var(--m-panel) var(--m-ease-out) backwards; }
 .m-swing { animation: m-swing 640ms var(--m-ease-soft); transform-origin: 50% 2px; }
 .m-hop { animation: m-hop var(--m-panel) var(--m-ease-out); }
+/* Two rings when something new shows up, then still (not an endless ping). */
+.m-ping-twice { animation: m-ping 1s var(--m-ease-out) 2 both; }
 .m-flash { animation: m-flash 1.2s var(--m-ease-soft); }
 .m-glow { animation: m-glow 1.2s var(--m-ease-soft); }
 .m-exit { animation: m-exit var(--m-base) var(--m-ease-in) forwards; pointer-events: none; }
@@ -88,13 +91,13 @@
 .m-draw :is(path, polyline) { stroke-dasharray: var(--m-path, 48); animation: m-draw 460ms var(--m-ease-out) 120ms both; }
 
 /* Press feedback for cards and buttons (the hover lift is in each component). */
-.m-press { transition: transform var(--m-fast) var(--m-ease-out), opacity var(--m-fast), box-shadow var(--m-base) var(--m-ease-out), background-color var(--m-base), color var(--m-base), border-color var(--m-base); }
+.m-press { transition: transform var(--m-fast) var(--m-ease-out), translate var(--m-base) var(--m-ease-out), opacity var(--m-fast), box-shadow var(--m-base) var(--m-ease-out), background-color var(--m-base), color var(--m-base), border-color var(--m-base); }
 .m-press:active { transform: scale(0.98); }
 
 /* Reduced motion: no movement, the final state at once -------------------- */
 @media (prefers-reduced-motion: reduce) {
   .m-enter, .m-enter-down, .m-fade, .m-stagger > *, .m-overlay, .m-dialog, .m-pop, .m-pop-in, .m-swing, .m-hop,
-  .m-flash, .m-glow, .m-tick-up, .m-tick-down, .m-fill-x, .m-draw :is(path, polyline) {
+  .m-flash, .m-glow, .m-ping-twice, .m-tick-up, .m-tick-down, .m-fill-x, .m-draw :is(path, polyline) {
     animation: none !important;
   }
   .m-exit { animation-duration: 1ms !important; }

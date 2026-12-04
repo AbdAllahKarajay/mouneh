@@ -4,12 +4,15 @@
  * @purpose «عناويني»: list, add, edit, delete (with confirmation) and set as default.
  * @rules The API has no address name, so the card title is the delivery zone (ك1). Set default = PUT with is_default true.
  *        Add / edit / delete dialogs are not designed (ط1).
+ *        Motion: cards rise in one after the other; a saved card (added, edited, made default) flashes once.
  * @data shared/address hooks
  * @used-by router (/account/addresses)
  * @spec concept §3.9-ب · Figma «الحساب الشخصي(عناويني)»
  */
-import { useState } from "react"
+import "@/shared/styles/motion.css"
+import { useRef, useState } from "react"
 import { CircleCheck, House, MapPin, Pencil, Phone, Plus, Star, Trash2, type LucideIcon } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { toApiError } from "@/shared/api"
 import { AddressForm } from "@/shared/address/AddressForm"
 import { useAddresses, useRemoveAddress, useSaveAddress, useZones } from "@/shared/address/hooks"
@@ -32,6 +35,10 @@ export function AddressesPage() {
   const remove = useRemoveAddress()
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The card that was just saved, and a counter so saving it again flashes again.
+  const [flash, setFlash] = useState<{ id: string; n: number } | null>(null)
+  const flashes = useRef(0)
+  const flashCard = (id: string) => setFlash({ id, n: ++flashes.current })
 
   const nameOf = (address: Address) => zoneOf(address, zones.data)?.name ?? address.city
   const fail = (err: unknown) => {
@@ -71,16 +78,17 @@ export function AddressesPage() {
             addresses.data?.length === 0 ? (
               <p className="py-10 text-center text-base font-light text-(--b-text-soft)">{L.empty}</p>
             ) : (
-              <ul className="flex flex-col gap-4">
+              <ul className="m-stagger flex flex-col gap-4">
                 {addresses.data?.map((address) => (
                   <AddressCard
-                    key={address.id}
+                    key={flash?.id === address.id ? `${address.id}-${flash.n}` : address.id}
+                    flash={flash?.id === address.id}
                     address={address}
                     name={nameOf(address)}
                     busy={save.isPending || remove.isPending}
                     onDefault={() => {
                       setError(null)
-                      save.mutate({ id: address.id, body: toAddressInput(address, true) }, { onError: fail })
+                      save.mutate({ id: address.id, body: toAddressInput(address, true) }, { onSuccess: () => flashCard(address.id), onError: fail })
                     }}
                     onEdit={() => open({ kind: "edit", address })}
                     onRemove={() => open({ kind: "remove", address })}
@@ -105,7 +113,10 @@ export function AddressesPage() {
           submitLabel={L.save}
           cancelLabel={ACCOUNT_LABELS.dialogs.cancel}
           onCancel={close}
-          onSaved={close}
+          onSaved={(saved) => {
+            close()
+            flashCard(saved.id)
+          }}
         />
       </IconDialog>
 
@@ -138,6 +149,7 @@ type AddressCardProps = {
   address: Address
   name: string
   busy: boolean
+  flash: boolean
   onDefault: () => void
   onEdit: () => void
   onRemove: () => void
@@ -146,9 +158,9 @@ type AddressCardProps = {
 const link =
   "flex items-center gap-2 rounded-sm text-base leading-none font-normal text-brand-burgundy outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand-orange disabled:opacity-50"
 
-function AddressCard({ address, name, busy, onDefault, onEdit, onRemove }: AddressCardProps) {
+function AddressCard({ address, name, busy, flash, onDefault, onEdit, onRemove }: AddressCardProps) {
   return (
-    <li className="flex flex-wrap items-start gap-4 rounded-[18px] border border-(--b-stroke) bg-brand-cream p-[18px]">
+    <li className={cn("flex flex-wrap items-start gap-4 rounded-[18px] border border-(--b-stroke) bg-brand-cream p-[18px]", flash && "m-flash")}>
       <span className="grid size-[50px] shrink-0 place-items-center rounded-[12px] bg-brand-sand text-brand-burgundy">
         <House className="size-7" strokeWidth={1.6} aria-hidden="true" />
       </span>

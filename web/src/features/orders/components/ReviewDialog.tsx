@@ -3,12 +3,14 @@
  * @feature orders
  * @purpose Rates each product of a delivered order: stars (required) and an optional comment, sent one by one.
  * @rules Product pictures load behind a sand block (ProductThumb).
+ *        The picked star pops (m-pop).
  *        One review per item (no edit). Items already reviewed show their stars. «إرسال التقييم» needs at least one star.
  *        409: REVIEW_WINDOW_EXPIRED / REVIEW_ALREADY_EXISTS / ORDER_NOT_DELIVERED have their own message.
  * @data useReviewItem (POST /orders/{id}/reviews)
  * @used-by OrderDetailsPage
  * @spec concept §3.9-ج (التقييم) · Figma «Dialog» تقييم المنتجات
  */
+import "@/shared/styles/motion.css"
 import { useId, useState } from "react"
 import { Star } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -112,7 +114,7 @@ function ReviewItem({ orderId, item, image }: { orderId: Id; item: OrderItem; im
                   checked={rating === n}
                   onChange={() => setRating(n)}
                 />
-                <StarIcon filled={n <= rating} />
+                <StarIcon key={n === rating ? `picked-${n}` : n} filled={n <= rating} pop={n === rating} />
               </label>
             ))}
           </div>
@@ -140,12 +142,12 @@ function ReviewItem({ orderId, item, image }: { orderId: Id; item: OrderItem; im
   )
 }
 
-function StarIcon({ filled }: { filled: boolean }) {
+function StarIcon({ filled, pop = false }: { filled: boolean; pop?: boolean }) {
   return (
     <Star
       aria-hidden="true"
       strokeWidth={1.8}
-      className={cn("size-7 transition-transform hover:scale-110", filled ? "fill-brand-orange text-brand-orange" : "text-(--b-text-subtle)/70")}
+      className={cn("size-7 transition-transform hover:scale-110", pop && "m-pop", filled ? "fill-brand-orange text-brand-orange" : "text-(--b-text-subtle)/70")}
     />
   )
 }

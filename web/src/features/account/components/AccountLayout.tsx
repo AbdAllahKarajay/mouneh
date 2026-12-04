@@ -3,18 +3,20 @@
  * @feature account
  * @purpose Shell of every /account page: side menu, welcome banner and the page outlet.
  * @rules Menu items are exactly Figma's; notifications open from the header bell (/notifications). Logout asks for confirmation (LogoutDialog) first.
- *        Below lg the menu is one horizontally scrolling row (no mobile design).
+ *        Below lg the menu takes the «اشتراكاتي» filter bar look (shared/ui/FilterTabs): full width, wrapping onto a
+ *        second filled row when the items do not fit (no mobile design in Figma).
  * @data useAuth
  * @used-by router (/account)
  * @spec concept §3.9 · Figma «الحساب الشخصي» (Aside - قائمة الحساب)
  */
 import "@/shared/styles/b-tokens.css"
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { ChevronLeft, LogOut, MapPin, Package, ShoppingBag, User, type LucideIcon } from "lucide-react"
-import { NavLink, Outlet, useLocation } from "react-router-dom"
+import { NavLink, Outlet } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/shared/auth"
+import { filterTab, filterTabActive } from "@/shared/ui/FilterTabs"
 import { ACCOUNT_LABELS as L } from "../labels"
 import { LogoutDialog } from "./LogoutDialog"
 
@@ -25,52 +27,50 @@ const LINKS: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = 
   { to: "/account/subscriptions", label: L.subscriptions, icon: Package },
 ]
 
-const item =
-  "flex h-11 w-full items-center gap-2.5 px-3 whitespace-nowrap lg:h-[53px] lg:gap-4 text-lg leading-none font-light outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-orange"
+// lg+: the Figma sidebar. Below lg: the «اشتراكاتي» filter bar look (shared/ui/FilterTabs), filling the whole width.
+const item = cn(
+  filterTab,
+  "w-full lg:h-[53px] lg:min-h-0 lg:justify-start lg:gap-4 lg:rounded-[6px] lg:bg-transparent lg:text-lg lg:leading-none",
+)
+const idle = "lg:hover:bg-brand-sand/50"
+const cell = "flex min-w-fit grow basis-0 border-(--b-stroke) lg:block lg:border-b"
 
 export function AccountLayout() {
   const { user } = useAuth()
   const [leaving, setLeaving] = useState(false)
-  const { pathname } = useLocation()
-  const menu = useRef<HTMLUListElement>(null)
-
-  // Phones: keep the current item visible in the scrolling row.
-  useEffect(() => {
-    menu.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "center" })
-  }, [pathname])
 
   return (
     <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) pb-14">
       <Container className="grid max-w-[1384px] grid-cols-[minmax(0,1fr)] items-start gap-x-[27px] gap-y-6 pt-6 lg:grid-cols-[245px_minmax(0,1fr)] lg:pt-12">
-        <aside className="rounded-[22px] border border-(--b-stroke) bg-brand-cream p-2 lg:p-3 lg:py-6">
+        <aside className="rounded-[14px] border border-(--b-stroke) bg-brand-cream p-2 lg:rounded-[22px] lg:p-3 lg:py-6">
           <nav aria-label={L.nav}>
-            <ul ref={menu} className="flex gap-1 overflow-x-auto [scrollbar-width:none] lg:block">
+            <ul className="flex flex-wrap gap-2 lg:block">
               {LINKS.map(({ to, label, icon: Icon, end }) => (
-                <li key={to} className="shrink-0 border-(--b-stroke) lg:border-b">
+                <li key={to} className={cell}>
                   <NavLink
                     to={to}
                     end={end}
                     className={({ isActive }) =>
-                      cn(item, isActive ? "rounded-[6px] bg-brand-burgundy text-brand-cream" : "text-brand-ink hover:bg-brand-sand/50")
+                      cn(item, isActive ? cn(filterTabActive, "lg:bg-brand-burgundy") : idle)
                     }
                   >
                     {({ isActive }) => (
                       <>
-                        <Icon className={cn("size-6 shrink-0", !isActive && "text-brand-burgundy")} strokeWidth={1.6} aria-hidden="true" />
-                        <span className="flex-1">{label}</span>
+                        <Icon className={cn("size-5 shrink-0 lg:size-6", !isActive && "text-brand-burgundy")} strokeWidth={1.6} aria-hidden="true" />
+                        <span className="lg:flex-1">{label}</span>
                         {isActive && <ChevronLeft className="hidden size-5 lg:block" aria-hidden="true" />}
                       </>
                     )}
                   </NavLink>
                 </li>
               ))}
-              <li className="shrink-0 border-(--b-stroke) lg:border-b">
+              <li className={cell}>
                 <button
                   type="button"
                   onClick={() => setLeaving(true)}
-                  className={cn(item, "text-brand-burgundy hover:bg-brand-sand/50")}
+                  className={cn(item, idle, "text-brand-burgundy")}
                 >
-                  <LogOut className="size-6 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                  <LogOut className="size-5 shrink-0 lg:size-6" strokeWidth={1.6} aria-hidden="true" />
                   {L.logout}
                 </button>
               </li>

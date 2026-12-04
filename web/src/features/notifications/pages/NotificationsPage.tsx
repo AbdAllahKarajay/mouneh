@@ -33,6 +33,7 @@ import type { Notification, NotificationType } from "@/shared/types/api"
 import { Pagination } from "@/shared/ui/Pagination"
 import { FormAlert } from "@/shared/ui/feedback"
 import { QueryGate } from "@/shared/ui/QueryGate"
+import { FilterTabs } from "@/shared/ui/FilterTabs"
 import { NOTIFICATIONS_LABELS as L } from "../labels"
 
 const PAGE_SIZE = 10
@@ -96,19 +97,14 @@ export function NotificationsPage() {
           className="mt-5 rounded-[22px] border border-(--b-stroke) bg-brand-cream/60 p-4 sm:p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div role="group" aria-label={L.filters} className="flex min-w-full flex-1 gap-2.5 sm:min-w-0">
-              {[false, true].map((value) => (
-                <button
-                  key={String(value)}
-                  type="button"
-                  aria-pressed={unreadOnly === value}
-                  onClick={() => show(value)}
-                  className="h-[41px] flex-1 rounded-[8px] bg-brand-sand px-3 text-base leading-none font-light outline-none transition-colors hover:bg-brand-sand/70 focus-visible:ring-2 focus-visible:ring-brand-orange aria-pressed:bg-brand-burgundy aria-pressed:text-brand-cream sm:max-w-[194px]"
-                >
-                  {value ? `${L.unread}${unread ? ` (${unread})` : ""}` : L.all}
-                </button>
-              ))}
-            </div>
+            <FilterTabs
+              label={L.filters}
+              items={[false, true] as const}
+              value={unreadOnly}
+              onChange={(value) => show(value)}
+              render={(value) => (value ? `${L.unread}${unread ? ` (${unread})` : ""}` : L.all)}
+              className="min-w-full flex-1 sm:min-w-0"
+            />
             <button
               type="button"
               disabled={unreadIds.length === 0 || markRead.isPending}

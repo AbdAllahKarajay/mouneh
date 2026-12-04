@@ -18,6 +18,7 @@ import { dayOf, formatMoney, formatNumericDay } from "@/shared/lib/format"
 import type { OrderSummary, OrderType } from "@/shared/types/api"
 import { Pagination } from "@/shared/ui/Pagination"
 import { QueryGate } from "@/shared/ui/QueryGate"
+import { FilterTabs } from "@/shared/ui/FilterTabs"
 import type { StatusGroup } from "../api"
 import { PaymentBadge, StatusBadge } from "../components/badges"
 import { PAGE_SIZE, STATUS_GROUPS, useOrderCounts, useOrders } from "../hooks/queries"
@@ -57,20 +58,14 @@ export function OrdersPage() {
       </h1>
       <p className="mt-3 text-base leading-none font-light text-(--b-text-subtle)">{L.subtitle}</p>
 
-      <div role="group" aria-label={L.filters} className="mt-5 grid grid-cols-2 gap-2.5 sm:flex">
-        {STATUS_GROUPS.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            aria-pressed={tab === group}
-            onClick={() => show(tab)}
-            className="h-[41px] rounded-[8px] bg-brand-sand px-3 text-base leading-none font-light outline-none transition-colors hover:bg-brand-sand/70 focus-visible:ring-2 focus-visible:ring-brand-orange aria-pressed:bg-brand-burgundy aria-pressed:text-brand-cream sm:max-w-[194px] sm:flex-1"
-          >
-            {L.tabs[tab]}
-            {counts[tab] !== undefined && ` (${counts[tab]})`}
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        label={L.filters}
+        items={STATUS_GROUPS}
+        value={group}
+        onChange={(tab) => show(tab)}
+        render={(tab) => `${L.tabs[tab]}${counts[tab] !== undefined ? ` (${counts[tab]})` : ""}`}
+        className="mt-5"
+      />
 
       <div className="mt-2.5">
         <QueryGate queries={[orders]} skeleton={limit}>

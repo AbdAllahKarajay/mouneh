@@ -12,6 +12,7 @@
  *          products.view, subscriptions.view). Part A pages are linked without filters.
  *        - No local aggregation: every number comes from the Backend.
  *        - Does not import other features; order display comes from shared/order-display.
+ * @rules-motion Stat cards and the attention / upcoming cards rise one after the other (m-stagger).
  * @uses SectionCards (dashboard-01 block), DataTable, order display badges, usePermission,
  *       LoadingState, ErrorState, EmptyState
  * @used-by router.tsx (/admin)
@@ -249,7 +250,7 @@ export function DashboardHomePage() {
       <>
         {data.stats && <SectionCards items={statCards(data.stats, access)} />}
         {(data.attention || data.upcoming) && (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="m-stagger grid gap-4 lg:grid-cols-2">
             {data.attention && <AttentionCard attention={data.attention} canOpen={access.orders} />}
             {data.upcoming && <UpcomingCard upcoming={data.upcoming} canOpen={access.orders} />}
           </div>

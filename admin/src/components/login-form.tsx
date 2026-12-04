@@ -5,6 +5,7 @@
  * @props values, fieldErrors, formError, isSubmitting, onChange, onSubmit.
  * @rules No API calls here; LoginPage owns state, validation and the login action.
  *        Out of scope and removed from the block: Google login, sign-up, forgot password.
+ *        The card rises in on open (m-enter).
  * @uses Card, Field, Input, Button, Spinner
  * @used-by LoginPage
  */
@@ -53,7 +54,7 @@ export function LoginForm({
   }
 
   return (
-    <div className={cn("flex flex-col gap-6", className)}>
+    <div className={cn("m-enter flex flex-col gap-6", className)}>
       <Card>
         <CardHeader>
           <CardTitle>{authLabels.title}</CardTitle>

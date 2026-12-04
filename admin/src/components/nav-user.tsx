@@ -5,6 +5,8 @@
  * @props session: AuthSession from the Backend; onLogout: logout action from useAuth.
  * @rules Shows only Backend-provided data. Account/Billing/Notifications items from the block
  *        were removed (not in scope).
+ *        No "my account / password / phone" item on purpose: since 2026-12-05 PATCH /me, /me/phone/* and
+ *        PUT /me/password are customer-only (403 for admins); an admin is edited from the Super Admin screen.
  * @uses Avatar, DropdownMenu, SidebarMenuButton, useDirection
  * @used-by AppSidebar
  */

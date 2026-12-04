@@ -4,6 +4,7 @@
  * @purpose Full order details for admins (concept §15): actions, general info, customer, grandma,
  *          items with prices, delivery / shipping / scheduled / event / gift sections, payment
  *          (method, amounts, transactions, refunds), reasons, timeline, and the grandma summary.
+ * @realtime useOrderLive: the status and timeline update live (socket /orders).
  * @data useOrderDetails(orderId) → ordersApi.details (GET /admin/orders/{id}).
  * @rules - Shows only the sections that apply to the order's type and flags.
  *        - Displays Backend values: subtotal, fees and totals are never computed here. The item
@@ -40,6 +41,7 @@ import { GrandmaSummaryCard } from "@/features/orders/components/GrandmaSummaryC
 import { OrderActionsBar } from "@/features/orders/components/OrderActionsBar"
 import { OrderSection } from "@/features/orders/components/OrderSection"
 import { useOrderDetails } from "@/features/orders/hooks/useOrderDetails"
+import { useOrderLive } from "@/features/orders/hooks/useOrderLive"
 import { eventTypeLabel, ordersLabels, paymentMethodTypeLabels } from "@/features/orders/labels"
 import type { OrderDetails, OrderItem, OrderRefund, OrderTimelineEntry } from "@/features/orders/types/order.types"
 import { DataTable } from "@/shared/components/data-table/DataTable"
@@ -80,6 +82,7 @@ function BackLink() {
 export function OrderDetailsPage() {
   const { orderId } = useParams<{ orderId: string }>()
   const { data: order, error, isLoading, isRetrying, refetch } = useOrderDetails(orderId)
+  useOrderLive(orderId)
 
   // Previous data is kept during a reload, but only for the same order.
   const current = order && order.id === orderId ? order : undefined

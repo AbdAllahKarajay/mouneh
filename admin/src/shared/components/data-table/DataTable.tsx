@@ -9,13 +9,16 @@
  *        - Sorting and pagination are reported to the caller and applied by the Backend.
  *        - First load: skeleton. Later requests keep the rows and show a thin progress line.
  *        - States: loading → error → empty → rows. Narrow screens scroll inside the table.
+ *        - Motion (useRowMotion): a whole new set of rows (page, filter, search, sort) fades in; with getRowId, rows
+ *          that join a list that is still shown (an add, an action, a timeline entry) flash once. A refetch with
+ *          the same rows changes nothing.
  * @uses TanStack Table v9, Table, DataTableToolbar, DataTablePagination,
  *       Skeleton, ErrorState, EmptyState
  * @used-by feature list pages
  */
 import { FlexRender, useTable, type OnChangeFn, type RowData } from "@tanstack/react-table"
 import { InboxIcon, type LucideIcon } from "lucide-react"
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -114,6 +117,7 @@ export function DataTable<TData extends RowData>({
 
   const headerGroups = table.getHeaderGroups()
   const rows = table.getRowModel().rows
+  const motion = useRowMotion(rows.map((row) => row.id), Boolean(getRowId))
 
   const intentTimer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(intentTimer.current), [])
@@ -179,10 +183,11 @@ export function DataTable<TData extends RowData>({
             ))}
           </TableHeader>
           {!body && (
-            <TableBody>
+            <TableBody key={motion.view} className={motion.view > 0 ? "m-fade" : undefined}>
               {rows.map((row) => (
                 <TableRow
                   key={row.id}
+                  className={motion.fresh.has(row.id) ? "m-flash" : undefined}
                   {...(onRowIntent && {
                     onMouseEnter: () => startIntent(row.original),
                     onMouseLeave: cancelIntent,
@@ -217,4 +222,22 @@ export function DataTable<TData extends RowData>({
       )}
     </div>
   )
+}
+
+/**
+ * Which rows are new since the last render. Adjusts state during render (no effect, no extra paint):
+ * no row in common → a new view (`view` counts up, the body fades in); some in common → the newcomers flash.
+ * Index ids (no getRowId) cannot tell an added row from a shifted one, so they never flash.
+ */
+function useRowMotion(ids: string[], stableIds: boolean) {
+  const key = ids.join(" ")
+  const [state, setState] = useState({ key, ids, view: 0, fresh: new Set<string>() })
+  if (state.key !== key) {
+    const before = new Set(state.ids)
+    const kept = ids.filter((id) => before.has(id)).length
+    const newView = state.ids.length > 0 && kept === 0
+    const fresh = stableIds && kept > 0 ? new Set(ids.filter((id) => !before.has(id))) : new Set<string>()
+    setState({ key, ids, view: newView ? state.view + 1 : state.view, fresh })
+  }
+  return state
 }

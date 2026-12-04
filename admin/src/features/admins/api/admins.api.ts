@@ -72,7 +72,7 @@ export const adminsApi = {
   async replacePermissions(adminId: string, permissionIds: string[]) {
     return toAdmin(await transport.replacePermissions(adminId, { permission_ids: permissionIds }))
   },
-  /** key → id map of the 26 permissions (ids are what the Backend stores). */
+  /** key → id map of the 24 permissions (ids are what the Backend stores). */
   async permissionIds(signal?: AbortSignal): Promise<Map<string, string>> {
     const catalogue = await transport.catalogue(signal)
     return new Map(catalogue.map((permission) => [permission.key, permission.id]))

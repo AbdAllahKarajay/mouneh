@@ -4,7 +4,7 @@
  * @purpose Raw Swagger shapes (API layer only) and the admin model the UI works with.
  * @rules - Super Admin only (x-required-role: super_admin). Admins are never deleted; they are
  *          disabled (PATCH status).
- *        - Permissions are assigned by id (`permission_ids`); the UI works with the 26 keys and
+ *        - Permissions are assigned by id (`permission_ids`); the UI works with the 24 keys and
  *          maps them through GET /super-admin/permissions.
  *        - Passwords are sent on create / reset only and never returned or displayed.
  * @spec concept.md §25 · swagger AdminUser, AdminCreateInput, AdminUpdateInput, PermissionAssignment

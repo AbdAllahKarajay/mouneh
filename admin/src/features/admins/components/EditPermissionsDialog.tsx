@@ -1,11 +1,12 @@
 /**
  * @component EditPermissionsDialog
  * @feature admins
- * @purpose Replace an admin's permissions (the 26-key matrix grouped in 7 sections).
+ * @purpose Replace an admin's permissions (the 24-key matrix grouped in 7 sections).
  * @props admin, onClose.
  * @data PUT /super-admin/admins/{id}/permissions with permission_ids from the catalogue.
  * @rules - Not offered for Super Admin accounts (full access) or for the signed-in admin.
- *        - Full replacement: the saved set is exactly what is checked.
+ *        - Full replacement. The picker already adds the view key an edit key needs; the Backend adds it too
+ *          (2026-12-05), and the list refetches after saving, so it shows what the server stored.
  * @uses FormDialog, PermissionPicker, usePermissionCatalog, useReplacePermissions
  * @used-by AdminsPage
  */

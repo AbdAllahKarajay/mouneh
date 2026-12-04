@@ -1,7 +1,7 @@
 /**
  * @labels permissionLabels, permissionGroupLabels
  * @feature app
- * @purpose Arabic display labels for the 26 permission keys and their 7 sections (concept.md §12).
+ * @purpose Arabic display labels for the 24 permission keys and their 7 sections (concept.md §12).
  * @rules Labels only — identifiers stay in permissions-config.ts. A missing label falls back
  *        to the identifier, so a new Backend key still renders.
  * @used-by permission-catalog.ts
@@ -21,7 +21,6 @@ export const permissionGroupLabels: Record<PermissionGroupId, string> = {
 /** What a permission needs besides itself (as the Backend enforces it). Shown in the picker only. */
 export const permissionHints: Partial<Record<PermissionKey, string>> = {
   [P.productsCreateEdit]: "إضافة منتج أو صندوق جديد تحتاج أيضاً «إدارة الأسعار والمخزون»، ونشره يحتاج «تغيير حالة توفر المنتج ونشره». نموذج الصندوق يحتاج «عرض الجدّات».",
-  [P.customersViewOrdersSubscriptions]: "تظهر طلبات العميل مع «عرض الطلبات»، واشتراكاته مع «عرض خطط الاشتراك».",
 }
 
 export const permissionLabels: Record<PermissionKey, string> = {
@@ -51,8 +50,6 @@ export const permissionLabels: Record<PermissionKey, string> = {
   [P.subscriptionsUpdateDeliveryStatus]: "تحديث حالة التسليمات",
 
   [P.customersView]: "عرض قائمة العملاء وتفاصيلهم",
-  [P.customersViewAddresses]: "عرض عناوين العملاء",
-  [P.customersViewOrdersSubscriptions]: "عرض طلبات واشتراكات كل عميل",
 
   [P.reportsOrdersSales]: "عرض تقارير الطلبات والمبيعات",
   [P.reportsSubscriptions]: "عرض تقارير الاشتراكات",

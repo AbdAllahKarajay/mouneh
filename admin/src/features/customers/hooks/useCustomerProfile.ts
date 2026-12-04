@@ -4,8 +4,8 @@
  * @purpose Data for the customer profile page: the profile and the customer's paged orders and
  *          subscriptions (their pages live in the URL: `orders_page`, `subscriptions_page`).
  * @data customersApi. The page starts all three requests in parallel (same keys in the sections).
- * @rules - A history request runs only with customers.view_orders_subscriptions AND the key its
- *          endpoint requires (orders.view / subscriptions.view), so no 403 is provoked.
+ * @rules - A history request runs only with the key its endpoint requires (orders.view /
+ *          subscriptions.view), so no 403 is provoked (24 keys since 2026-12-05).
  *        - No UI logic; paging is server-side (5 rows).
  * @uses useListQuery, useUrlParam, queryKeys
  * @used-by CustomerProfilePage, CustomerOrdersSection, CustomerSubscriptionsSection
@@ -37,10 +37,9 @@ export function useCustomerProfile(customerId: string | undefined) {
 
 export function useCustomerHistoryAccess() {
   const { can } = usePermission()
-  const history = can(PERMISSIONS.customersViewOrdersSubscriptions)
   return {
-    orders: history && can(PERMISSIONS.ordersView),
-    subscriptions: history && can(PERMISSIONS.subscriptionsView),
+    orders: can(PERMISSIONS.ordersView),
+    subscriptions: can(PERMISSIONS.subscriptionsView),
   }
 }
 

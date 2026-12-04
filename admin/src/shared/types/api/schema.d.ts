@@ -2014,7 +2014,7 @@ export interface components {
          * @description One of the official function-level permission keys (ADR-019).
          * @enum {string}
          */
-        PermissionKey: "dashboard.view_stats" | "dashboard.view_attention_orders" | "dashboard.view_upcoming_deliveries" | "orders.view" | "orders.accept_reject" | "orders.update_status" | "orders.cancel" | "orders.manage_payment_shipping" | "products.view" | "products.create_edit" | "products.manage_price_stock" | "products.manage_availability_publish" | "grandmas.view" | "grandmas.create_edit" | "grandmas.change_status" | "grandmas.set_of_month" | "subscriptions.view" | "subscriptions.manage_plans" | "subscriptions.view_deliveries" | "subscriptions.update_delivery_status" | "customers.view" | "customers.view_addresses" | "customers.view_orders_subscriptions" | "reports.orders_sales" | "reports.subscriptions" | "reports.grandma_dues";
+        PermissionKey: "dashboard.view_stats" | "dashboard.view_attention_orders" | "dashboard.view_upcoming_deliveries" | "orders.view" | "orders.accept_reject" | "orders.update_status" | "orders.cancel" | "orders.manage_payment_shipping" | "products.view" | "products.create_edit" | "products.manage_price_stock" | "products.manage_availability_publish" | "grandmas.view" | "grandmas.create_edit" | "grandmas.change_status" | "grandmas.set_of_month" | "subscriptions.view" | "subscriptions.manage_plans" | "subscriptions.view_deliveries" | "subscriptions.update_delivery_status" | "customers.view" | "reports.orders_sales" | "reports.subscriptions" | "reports.grandma_dues";
         /** @enum {string} */
         NotificationStatus: "unread" | "read";
         /** @enum {string} */
@@ -2128,10 +2128,10 @@ export interface components {
         Permission: {
             id: components["schemas"]["Id"];
             /**
-             * @description One of the 26 function keys (spec §12, ADR-019).
+             * @description One of the 24 active function keys (spec §12, ADR-019). Customer addresses use `customers.view`; customer orders and subscriptions use `orders.view` and `subscriptions.view`.
              * @enum {string}
              */
-            key: "dashboard.view_stats" | "dashboard.view_attention_orders" | "dashboard.view_upcoming_deliveries" | "orders.view" | "orders.accept_reject" | "orders.update_status" | "orders.cancel" | "orders.manage_payment_shipping" | "products.view" | "products.create_edit" | "products.manage_price_stock" | "products.manage_availability_publish" | "grandmas.view" | "grandmas.create_edit" | "grandmas.change_status" | "grandmas.set_of_month" | "subscriptions.view" | "subscriptions.manage_plans" | "subscriptions.view_deliveries" | "subscriptions.update_delivery_status" | "customers.view" | "customers.view_addresses" | "customers.view_orders_subscriptions" | "reports.orders_sales" | "reports.subscriptions" | "reports.grandma_dues";
+            key: "dashboard.view_stats" | "dashboard.view_attention_orders" | "dashboard.view_upcoming_deliveries" | "orders.view" | "orders.accept_reject" | "orders.update_status" | "orders.cancel" | "orders.manage_payment_shipping" | "products.view" | "products.create_edit" | "products.manage_price_stock" | "products.manage_availability_publish" | "grandmas.view" | "grandmas.create_edit" | "grandmas.change_status" | "grandmas.set_of_month" | "subscriptions.view" | "subscriptions.manage_plans" | "subscriptions.view_deliveries" | "subscriptions.update_delivery_status" | "customers.view" | "reports.orders_sales" | "reports.subscriptions" | "reports.grandma_dues";
         };
         PermissionAssignment: {
             permission_ids: components["schemas"]["Id"][];
@@ -4354,7 +4354,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Existing pending payment session resumed. */
+            /** @description Mock payment completed or existing pending payment session resumed. Mock responses have `payment_url: null` and `gateway_action.mock: true`. */
             200: {
                 headers: {
                     [name: string]: unknown;

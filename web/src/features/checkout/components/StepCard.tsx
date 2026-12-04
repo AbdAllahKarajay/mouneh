@@ -6,7 +6,7 @@
  *        - Motion: an opened step rises in (m-enter), or drops in when the customer went back to edit it (`back`); a
  *          done step fades its summary in and pops its ✓. «تعديل» keeps its grid cell, so nothing moves under it.
  *        - A just-completed step glows olive once (m-done-glow) and its number turns into a drawn ✓.
- *        - ChoiceCard: border and tint change smoothly, the radio dot grows in, and the card pops when picked (m-select).
+ *        - ChoiceCard: border and tint change smoothly, the radio dot grows in, and the card settles in softly when picked (m-select).
  * @used-by CheckoutFlow, steps
  * @spec Figma «إتمام الطلب»
  */

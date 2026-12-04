@@ -55,7 +55,9 @@
 @keyframes m-fill-x { from { transform: scaleX(0); } }
 @keyframes m-step-on { 0% { transform: scale(0.75); } 55% { transform: scale(1.22); } 100% { transform: scale(1); } }
 @keyframes m-done-glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brand-olive, #5b6b3a) 45%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
-@keyframes m-cascade { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
+@keyframes m-cascade { from { opacity: 0; transform: translateY(6px); } }
+/* A picked choice settles in: a soft press-and-release, not a bounce (Farah: the pop was too much). */
+@keyframes m-choose { from { transform: scale(0.985); } }
 @keyframes m-ping { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(2.4); opacity: 0; } }
 
 /* Entrances --------------------------------------------------------------- */
@@ -108,12 +110,12 @@
 .m-cascade > :nth-child(6) { animation-delay: 150ms, 0ms; }
 .m-cascade > :nth-child(7) { animation-delay: 180ms, 0ms; }
 .m-cascade > :nth-child(n + 8) { animation-delay: 210ms, 0ms; }
-/* A choice pops the moment it becomes selected (the animation starts when the rule starts to match: no remount,
+/* A choice settles in the moment it becomes selected (the animation starts when the rule starts to match: no remount,
    so focus stays). Works for role=radio buttons and for labels around a radio. Inside a cascade the entrance stays
    first in the list under the same name, so unselecting a choice does not replay its entrance. */
-.m-select:is([aria-checked="true"], :has(input:checked)) { animation: m-pop var(--m-panel) var(--m-ease-out); }
+.m-select:is([aria-checked="true"], :has(input:checked)) { animation: m-choose var(--m-base) var(--m-ease-out); }
 .m-cascade > .m-select:is([aria-checked="true"], :has(input:checked)) {
-  animation: m-cascade var(--m-panel) var(--m-ease-out) backwards, m-pop var(--m-panel) var(--m-ease-out);
+  animation: m-cascade var(--m-panel) var(--m-ease-out) backwards, m-choose var(--m-base) var(--m-ease-out);
 }
 /* Stepper: the circle that becomes current springs after the line reaches it, and sends out two rings. */
 .m-step-on { position: relative; animation: m-step-on 520ms var(--m-ease-out) 220ms backwards; }

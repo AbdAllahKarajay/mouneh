@@ -2,7 +2,7 @@
  * @component EventInfoStep, EventDateStep
  * @feature checkout
  * @purpose Event order: step 1 type / guests / phone / zone + address / notes, step 2 event date and time.
- * @rules - Motion: event types arrive one by one (m-cascade); the picked one pops (m-select).
+ * @rules - Motion: event types arrive one by one (m-cascade); the picked one settles in softly (m-select).
  *        - Figma has one «عنوان وموقع المناسبة (منطقة خدمة)» field; the API needs delivery_zone_id + event_address, so the
  *          zone is a select next to it (ك5).
  *        - A date before the earliest one (longest lead time) opens the designed «الموعد غير متاح» popup.

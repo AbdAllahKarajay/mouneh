@@ -2,7 +2,7 @@
  * @component ScheduleStep
  * @feature checkout
  * @purpose Regular order, step 2: automatic nearest slot, optional scheduling switch, or the mandatory date + period picker.
- * @rules - Motion: days and periods arrive one by one (m-cascade, periods again for each new day); the picked one pops.
+ * @rules - Motion: days and periods arrive one by one (m-cascade, periods again for each new day); the picked one settles in softly.
  *        - "required" (a made-to-order item): the switch stays on and the customer must pick an available date and period.
  *          "optional": the switch can be turned off so the backend assigns the nearest slot.
  *          "unavailable": nearest slot only, nothing is sent.

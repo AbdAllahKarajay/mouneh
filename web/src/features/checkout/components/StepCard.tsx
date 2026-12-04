@@ -51,33 +51,43 @@ export function StepCard({ number, title, openTitle, state, summary, fixedNote, 
     )
   }
 
-  return (
-    <section
-      aria-label={title}
-      className={cn(
-        "flex min-h-[78px] flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[20px] border border-(--b-stroke) bg-brand-cream px-4 py-3 sm:px-[22px]",
-        state === "locked" && "opacity-50",
-      )}
-    >
-      {heading}
-      {state === "locked" || fixedNote ? (
+  if (state === "locked" || fixedNote) {
+    return (
+      <section
+        aria-label={title}
+        className={cn(
+          "flex min-h-[78px] flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[20px] border border-(--b-stroke) bg-brand-cream px-4 py-3 sm:px-[22px]",
+          state === "locked" && "opacity-50",
+        )}
+      >
+        {heading}
         <p className="flex items-center gap-4 text-base leading-tight font-light text-(--b-text-soft)">
           <Lock className="size-4 shrink-0" aria-hidden="true" />
           {state === "locked" ? L.locked : fixedNote}
         </p>
-      ) : (
-        <p className="flex min-w-0 items-center gap-4 ps-[54px] text-base leading-tight font-light text-(--b-text-soft) sm:ps-0">
-          <span className="min-w-0 wrap-anywhere">{summary}</span>
-          {onEdit && (
-            <button
-              type="button"
-              onClick={onEdit}
-              className="shrink-0 rounded-sm text-lg leading-none font-normal text-brand-burgundy outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand-orange"
-            >
-              {L.edit}
-            </button>
-          )}
-        </p>
+      </section>
+    )
+  }
+
+  // Done: heading, summary and «تعديل» sit in their own grid cells, so «تعديل» stays at the end of the card
+  // whatever the summary length. Mobile: «تعديل» beside the heading, the summary on its own row below.
+  return (
+    <section
+      aria-label={title}
+      className="grid min-h-[78px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-[20px] border border-(--b-stroke) bg-brand-cream px-4 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-[22px]"
+    >
+      {heading}
+      <p className="col-span-2 row-start-2 ps-[54px] text-base leading-tight font-light wrap-anywhere text-(--b-text-soft) sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:ps-0 sm:text-end">
+        {summary}
+      </p>
+      {onEdit && (
+        <button
+          type="button"
+          onClick={onEdit}
+          className="col-start-2 row-start-1 min-h-10 shrink-0 rounded-sm px-1 text-lg leading-none font-normal text-brand-burgundy outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand-orange sm:col-start-3"
+        >
+          {L.edit}
+        </button>
       )}
     </section>
   )

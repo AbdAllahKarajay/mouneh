@@ -14,6 +14,7 @@
 import type { ReactNode } from "react"
 import "@/shared/styles/b-tokens.css"
 import { cn } from "@/lib/utils"
+import { useScrollTopOnNavigate } from "@/shared/lib/useScrollTopOnNavigate"
 
 type AuthShellProps = {
   title: string
@@ -24,6 +25,7 @@ type AuthShellProps = {
 }
 
 export function AuthShell({ title, className, children, action }: AuthShellProps) {
+  useScrollTopOnNavigate()
   return (
     <main className="grid min-h-svh bg-(--b-surface) lg:grid-cols-[minmax(0,770fr)_minmax(0,670fr)]">
       <div className="flex items-center px-5 py-10 lg:ps-[155px] lg:pe-10">

@@ -13,6 +13,7 @@ import { useEffect } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { useCart } from "@/shared/cart"
+import { useScrollTopOnNavigate } from "@/shared/lib/useScrollTopOnNavigate"
 import { MergeCartDialog } from "@/shared/cart/MergeCartDialog"
 import { CartItemCard } from "../components/CartItemCard"
 import { CartSummary } from "../components/CartSummary"
@@ -23,6 +24,7 @@ import { CART_LABELS as L } from "../labels"
 import { fillDemoCart } from "../lib/demo-cart"
 
 export function CartPage() {
+  useScrollTopOnNavigate()
   const cart = useCart()
   const { clear, addItem } = cart
   const stock = useCartStock(cart.items)

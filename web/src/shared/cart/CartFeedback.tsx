@@ -3,11 +3,12 @@
  * @module shared/cart
  * @purpose Site-wide answer to «أضف إلى السلة»: a short notice, or the conflict popup (concept §5).
  * @rules The cart changes only when the customer picks «تفريغ السلة والبدء من جديد»; closing keeps it as it is.
- *        Not designed in Figma: uses the checkout popup style.
+ *        Not designed in Figma: uses the checkout popup style. The notice rises in (m-enter).
  * @uses Popup, useCart().replaceWith, useAddToCartStore
  * @used-by HeaderActions (mounted on every page with a header)
  */
 import "@/shared/styles/b-tokens.css"
+import "@/shared/styles/motion.css"
 import { useEffect } from "react"
 import { X } from "lucide-react"
 import { Link } from "react-router-dom"
@@ -87,8 +88,9 @@ export function CartFeedback() {
       <div role="status" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
         {notice && (
           <div
+            key={notice.kind === "added" ? `added-${notice.name}` : notice.kind}
             className={cn(
-              "pointer-events-auto flex max-w-full items-center gap-4 rounded-[14px] border bg-brand-cream py-3 ps-5 pe-3 text-base font-light shadow-[0_8px_24px_rgb(43_26_20/0.18)]",
+              "m-enter pointer-events-auto flex max-w-full items-center gap-4 rounded-[14px] border bg-brand-cream py-3 ps-5 pe-3 text-base font-light shadow-[0_8px_24px_rgb(43_26_20/0.18)]",
               notice.kind === "added" ? "border-brand-olive/40 text-brand-olive" : "border-brand-burgundy/40 text-brand-burgundy",
             )}
           >

@@ -3,12 +3,14 @@
  * @feature orders
  * @purpose «طلباتي»: status tabs with counters, order cards and pagination (3 per page as drawn).
  * @rules The URL is the source of truth (?tab=&page=&limit=, defaults left out); a new tab restarts at page 1, and a page past
- *        the end goes to the last one. OrderSummary has no picture, so the card image depends on the order
+ *        the end goes to the last one. Motion: the cards come in one after another when a new list arrives (keyed by its
+ *        orders, so the dimmed previous page does not replay); a card lifts on hover. OrderSummary has no picture, so the card image depends on the order
  *        type, and no period, so only the date is shown (ط2).
  * @data GET /orders?status_group
  * @used-by router (/account/orders)
  * @spec concept §3.9-ج · Figma «الحساب الشخصي(طلباتي)»
  */
+import "@/shared/styles/motion.css"
 import { useEffect } from "react"
 import { ChevronLeft, ShoppingBag } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
@@ -23,6 +25,7 @@ import type { StatusGroup } from "../api"
 import { PaymentBadge, StatusBadge } from "../components/badges"
 import { PAGE_SIZE, STATUS_GROUPS, useOrderCounts, useOrders } from "../hooks/queries"
 import { ORDERS_LABELS as L, typeLabel } from "../labels"
+import { OrderListSkeleton } from "../components/OrdersSkeleton"
 
 const IMAGES: Record<OrderType, string> = {
   regular: ASSETS.mounehBox,
@@ -68,12 +71,12 @@ export function OrdersPage() {
       />
 
       <div className="mt-2.5">
-        <QueryGate queries={[orders]} skeleton={limit}>
+        <QueryGate queries={[orders]} skeleton={<OrderListSkeleton count={limit} />}>
           {() => {
             const { data, meta } = orders.data!
             if (data.length === 0) {
               return (
-                <div className="flex flex-col items-center gap-5 py-14 text-center">
+                <div key={group} className="m-enter flex flex-col items-center gap-5 py-14 text-center">
                   <p className="text-lg font-light text-(--b-text-soft)">{L.empty}</p>
                   <Link
                     to="/products"
@@ -87,7 +90,10 @@ export function OrdersPage() {
             const from = (page - 1) * limit + 1
             return (
               <>
-                <ul className={cn("flex flex-col gap-3 transition-opacity", orders.isPlaceholderData && "opacity-60")}>
+                <ul
+                  key={data.map((order) => order.id).join()}
+                  className={cn("m-stagger flex flex-col gap-3 transition-opacity", orders.isPlaceholderData && "opacity-60")}
+                >
                   {data.map((order) => (
                     <OrderCard key={order.id} order={order} />
                   ))}
@@ -115,7 +121,7 @@ const cell = "flex min-w-0 flex-col items-center justify-center gap-2.5 text-cen
 
 function OrderCard({ order }: { order: OrderSummary }) {
   return (
-    <li className="grid grid-cols-2 items-center gap-x-3 gap-y-5 rounded-[18px] border border-(--b-stroke) bg-brand-cream p-3 xl:grid-cols-[110px_1.15fr_1.1fr_1.25fr_1.15fr_auto]">
+    <li className="m-press grid grid-cols-2 items-center gap-x-3 gap-y-5 rounded-[18px] border border-(--b-stroke) bg-brand-cream p-3 hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgb(83_60_37/0.10)] active:translate-y-0 motion-reduce:hover:translate-y-0 xl:grid-cols-[110px_1.15fr_1.1fr_1.25fr_1.15fr_auto]">
       <div className="flex flex-col items-center gap-2 max-xl:col-span-2 max-xl:flex-row max-xl:justify-between">
         <StatusBadge status={order.status} type={order.order_type} className="text-center" />
         <img

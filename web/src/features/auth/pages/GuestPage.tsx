@@ -6,15 +6,18 @@
  * @rules - The URL does not change; both buttons carry it as ?redirect=, so the customer returns to the page they asked for.
  *        - No data is requested here. Not designed in Figma: built from the account cards, icon circle and buttons.
  *        - Checkout keeps going straight to login (the visitor already chose to buy).
+ *        - After the server ended the session (sessionExpired), an orange notice above says why.
  * @used-by router (RequireAuth guest)
  * @spec concept §3.8, §3.9
  */
 import "@/shared/styles/b-tokens.css"
 import { Bell, CalendarClock, MapPin, Package, PackageCheck, ShoppingBag, User, type LucideIcon } from "lucide-react"
+import { useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { cn } from "@/lib/utils"
-import { AUTH_PATHS, withReturnTo } from "@/shared/auth"
+import { AUTH_PATHS, sessionExpired, withReturnTo } from "@/shared/auth"
+import { Notice } from "@/shared/ui/Notice"
 import { AUTH_LABELS } from "../labels"
 
 const L = AUTH_LABELS.guest
@@ -33,6 +36,7 @@ export function GuestPage() {
   const { icon: Icon, benefits } = VIEWS[view]
   const text = L[view]
   const target = pathname + search
+  const [expired] = useState(sessionExpired)
 
   return (
     <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) py-8 lg:py-14">
@@ -41,6 +45,11 @@ export function GuestPage() {
           aria-labelledby="guest-title"
           className="flex flex-col items-center rounded-[22px] border border-(--b-stroke) bg-brand-cream px-5 py-8 text-center sm:px-12 sm:py-11"
         >
+          {expired && (
+            <Notice tone="orange" className="mb-6 w-full text-start text-sm" role="status">
+              {AUTH_LABELS.login.expired}
+            </Notice>
+          )}
           <span className="grid size-[88px] place-items-center rounded-full bg-brand-sand text-brand-burgundy">
             <Icon className="size-9" strokeWidth={1.5} aria-hidden="true" />
           </span>

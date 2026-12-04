@@ -5,6 +5,8 @@
  * @data useCheckout (state, preview, order), reference queries for fee labels
  * @rules regular = address → slot → gift → payment → review · shipping = recipient → send date → gift → payment → review ·
  *        event = event info → date/time → (no gift) → payment → review. When `placed`, every step shows as done.
+ *        Motion: an opened step rises in, or drops in after «تعديل» (useWentBack); the scroll to it is instant under
+ *        reduced motion.
  * @used-by CheckoutPage
  * @spec concept §5 · Figma «إتمام الطلب (عادي + مجدول)»، «إتمام طلب شحن»، «إتمام طلب مناسبة»
  */
@@ -17,6 +19,7 @@ import { QueryGate } from "@/shared/ui/QueryGate"
 import { useAddresses, useZones } from "@/shared/address/hooks"
 import { useCartStore } from "@/shared/cart/cart-store"
 import { zoneOf } from "@/shared/address/lib"
+import { Skeleton, SkeletonScreen } from "@/shared/ui/Skeleton"
 import { useAvailability, useCountries } from "../hooks/queries"
 import { useCheckout } from "../hooks/useCheckout"
 import { CHECKOUT_LABELS as L, EVENT_TYPE_LABELS, STEP_TITLES } from "../labels"
@@ -50,6 +53,7 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
   const [addingAddress, setAddingAddress] = useState(false)
   const leadTime = longestLeadDays(items)
   const openCard = useOpenStepScroll(step)
+  const back = useWentBack(step)
 
   const findZone = (id?: string) => zones.data?.find((z) => String(z.id) === id)
   const country = countries.data?.find((c) => String(c.id) === draft.shippingInfo?.shipping_country_id)
@@ -141,7 +145,20 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
           onSubmit={(value) => void checkout.submitStep(1, { address: value })}
         />
       ) : (
-        <QueryGate queries={[availability]}>
+        <QueryGate
+          queries={[availability]}
+          skeleton={
+            <SkeletonScreen className="flex flex-col gap-4">
+              <Skeleton className="h-[60px] rounded-[16px]" />
+              <div className="flex gap-2.5 overflow-hidden">
+                {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[76px] w-[68px] shrink-0 rounded-[14px]" />)}
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-12 rounded-[12px]" />)}
+              </div>
+            </SkeletonScreen>
+          }
+        >
           {() => availability.data && (
             <ScheduleStep
               items={items}
@@ -213,6 +230,7 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
                   summary={summaries[number - 1]}
                   fixedNote={number === 3 && noGift && state === "done" ? L.event.noGift : undefined}
                   onEdit={placed ? undefined : () => checkout.edit(number)}
+                  back={back}
                 >
                   {checkout.error && <FormAlert className="mb-4">{checkout.error}</FormAlert>}
                   {state === "open" && stepBody(number)}
@@ -257,7 +275,15 @@ function useOpenStepScroll(step: number) {
   useEffect(() => {
     if (last.current === step) return
     last.current = step
-    card.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    card.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "nearest" })
   }, [step])
   return card
+}
+
+/** True when the open step moved back (an edit), so it enters from above; false when moving forward. */
+function useWentBack(step: number) {
+  const [state, setState] = useState({ step, back: false })
+  if (state.step !== step) setState({ step, back: step < state.step })
+  return state.back
 }

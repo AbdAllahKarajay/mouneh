@@ -2,21 +2,24 @@
  * @component ReviewDialog
  * @feature orders
  * @purpose Rates each product of a delivered order: stars (required) and an optional comment, sent one by one.
- * @rules One review per item (no edit). Items already reviewed show their stars. «إرسال التقييم» needs at least one star.
+ * @rules Product pictures load behind a sand block (ProductThumb).
+ *        The picked star pops (m-pop).
+ *        One review per item (no edit). Items already reviewed show their stars. «إرسال التقييم» needs at least one star.
  *        409: REVIEW_WINDOW_EXPIRED / REVIEW_ALREADY_EXISTS / ORDER_NOT_DELIVERED have their own message.
  * @data useReviewItem (POST /orders/{id}/reviews)
  * @used-by OrderDetailsPage
  * @spec concept §3.9-ج (التقييم) · Figma «Dialog» تقييم المنتجات
  */
+import "@/shared/styles/motion.css"
 import { useId, useState } from "react"
 import { Star } from "lucide-react"
-import { ASSETS } from "@/lib/assets"
 import { cn } from "@/lib/utils"
 import { toApiError } from "@/shared/api"
 import type { Id, Order, OrderItem } from "@/shared/types/api"
 import { FormAlert } from "@/shared/ui/feedback"
 import { DialogButton, IconDialog } from "@/shared/ui/IconDialog"
 import { useReviewItem } from "../hooks/queries"
+import { ProductThumb } from "./ProductThumb"
 import { ORDER_ERROR, REVIEW_LABELS as L } from "../labels"
 
 type ReviewDialogProps = { order: Order; images: Record<Id, string | undefined>; open: boolean; onClose: () => void }
@@ -80,7 +83,7 @@ function ReviewItem({ orderId, item, image }: { orderId: Id; item: OrderItem; im
   return (
     <li className="rounded-[14px] border border-(--b-stroke) bg-(--b-surface)/70 p-3.5">
       <div className="flex items-center gap-3">
-        <img src={image ?? ASSETS.grandmaIcon} alt="" className="size-16 shrink-0 rounded-[10px] bg-brand-sand object-cover" />
+        <ProductThumb src={image} />
         <div className="min-w-0">
           <p className="text-base leading-tight font-normal">{item.product_name}</p>
           <p className="mt-2 text-sm leading-none font-light text-(--b-text-subtle)">
@@ -111,7 +114,7 @@ function ReviewItem({ orderId, item, image }: { orderId: Id; item: OrderItem; im
                   checked={rating === n}
                   onChange={() => setRating(n)}
                 />
-                <StarIcon filled={n <= rating} />
+                <StarIcon key={n === rating ? `picked-${n}` : n} filled={n <= rating} pop={n === rating} />
               </label>
             ))}
           </div>
@@ -139,12 +142,12 @@ function ReviewItem({ orderId, item, image }: { orderId: Id; item: OrderItem; im
   )
 }
 
-function StarIcon({ filled }: { filled: boolean }) {
+function StarIcon({ filled, pop = false }: { filled: boolean; pop?: boolean }) {
   return (
     <Star
       aria-hidden="true"
       strokeWidth={1.8}
-      className={cn("size-7 transition-transform hover:scale-110", filled ? "fill-brand-orange text-brand-orange" : "text-(--b-text-subtle)/70")}
+      className={cn("size-7 transition-transform hover:scale-110", pop && "m-pop", filled ? "fill-brand-orange text-brand-orange" : "text-(--b-text-subtle)/70")}
     />
   )
 }

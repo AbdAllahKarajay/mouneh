@@ -6,11 +6,13 @@
  * @rules - Focus border brand-orange; invalid border burgundy (no focus/error design yet, ف5).
  *        - PasswordInput: eye toggle at the end side (left in RTL). PhoneInput: digits typed LTR, no visible dial code
  *          (lib/phone adds +963 and limits what can be typed).
+ *        - The eye icon fades in when it switches (m-fade).
  *        - TermsCheckbox: must be checked to register (swagger accept_terms).
  * @uses b-tokens.css, lucide
  * @used-by LoginPage, RegisterPage, ForgotPasswordPage
  * @spec Figma Auth (Frame 1984079899/900) · docs/figma-auth-report.md
  */
+import "@/shared/styles/motion.css"
 import { useId, useState, type ComponentProps, type ReactNode } from "react"
 import { Check, Eye, EyeOff } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -101,7 +103,7 @@ export function PasswordInput({ className, invalid, errorId, ...props }: InputPr
         aria-label={visible ? AUTH_LABELS.fields.hidePassword : AUTH_LABELS.fields.showPassword}
         className="absolute end-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-brand-burgundy outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
       >
-        <Icon className="size-4" />
+        <Icon key={String(visible)} className="m-fade size-4" />
       </button>
     </div>
   )

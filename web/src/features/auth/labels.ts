@@ -26,6 +26,7 @@ export const AUTH_LABELS = {
     forgotPassword: "هل نسيت كلمة المرور؟",
     noAccount: "ليس لديك حساب ؟",
     createAccount: "إنشاء حساب",
+    expired: "انتهت جلستك. سجّل الدخول من جديد لتكمل من حيث توقفت.",
   },
   register: {
     title: "إنشاء حساب",

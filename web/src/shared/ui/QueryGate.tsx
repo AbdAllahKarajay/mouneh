@@ -1,22 +1,23 @@
 /**
  * @component QueryGate
  * @module shared/ui
- * @purpose Shows loading, or an error with retry, until every given query has data.
- * @rules Data already on screen stays there when a background refetch fails. `skeleton` = number of placeholder cards
- *        (first load only); without it a small spinner is shown.
- * @used-by checkout steps, account / orders / notifications pages
+ * @purpose Shows a loading placeholder, or an error with retry, until every given query has data.
+ * @rules - Data already on screen stays there when a background refetch fails or runs (no skeleton flash on cached data).
+ *        - `skeleton`: the screen-shaped placeholder (shared/ui/Skeleton + the feature skeletons); a number = that many
+ *          plain cards; omitted = three lines. First load only.
+ * @used-by checkout steps, account / orders / notifications / subscriptions pages
  */
 import type { ReactNode } from "react"
-import { LoaderCircle } from "lucide-react"
 import { FormAlert, SubmitButton } from "./feedback"
+import { Skeleton, SkeletonScreen } from "./Skeleton"
 
 type Query = { isPending: boolean; isError: boolean; data?: unknown; refetch: () => unknown }
 
-const L = { loading: "جاري التحميل…", error: "تعذّر تحميل البيانات.", retry: "إعادة المحاولة" }
+const L = { error: "تعذّر تحميل البيانات.", retry: "إعادة المحاولة" }
 
-type QueryGateProps = { queries: Query[]; skeleton?: number; children: () => ReactNode }
+type QueryGateProps = { queries: Query[]; skeleton?: number | ReactNode; children: () => ReactNode }
 
-export function QueryGate({ queries, skeleton = 0, children }: QueryGateProps) {
+export function QueryGate({ queries, skeleton, children }: QueryGateProps) {
   const failed = queries.filter((q) => q.isError && q.data === undefined)
   if (failed.length) {
     return (
@@ -29,20 +30,23 @@ export function QueryGate({ queries, skeleton = 0, children }: QueryGateProps) {
     )
   }
   if (queries.some((q) => q.isPending)) {
-    if (skeleton > 0) {
+    if (typeof skeleton === "number") {
       return (
-        <div role="status" aria-label={L.loading} className="flex flex-col gap-3">
+        <SkeletonScreen className="flex flex-col gap-3">
           {Array.from({ length: Math.min(skeleton, 5) }, (_, i) => (
-            <div key={i} className="h-[112px] rounded-[18px] bg-brand-sand/60 motion-safe:animate-pulse" />
+            <Skeleton key={i} className="h-[112px] rounded-[18px]" />
           ))}
-        </div>
+        </SkeletonScreen>
       )
     }
     return (
-      <p role="status" className="flex items-center gap-2 py-4 text-base font-light text-(--b-text-soft)">
-        <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
-        {L.loading}
-      </p>
+      skeleton ?? (
+        <SkeletonScreen className="flex flex-col gap-3 py-2">
+          <Skeleton className="h-5 w-1/3" />
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-4 w-1/2" />
+        </SkeletonScreen>
+      )
     )
   }
   return children()

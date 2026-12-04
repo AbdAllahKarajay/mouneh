@@ -5,7 +5,8 @@
  * @data authApi.forgotPassword → verifyPasswordOtp (reset_token) → resetPassword · react-hook-form + zod per step.
  * @returns step, phone, phoneForm/submitPhone, code step (verifyCode, resendCode, changePhone, countdown),
  *          passwordForm/submitPassword, formError
- * @rules - Phone sent as +963XXXXXXXXX (ف2). forgot always answers 202 (no "not registered" message, ف4).
+ * @rules - The phone survives a refresh (useFormDraft); the code and the new password are never stored.
+ *        - Phone sent as +963XXXXXXXXX (ف2). forgot always answers 202 (no "not registered" message, ف4).
  *        - Resend = forgotPassword again; enabled after the 45 s countdown, or after Retry-After on 429 (ف13).
  *        - Figma has one password field: confirm_password is sent equal to password (ف11).
  *        - 400 on reset = reset token invalid/expired (10 min) → back to step 1 with the message.
@@ -20,6 +21,7 @@ import { authApi } from "@/shared/auth"
 import { OTP_ERRORS, useOtp } from "@/shared/auth/useOtp"
 import { applyApiError, userMessage } from "../lib/form-errors"
 import { toApiPhone } from "@/shared/lib/phone"
+import { useFormDraft } from "@/shared/lib/useFormDraft"
 import { newPasswordSchema, otpSchema, phoneOnlySchema, type NewPasswordValues, type PhoneOnlyValues } from "../schemas"
 import { useCountdown } from "@/shared/lib/useCountdown"
 
@@ -39,6 +41,7 @@ export function useForgotPasswordFlow() {
   const otp = useOtp()
 
   const phoneForm = useForm<PhoneOnlyValues>({ resolver: zodResolver(phoneOnlySchema), defaultValues: { phone: "" } })
+  useFormDraft("forgot-password", phoneForm)
   const passwordForm = useForm<NewPasswordValues>({
     resolver: zodResolver(newPasswordSchema),
     defaultValues: { password: "" },

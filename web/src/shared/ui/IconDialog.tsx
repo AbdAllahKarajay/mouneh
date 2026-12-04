@@ -4,10 +4,12 @@
  * @purpose Figma account dialog: cream card (radius 22, 1px --b-stroke), close X at the end, icon circle, centered title.
  * @rules Overlay --b-overlay at 49%. The X is DialogCloseButton (shared with OrderPlacedDialog). Scrolls inside the viewport. `tone` colors the icon circle (burgundy tint / sand /
  *        olive = success, title included). `confirm` = the confirmation layout: roomier padding and 50px bold buttons.
+ *        Opens and closes with the shared dialog motion (m-overlay / m-dialog, exit included).
  * @used-by CancelOrderDialog, ReviewDialog, account dialogs, LogoutDialog, CancelSubscriptionDialog
  * @spec Figma «Dialog» (إلغاء الطلب 440، تقييم المنتجات 520، تسجيل الخروج / طلب إلغاء الاشتراك / تم إرسال الطلب 440)
  */
 import "@/shared/styles/b-tokens.css"
+import "@/shared/styles/motion.css"
 import type { ComponentProps, ComponentType, ReactNode, SVGProps } from "react"
 import { LoaderCircle, X } from "lucide-react"
 import { Dialog } from "radix-ui"
@@ -29,11 +31,11 @@ export function IconDialog({ open, onClose, icon: Icon, tone = "sand", title, de
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-(--b-overlay)/49 data-[state=open]:animate-in data-[state=open]:fade-in" />
+        <Dialog.Overlay className="m-overlay fixed inset-0 z-50 bg-(--b-overlay)/49" />
         <Dialog.Content
           aria-describedby={description ? undefined : ""}
           className={cn(
-            "fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100%-2rem)] max-w-[calc(100%-2rem)] flex-col items-center overflow-y-auto rounded-[22px] border border-(--b-stroke) bg-brand-cream p-4 shadow-[0_16px_55px_rgb(83_60_37/0.125)] outline-none data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:zoom-in-95 sm:p-6",
+            "fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100%-2rem)] max-w-[calc(100%-2rem)] flex-col items-center overflow-y-auto rounded-[22px] border border-(--b-stroke) bg-brand-cream p-4 shadow-[0_16px_55px_rgb(83_60_37/0.125)] outline-none m-dialog sm:p-6",
             wide ? "w-[520px]" : "w-[440px]",
             confirm && "p-5 sm:px-7 sm:pt-[38px] sm:pb-7",
           )}

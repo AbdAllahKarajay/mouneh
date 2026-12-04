@@ -12,6 +12,7 @@
  * @used-by LoginPage, RegisterPage, RegisterOtpStep, ForgotPasswordPage
  * @spec Figma Auth/* · docs/figma-auth-report.md
  */
+import "@/shared/styles/motion.css"
 import type { ReactNode } from "react"
 import "@/shared/styles/b-tokens.css"
 import { cn } from "@/lib/utils"
@@ -31,7 +32,7 @@ export function AuthShell({ title, className, children, action }: AuthShellProps
   return (
     <main className="grid min-h-svh bg-(--b-surface) lg:grid-cols-[minmax(0,770fr)_minmax(0,670fr)]">
       <div className="flex items-center px-5 py-10 lg:ps-[155px] lg:pe-10">
-        <div className={cn("mx-auto flex w-full max-w-[438px] flex-col lg:mx-0 lg:min-h-[479px]", className)}>
+        <div className={cn("m-enter mx-auto flex w-full max-w-[438px] flex-col lg:mx-0 lg:min-h-[479px]", className)}>
           <span
             role="img"
             aria-label="مونة الجدّات"

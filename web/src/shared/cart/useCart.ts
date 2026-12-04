@@ -5,7 +5,7 @@
  * @data useCartStore, keyed by the logged-in user id or "guest" (useAuthStore).
  * @returns items, orderType, grandma, cartCount, subtotal, scheduling,
  *          canAdd(product, orderType?), addItem(product, options?), replaceWith(product, options?),
- *          setQuantity, removeItem, clear, schedule, setSchedule, updatePrices, mergeConflict, resolveMergeConflict
+ *          setQuantity, removeItem, restoreItem, clear, schedule, setSchedule, updatePrices, mergeConflict, resolveMergeConflict
  * @rules - addItem never changes the cart on conflict: it returns { status: "conflict", reason } and the page shows
  *          CartConflictDialog (keep cart / empty and start new → replaceWith). "ineligible" = product can't go in that order type.
  *        - No login needed to add (guest cart, س14). Defaults: quantity 1, orderType "regular".
@@ -19,7 +19,7 @@ import type { GrandmaRef, Id, OrderType, Product } from "@/shared/types/api"
 import { useAuthStore } from "@/shared/auth/auth-store"
 import { checkAdd, getScheduling, getSubtotal } from "./cart-rules"
 import { getCart, useCartStore } from "./cart-store"
-import type { AddCheck, AddItemResult, CartItem, CartOwner, CartSchedule, CartScheduling, MergeChoice } from "./cart-types"
+import type { AddCheck, AddItemResult, Cart, CartItem, CartOwner, CartSchedule, CartScheduling, MergeChoice } from "./cart-types"
 
 export type AddItemOptions = { quantity?: number; orderType?: OrderType }
 
@@ -35,6 +35,8 @@ export type UseCartResult = {
   replaceWith: (product: Product, options?: AddItemOptions) => AddItemResult
   setQuantity: (productId: Id, quantity: number) => void
   removeItem: (productId: Id) => void
+  /** Undo of removeItem with the cart as it was before (see cart-store). */
+  restoreItem: (previous: Cart, productId: Id) => boolean
   clear: () => void
   schedule: CartSchedule | undefined
   setSchedule: (schedule: CartSchedule | undefined) => void
@@ -68,6 +70,10 @@ export function useCart(): UseCartResult {
     [owner, store],
   )
   const removeItem = useCallback((productId: Id) => store().removeItem(owner, productId), [owner, store])
+  const restoreItem = useCallback(
+    (previous: Cart, productId: Id) => store().restoreItem(owner, previous, productId),
+    [owner, store],
+  )
   const clear = useCallback(() => store().clear(owner), [owner, store])
   const setSchedule = useCallback(
     (schedule: CartSchedule | undefined) => store().setSchedule(owner, schedule),
@@ -98,6 +104,7 @@ export function useCart(): UseCartResult {
     replaceWith,
     setQuantity,
     removeItem,
+    restoreItem,
     clear,
     schedule: cart.schedule,
     setSchedule,

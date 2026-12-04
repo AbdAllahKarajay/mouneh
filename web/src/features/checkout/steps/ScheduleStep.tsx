@@ -2,7 +2,8 @@
  * @component ScheduleStep
  * @feature checkout
  * @purpose Regular order, step 2: automatic nearest slot, optional scheduling switch, or the mandatory date + period picker.
- * @rules - "required" (a made-to-order item): the switch stays on and the customer must pick an available date and period.
+ * @rules - Motion: days and periods arrive one by one (m-cascade, periods again for each new day); the picked one settles in softly.
+ *        - "required" (a made-to-order item): the switch stays on and the customer must pick an available date and period.
  *          "optional": the switch can be turned off so the backend assigns the nearest slot.
  *          "unavailable": nearest slot only, nothing is sent.
  *        - Only dates returned by the API can be picked; the days before min_date are shown disabled.
@@ -100,7 +101,7 @@ export function ScheduleStep({ items, scheduling, value, busy, onSubmit, availab
 
       {scheduled && dates.length > 0 && (
         <>
-          <div role="radiogroup" aria-label={L.days} className="-mx-1 flex snap-x gap-2.5 overflow-x-auto [scrollbar-color:var(--b-stroke)_transparent] [scrollbar-width:thin] px-1 pt-0.5 pb-2">
+          <div role="radiogroup" aria-label={L.days} className="m-cascade -mx-1 flex snap-x gap-2.5 overflow-x-auto [scrollbar-color:var(--b-stroke)_transparent] [scrollbar-width:thin] px-1 pt-0.5 pb-2">
             {daysToShow(availability).map((day) => (
               <DayButton
                 key={day}
@@ -116,7 +117,7 @@ export function ScheduleStep({ items, scheduling, value, busy, onSubmit, availab
             ))}
           </div>
           {date && (
-            <div role="radiogroup" aria-label={L.periods} className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
+            <div key={date} role="radiogroup" aria-label={L.periods} className="m-cascade grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
               {periods.map((p) => (
                 <button
                   key={p.id}
@@ -127,7 +128,7 @@ export function ScheduleStep({ items, scheduling, value, busy, onSubmit, availab
                     setPeriodId(String(p.id))
                     setError(null)
                   }}
-                  className="h-10 rounded-[10px] border border-(--b-stroke) bg-(--b-field) text-base leading-none font-normal outline-none focus-visible:ring-2 focus-visible:ring-brand-orange aria-checked:border-brand-burgundy aria-checked:bg-brand-burgundy aria-checked:text-brand-cream"
+                  className="m-select m-press h-10 rounded-[10px] border border-(--b-stroke) bg-(--b-field) text-base leading-none font-normal outline-none focus-visible:ring-2 focus-visible:ring-brand-orange aria-checked:border-brand-burgundy aria-checked:bg-brand-burgundy aria-checked:text-brand-cream"
                 >
                   {formatPeriod(p)}
                 </button>
@@ -171,7 +172,7 @@ function DayButton({ day, selected, disabled, onSelect }: DayButtonProps) {
       disabled={disabled}
       onClick={onSelect}
       className={cn(
-        "flex h-[104px] w-[calc((100%-60px)/7)] min-w-[88px] shrink-0 snap-start flex-col items-center justify-center gap-2.5 rounded-[14px] border outline-none focus-visible:ring-2 focus-visible:ring-brand-orange",
+        "m-select m-press flex h-[104px] w-[calc((100%-60px)/7)] min-w-[88px] shrink-0 snap-start flex-col items-center justify-center gap-2.5 rounded-[14px] border outline-none focus-visible:ring-2 focus-visible:ring-brand-orange",
         selected
           ? "border-brand-burgundy bg-brand-burgundy text-brand-cream"
           : "border-brand-sand bg-(--b-field) text-brand-ink disabled:border-transparent disabled:bg-brand-sand/60 disabled:text-(--b-text-subtle)/60",

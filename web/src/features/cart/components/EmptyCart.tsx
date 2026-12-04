@@ -2,9 +2,11 @@
  * @component EmptyCart
  * @feature cart
  * @purpose Empty state of the cart: icon, message and a link to the products.
+ * @rules Rises in (m-enter), also right after the last line is deleted.
  * @used-by CartPage
  * @spec Figma «السلة في حال عدم وجود منتجات»
  */
+import "@/shared/styles/motion.css"
 import { ShoppingCart } from "lucide-react"
 import { Link } from "react-router-dom"
 import { CART_LABELS } from "../labels"
@@ -13,7 +15,7 @@ const L = CART_LABELS.empty
 
 export function EmptyCart() {
   return (
-    <section className="flex min-h-[540px] flex-col items-center justify-center px-4 text-center">
+    <section className="m-enter flex min-h-[540px] flex-col items-center justify-center px-4 text-center">
       <span className="grid size-[63px] place-items-center rounded-full bg-brand-sand text-brand-burgundy">
         <ShoppingCart className="size-8" aria-hidden="true" />
       </span>

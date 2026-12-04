@@ -5,11 +5,13 @@
  * @data useCart (localStorage) · GET /products/{id} for the stock of each line.
  * @rules Three Figma variants (regular / shipping / event) differ only by the order-type chip.
  *        «مجدول» appears when the cart requires scheduling or a slot was picked at checkout.
+ *        A deleted line leaves with motion and offers «تراجع» for 5 s (CartUndo + useCart().restoreItem).
  * @used-by router (/cart), HeaderActions
  * @spec concept.md §5 · Figma «السلة»
  */
+import "@/shared/styles/motion.css"
 import "@/shared/styles/b-tokens.css"
-import { useEffect } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { useCart } from "@/shared/cart"
@@ -17,6 +19,7 @@ import { useScrollTopOnNavigate } from "@/shared/lib/useScrollTopOnNavigate"
 import { MergeCartDialog } from "@/shared/cart/MergeCartDialog"
 import { CartItemCard } from "../components/CartItemCard"
 import { CartSummary } from "../components/CartSummary"
+import { CartUndo, type UndoOffer } from "../components/CartUndo"
 import { DeliveryDateCard } from "../components/DeliveryDateCard"
 import { EmptyCart } from "../components/EmptyCart"
 import { useCartStock } from "../hooks/useCartStock"
@@ -27,6 +30,16 @@ export function CartPage() {
   useScrollTopOnNavigate()
   const cart = useCart()
   const { clear, addItem } = cart
+  const [undo, setUndo] = useState<UndoOffer | null>(null)
+  const closeUndo = useCallback(() => setUndo(null), [])
+  const undoId = useRef(0)
+
+  function remove(productId: string, name: string) {
+    const previous = { orderType: cart.orderType, items: cart.items, schedule: cart.schedule }
+    cart.removeItem(productId)
+    undoId.current += 1
+    setUndo({ id: undoId.current, name, restore: () => cart.restoreItem(previous, productId) })
+  }
   const stock = useCartStock(cart.items)
   const blocked = cart.items.some((i) => i.quantity > (stock[i.productId] ?? Infinity))
   const [params, setParams] = useSearchParams()
@@ -43,7 +56,7 @@ export function CartPage() {
 
   return (
     <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) pb-12">
-      <Container className="max-w-[1384px]">
+      <Container className="m-enter max-w-[1384px]">
         {cart.items.length === 0 || !cart.orderType ? (
           <EmptyCart />
         ) : (
@@ -58,7 +71,7 @@ export function CartPage() {
                       item={item}
                       max={stock[item.productId]}
                       onQuantityChange={(quantity) => cart.setQuantity(item.productId, quantity)}
-                      onRemove={() => cart.removeItem(item.productId)}
+                      onRemove={() => remove(item.productId, item.name)}
                     />
                   ))}
                 </ul>
@@ -70,6 +83,7 @@ export function CartPage() {
         )}
       </Container>
       <MergeCartDialog />
+      <CartUndo offer={undo} onDone={closeUndo} />
     </div>
   )
 }

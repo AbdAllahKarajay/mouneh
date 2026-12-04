@@ -2,7 +2,8 @@
  * @component AddressStep
  * @feature checkout
  * @purpose Regular order, step 1: pick a saved address (zone fee shown) or add a new one.
- * @rules The fee comes from the address zone. An address whose zone is no longer served opens the zone popup on preview.
+ * @rules Motion: the saved addresses arrive one by one (m-cascade); the picked one settles in softly (ChoiceCard).
+ *        The fee comes from the address zone. An address whose zone is no longer served opens the zone popup on preview.
  *        The default (or first) address is preselected by CheckoutFlow. «اسم العنوان» of Figma has no API field (ك1).
  * @data GET /me/addresses, GET /delivery-zones
  * @used-by CheckoutFlow
@@ -18,6 +19,7 @@ import { useAddresses, useZones } from "@/shared/address/hooks"
 import { CHECKOUT_LABELS } from "../labels"
 import { zoneOf } from "@/shared/address/lib"
 import { AddressForm, ZoneSentence } from "@/shared/address/AddressForm"
+import { SkeletonChoices } from "@/shared/ui/Skeleton"
 
 const L = CHECKOUT_LABELS.address
 
@@ -34,7 +36,7 @@ export function AddressStep(props: AddressStepProps) {
   const addresses = useAddresses()
   const zones = useZones()
   return (
-    <QueryGate queries={[addresses, zones]}>
+    <QueryGate queries={[addresses, zones]} skeleton={<SkeletonChoices count={2} />}>
       {() => <AddressPicker {...props} addresses={addresses.data ?? []} zones={zones.data ?? []} />}
     </QueryGate>
   )
@@ -68,7 +70,7 @@ function AddressPicker({ selected: current, adding, onAddingChange: setAdding, o
         if (current) onSubmit(current)
       }}
     >
-      <div role="radiogroup" aria-label={CHECKOUT_LABELS.title} className="flex flex-col gap-4">
+      <div role="radiogroup" aria-label={CHECKOUT_LABELS.title} className="m-cascade flex flex-col gap-4">
         {addresses.length === 0 && <p className="text-base font-light text-(--b-text-soft)">{L.none}</p>}
         {addresses.map((address) => {
           const addressZone = zoneOf(address, zones)

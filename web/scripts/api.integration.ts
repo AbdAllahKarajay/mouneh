@@ -290,6 +290,35 @@ await test("client methods, authorization, payloads and response shapes through 
     server.resetHandlers()
   })
 
+  await t.test("only a rejected refresh token ends the session: 403, network and 5xx keep it", async () => {
+    const forbidden = { error: { code: "FORBIDDEN", message: "غير مسموح.", details: [] } }
+    const started = await auth.login(demo)
+    setSession(started)
+
+    server.use(mockHttp.get("/api/v1/me", () => HttpResponse.json(forbidden, { status: 403 })))
+    await assert.rejects(auth.getMe(), statusIs(403))
+    assert.equal(getSession()?.refresh_token, started.refresh_token, "403 must not refresh or log out")
+    server.resetHandlers()
+
+    server.use(mockHttp.post("/api/v1/auth/refresh", () => HttpResponse.error()))
+    setSession({ ...started, access_token: "expired-offline-fixture" })
+    await assert.rejects(auth.getMe())
+    assert.equal(getSession()?.refresh_token, started.refresh_token, "a network failure must keep the session")
+    server.resetHandlers()
+
+    server.use(mockHttp.post("/api/v1/auth/refresh", () => HttpResponse.json({ error: { code: "INTERNAL", message: "خطأ.", details: [] } }, { status: 503 })))
+    setSession({ ...started, access_token: "expired-5xx-fixture" })
+    await assert.rejects(auth.getMe())
+    assert.equal(getSession()?.refresh_token, started.refresh_token, "a 5xx refresh must keep the session")
+    server.resetHandlers()
+
+    server.use(mockHttp.post("/api/v1/auth/refresh", () => HttpResponse.json({ error: { code: "UNAUTHORIZED", message: "انتهت الجلسة.", details: [] } }, { status: 401 })))
+    setSession({ ...started, access_token: "expired-rejected-fixture" })
+    await assert.rejects(auth.getMe(), statusIs(401))
+    assert.equal(getSession(), undefined, "a rejected refresh token ends the session")
+    server.resetHandlers()
+  })
+
   await t.test("both demo accounts use the same authenticated API and seeded data", async () => {
     await assert.rejects(auth.login({ phone: "+963900000429", password: "password123" }), statusIs(429))
     const loggedIn = await auth.login({ phone: "+963996887994", password: "password123" })

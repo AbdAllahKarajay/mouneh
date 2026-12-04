@@ -3,10 +3,12 @@
  * @feature my-subscriptions
  * @purpose «اشتراكاتي»: current / past tabs with counters and subscription cards (two per page as drawn).
  * @rules Tab and page live in the URL (?tab=past&page=). Pending payment counts as current.
+ *        Motion: the cards rise one after the other when the tab or page changes.
  * @data useMySubscriptions (lists), useSubscriptions (details of the visible cards, for the next delivery)
  * @used-by router (/account/subscriptions)
  * @spec concept §3.9-د · Figma «الحساب الشخصي(اشتراكاتي)» (الحالية، السابقة)
  */
+import "@/shared/styles/motion.css"
 import { ChevronLeft, Package } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ASSETS } from "@/lib/assets"
@@ -17,6 +19,7 @@ import { FilterTabs } from "@/shared/ui/FilterTabs"
 import { useMySubscriptions, useSubscriptions, type SubscriptionTab } from "../api"
 import { SubscriptionBadge, SubscriptionDates, SubscriptionProgress } from "../components/SubscriptionParts"
 import { LIST_LABELS as L, PLAN_TYPE_LABELS } from "../labels"
+import { SubscriptionListSkeleton } from "../components/SubscriptionsSkeleton"
 
 const PAGE_SIZE = 2
 const TABS: SubscriptionTab[] = ["current", "past"]
@@ -52,7 +55,7 @@ export function MySubscriptionsPage() {
       />
 
       <div className="mt-6">
-        <QueryGate queries={[subscriptions]}>
+        <QueryGate queries={[subscriptions]} skeleton={<SubscriptionListSkeleton />}>
           {() =>
             visible.length === 0 ? (
               <div className="flex flex-col items-center gap-5 rounded-[20px] border border-(--b-stroke) bg-brand-cream py-14 text-center">
@@ -66,7 +69,7 @@ export function MySubscriptionsPage() {
               </div>
             ) : (
               <>
-                <ul className="flex flex-col gap-6">
+                <ul key={`${tab}-${page}`} className="m-stagger flex flex-col gap-6">
                   {visible.map((s) => (
                     <SubscriptionCard key={s.id} subscription={s} details={details[s.id]} />
                   ))}

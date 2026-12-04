@@ -6,6 +6,8 @@
  *        access_details (optional, ≤1000, omitted when empty), is_default.
  *        Figma's «اسم العنوان» and «حفظ العنوان واستخدامه لاحقاً» are left out: the API has no name field and every saved
  *        address is kept (ك1, ك2). 422 details go under their field; 409 ADDRESS_LIMIT_REACHED is a general message.
+ *        - A new address starts with the account's phone, which the customer may keep or change.
+ *        - What is typed survives a refresh (useFormDraft) until it is saved or cancelled.
  * @used-by checkout AddressStep, account AddressDialog
  * @spec swagger AddressInput · Figma «إضافة عنوان»
  */
@@ -14,7 +16,9 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useWatch } from "react-hook-form"
 import { toApiError } from "@/shared/api"
 import { formatMoney } from "@/shared/lib/format"
-import { toApiPhone } from "@/shared/lib/phone"
+import { useAuth } from "@/shared/auth"
+import { toApiPhone, toLocalPhone } from "@/shared/lib/phone"
+import { useFormDraft } from "@/shared/lib/useFormDraft"
 import type { Address, DeliveryZone } from "@/shared/types/api"
 import { FormAlert, SubmitButton } from "@/shared/ui/feedback"
 import { Field, PhoneField, SelectField, TextArea, TextField } from "@/shared/ui/form"
@@ -35,18 +39,21 @@ type AddressFormProps = {
 
 export function AddressForm({ zones, address, submitLabel, cancelLabel, onCancel, onSaved }: AddressFormProps) {
   const save = useSaveAddress()
+  const { user } = useAuth()
   const [formError, setFormError] = useState<string | null>(null)
-  const { register, handleSubmit, setError, control, formState } = useForm<AddressValues>({
+  const form = useForm<AddressValues>({
     resolver: zodResolver(addressSchema),
     defaultValues: {
       delivery_zone_id: address ? String(address.delivery_zone_id) : "",
       city: address?.city ?? "",
       street: address?.street ?? "",
-      phone: address?.phone ?? "",
+      phone: toLocalPhone(address ? address.phone : user?.phone),
       access_details: address?.access_details ?? "",
       is_default: address?.is_default ?? false,
     },
   })
+  const { register, handleSubmit, setError, control, formState } = form
+  const forgetDraft = useFormDraft(address ? `address.${address.id}` : "address.new", form)
   const { errors, isSubmitting } = formState
   const zoneId = useWatch({ control, name: "delivery_zone_id" })
   const zone = zones.find((z) => String(z.id) === zoneId)
@@ -62,6 +69,7 @@ export function AddressForm({ zones, address, submitLabel, cancelLabel, onCancel
           access_details: values.access_details || undefined,
         },
       })
+      forgetDraft()
       onSaved(saved)
     } catch (err) {
       const e = toApiError(err)
@@ -119,7 +127,10 @@ export function AddressForm({ zones, address, submitLabel, cancelLabel, onCancel
         </SubmitButton>
         <button
           type="button"
-          onClick={onCancel}
+          onClick={() => {
+            forgetDraft()
+            onCancel()
+          }}
           className="h-10 rounded-[10px] px-3 text-base font-light text-brand-burgundy outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand-orange"
         >
           {cancelLabel}

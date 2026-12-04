@@ -4,7 +4,9 @@
  * @purpose One order of any type: head row, animated tracking, products and totals, info cards, review and cancel.
  * @rules «إلغاء الطلب» follows can_cancel (disabled with the support note otherwise); «تقييم المنتجات» needs an item with
  *        can_review or an existing review. Both stay visible but disabled, as drawn.
+ *        Product pictures load behind a sand block, never the icon first (ProductThumb).
  * @data GET /orders/{id} (refetched every 30 s while open)
+ * @realtime The status moves live (useOrderLive, socket /orders); polling stays as a fallback.
  * @used-by router (/account/orders/:orderId)
  * @spec concept §3.9-ج · Figma «تفاصيل طلبي» (عادي، مجدول، شحن، مناسبة، هدية، ملغى)
  */
@@ -12,7 +14,6 @@ import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { ArrowRight, ShoppingBag, Star, X } from "lucide-react"
 import { Link, useParams } from "react-router-dom"
-import { ASSETS } from "@/lib/assets"
 import { queryKeys, toApiError } from "@/shared/api"
 import { useAuthStore } from "@/shared/auth/auth-store"
 import { createPayment, openHostedPayment, paymentErrorMessage } from "@/features/payments/api"
@@ -27,12 +28,15 @@ import { InfoCards } from "../components/InfoCards"
 import { OrderTracking } from "../components/OrderTracking"
 import { ReviewDialog } from "../components/ReviewDialog"
 import { SectionTitle } from "../components/SectionTitle"
-import { useOrder, useProductImages } from "../hooks/queries"
+import { ProductThumb } from "../components/ProductThumb"
+import { useOrder, useOrderLive, useProductImages } from "../hooks/queries"
 import { DETAILS_LABELS as L, ORDERS_LABELS, typeLabel } from "../labels"
+import { OrderDetailsSkeleton } from "../components/OrdersSkeleton"
 
 export function OrderDetailsPage() {
   const { orderId = "" } = useParams()
   const order = useOrder(orderId)
+  useOrderLive(orderId)
   const notFound = order.isError && toApiError(order.error).status === 404
 
   return (
@@ -54,7 +58,7 @@ export function OrderDetailsPage() {
         {notFound ? (
           <FormAlert>{L.notFound}</FormAlert>
         ) : (
-          <QueryGate queries={[order.data ? { ...order, isError: false } : order]}>
+          <QueryGate queries={[order.data ? { ...order, isError: false } : order]} skeleton={<OrderDetailsSkeleton />}>
             {() => order.data && <Details order={order.data} />}
           </QueryGate>
         )}
@@ -178,7 +182,7 @@ function Products({ order, images }: { order: Order; images: Record<Id, string |
       <ul className="mt-3">
         {order.items.map((item) => (
           <li key={item.id} className="flex items-center gap-2.5 border-b border-brand-sand py-3">
-            <img src={images[item.product_id] ?? ASSETS.grandmaIcon} alt="" className="size-16 shrink-0 rounded-[10px] bg-brand-sand object-cover" />
+            <ProductThumb src={images[item.product_id]} />
             <div className="min-w-0 flex-1">
               <p className="text-base leading-tight font-light">{item.product_name}</p>
               <span className="mt-2 inline-block rounded-[6px] bg-brand-olive/15 px-2 py-1 text-xs leading-none font-light text-brand-olive">

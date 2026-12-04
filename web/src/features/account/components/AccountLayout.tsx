@@ -3,20 +3,21 @@
  * @feature account
  * @purpose Shell of every /account page: side menu, welcome banner and the page outlet.
  * @rules Menu items are exactly Figma's; notifications open from the header bell (/notifications). Logout asks for confirmation (LogoutDialog) first.
- *        Below lg the menu takes the «اشتراكاتي» filter bar look (shared/ui/FilterTabs): full width, wrapping onto a
- *        second filled row when the items do not fit (no mobile design in Figma).
+ *        Below lg (no mobile design in Figma) the menu is a tab strip: icon above the label, current page burgundy
+ *        The current tab's underline grows out from its middle (m-fill-x keyframes); the page below rises in on change.
+ *        with an underline, logout after a divider. Kept apart from the in-page filter bars (FilterTabs) on purpose.
  * @data useAuth
  * @used-by router (/account)
  * @spec concept §3.9 · Figma «الحساب الشخصي» (Aside - قائمة الحساب)
  */
+import "@/shared/styles/motion.css"
 import "@/shared/styles/b-tokens.css"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ChevronLeft, LogOut, MapPin, Package, ShoppingBag, User, type LucideIcon } from "lucide-react"
-import { NavLink, Outlet } from "react-router-dom"
+import { NavLink, Outlet, useLocation } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/shared/auth"
-import { filterTab, filterTabActive } from "@/shared/ui/FilterTabs"
 import { ACCOUNT_LABELS as L } from "../labels"
 import { LogoutDialog } from "./LogoutDialog"
 
@@ -27,31 +28,44 @@ const LINKS: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = 
   { to: "/account/subscriptions", label: L.subscriptions, icon: Package },
 ]
 
-// lg+: the Figma sidebar. Below lg: the «اشتراكاتي» filter bar look (shared/ui/FilterTabs), filling the whole width.
+// lg+: the Figma sidebar (rows, active = burgundy fill).
+// Below lg: page navigation, so it must not look like the filter bars inside the pages: a tab strip with the icon
+// above a short label, the current page in burgundy with an underline. Scrolls sideways inside itself if it does not fit.
 const item = cn(
-  filterTab,
-  "w-full lg:h-[53px] lg:min-h-0 lg:justify-start lg:gap-4 lg:rounded-[6px] lg:bg-transparent lg:text-lg lg:leading-none",
+  "relative flex w-full flex-col items-center justify-center gap-1 rounded-[10px] px-1.5 pt-2 pb-2.5 text-xs leading-tight font-light whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-orange sm:text-sm",
+  "lg:h-[53px] lg:flex-row lg:justify-start lg:gap-4 lg:rounded-[6px] lg:px-3 lg:py-0 lg:text-lg lg:leading-none",
 )
-const idle = "lg:hover:bg-brand-sand/50"
-const cell = "flex min-w-fit grow basis-0 border-(--b-stroke) lg:block lg:border-b"
+const idle = "text-brand-ink hover:bg-brand-sand/50"
+const current = cn(
+  "font-normal text-brand-burgundy after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-full after:bg-brand-burgundy after:animate-[m-fill-x_var(--m-page)_var(--m-ease-out)_backwards] motion-reduce:after:animate-none",
+  "lg:bg-brand-burgundy lg:font-light lg:text-brand-cream lg:after:hidden",
+)
+const cell = "flex min-w-fit grow basis-auto border-(--b-stroke) lg:block lg:min-w-0 lg:border-b"
 
 export function AccountLayout() {
   const { user } = useAuth()
   const [leaving, setLeaving] = useState(false)
+  const { pathname } = useLocation()
+  const menu = useRef<HTMLUListElement>(null)
+
+  // Narrow phones: keep the current tab visible when the strip scrolls.
+  useEffect(() => {
+    menu.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "nearest" })
+  }, [pathname])
 
   return (
     <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) pb-14">
       <Container className="grid max-w-[1384px] grid-cols-[minmax(0,1fr)] items-start gap-x-[27px] gap-y-6 pt-6 lg:grid-cols-[245px_minmax(0,1fr)] lg:pt-12">
-        <aside className="rounded-[14px] border border-(--b-stroke) bg-brand-cream p-2 lg:rounded-[22px] lg:p-3 lg:py-6">
+        <aside className="rounded-[18px] border border-(--b-stroke) bg-brand-cream p-1.5 lg:rounded-[22px] lg:p-3 lg:py-6">
           <nav aria-label={L.nav}>
-            <ul className="flex flex-wrap gap-2 lg:block">
+            <ul ref={menu} className="flex gap-1 overflow-x-auto [scrollbar-width:none] lg:block">
               {LINKS.map(({ to, label, icon: Icon, end }) => (
                 <li key={to} className={cell}>
                   <NavLink
                     to={to}
                     end={end}
                     className={({ isActive }) =>
-                      cn(item, isActive ? cn(filterTabActive, "lg:bg-brand-burgundy") : idle)
+                      cn(item, isActive ? current : idle)
                     }
                   >
                     {({ isActive }) => (
@@ -64,7 +78,7 @@ export function AccountLayout() {
                   </NavLink>
                 </li>
               ))}
-              <li className={cell}>
+              <li className={cn(cell, "max-lg:ms-1 max-lg:border-s max-lg:ps-1")}>
                 <button
                   type="button"
                   onClick={() => setLeaving(true)}
@@ -102,7 +116,7 @@ export function AccountLayout() {
               height={307}
             />
           </header>
-          <div className="mt-5">
+          <div key={pathname} className="m-enter mt-5">
             <Outlet />
           </div>
         </div>

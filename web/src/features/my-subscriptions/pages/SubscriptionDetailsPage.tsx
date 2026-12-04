@@ -23,6 +23,7 @@ import { useSubscription } from "../api"
 import { CancelSubscriptionDialog } from "../components/CancelSubscriptionDialog"
 import { DeliveryBadge, SubscriptionBadge } from "../components/SubscriptionParts"
 import { DETAILS_LABELS as L, LIST_LABELS, PLAN_TYPE_LABELS } from "../labels"
+import { SubscriptionDetailsSkeleton } from "../components/SubscriptionsSkeleton"
 
 export function SubscriptionDetailsPage() {
   const { subscriptionId = "" } = useParams()
@@ -47,7 +48,7 @@ export function SubscriptionDetailsPage() {
         {notFound ? (
           <FormAlert>{L.notFound}</FormAlert>
         ) : (
-          <QueryGate queries={[query]}>{() => query.data && <Details subscription={query.data} />}</QueryGate>
+          <QueryGate queries={[query]} skeleton={<SubscriptionDetailsSkeleton />}>{() => query.data && <Details subscription={query.data} />}</QueryGate>
         )}
       </div>
     </>

@@ -18,6 +18,7 @@ import { Notice } from "@/shared/ui/Notice"
 import { QueryGate } from "@/shared/ui/QueryGate"
 import { ContinueButton } from "../components/StepCard"
 import { useZones } from "@/shared/address/hooks"
+import { SkeletonFields } from "@/shared/ui/Skeleton"
 import { CHECKOUT_LABELS, EVENT_TYPE_LABELS, leadDays } from "../labels"
 import { eventDateSchema, eventInfoSchema, type EventDateValues, type EventInfoValues } from "../schemas"
 
@@ -31,7 +32,7 @@ type InfoProps = {
 
 export function EventInfoStep(props: InfoProps) {
   const zones = useZones()
-  return <QueryGate queries={[zones]}>{() => <InfoForm {...props} zones={zones.data ?? []} />}</QueryGate>
+  return <QueryGate queries={[zones]} skeleton={<SkeletonFields count={4} />}>{() => <InfoForm {...props} zones={zones.data ?? []} />}</QueryGate>
 }
 
 function InfoForm({ value, onZone, onSubmit, zones }: InfoProps & { zones: DeliveryZone[] }) {

@@ -17,6 +17,7 @@ import { QueryGate } from "@/shared/ui/QueryGate"
 import { useAddresses, useZones } from "@/shared/address/hooks"
 import { useCartStore } from "@/shared/cart/cart-store"
 import { zoneOf } from "@/shared/address/lib"
+import { Skeleton, SkeletonScreen } from "@/shared/ui/Skeleton"
 import { useAvailability, useCountries } from "../hooks/queries"
 import { useCheckout } from "../hooks/useCheckout"
 import { CHECKOUT_LABELS as L, EVENT_TYPE_LABELS, STEP_TITLES } from "../labels"
@@ -141,7 +142,20 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
           onSubmit={(value) => void checkout.submitStep(1, { address: value })}
         />
       ) : (
-        <QueryGate queries={[availability]}>
+        <QueryGate
+          queries={[availability]}
+          skeleton={
+            <SkeletonScreen className="flex flex-col gap-4">
+              <Skeleton className="h-[60px] rounded-[16px]" />
+              <div className="flex gap-2.5 overflow-hidden">
+                {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[76px] w-[68px] shrink-0 rounded-[14px]" />)}
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-12 rounded-[12px]" />)}
+              </div>
+            </SkeletonScreen>
+          }
+        >
           {() => availability.data && (
             <ScheduleStep
               items={items}

@@ -14,6 +14,7 @@ import { formatMoney, today } from "@/shared/lib/format"
 import type { ShippingCountry } from "@/shared/types/api"
 import { Field, PhoneField, SelectField, TextField } from "@/shared/ui/form"
 import { QueryGate } from "@/shared/ui/QueryGate"
+import { SkeletonFields } from "@/shared/ui/Skeleton"
 import { ContinueButton } from "../components/StepCard"
 import { useCountries } from "../hooks/queries"
 import { CHECKOUT_LABELS } from "../labels"
@@ -29,7 +30,7 @@ type InfoProps = {
 
 export function ShippingInfoStep(props: InfoProps) {
   const countries = useCountries()
-  return <QueryGate queries={[countries]}>{() => <InfoForm {...props} countries={countries.data ?? []} />}</QueryGate>
+  return <QueryGate queries={[countries]} skeleton={<SkeletonFields count={4} />}>{() => <InfoForm {...props} countries={countries.data ?? []} />}</QueryGate>
 }
 
 function InfoForm({ value, onCountry, onSubmit, countries }: InfoProps & { countries: ShippingCountry[] }) {

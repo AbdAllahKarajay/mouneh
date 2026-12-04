@@ -37,6 +37,7 @@ import { FormAlert } from "@/shared/ui/feedback"
 import { QueryGate } from "@/shared/ui/QueryGate"
 import { FilterTabs } from "@/shared/ui/FilterTabs"
 import { NOTIFICATIONS_LABELS as L } from "../labels"
+import { NotificationsSkeleton } from "../components/NotificationsSkeleton"
 
 const PAGE_SIZE = 10
 
@@ -108,7 +109,7 @@ export function NotificationsPage() {
           {markRead.isError && <FormAlert className="mt-3">{L.markError}</FormAlert>}
 
           <div className="mt-3">
-            <QueryGate queries={[list]} skeleton={4}>
+            <QueryGate queries={[list]} skeleton={<NotificationsSkeleton />}>
               {() =>
                 items.length === 0 ? (
                   <div className="flex flex-col items-center gap-4 py-14 text-center">

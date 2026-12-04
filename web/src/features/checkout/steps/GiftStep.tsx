@@ -20,6 +20,7 @@ import { Notice } from "@/shared/ui/Notice"
 import { QueryGate } from "@/shared/ui/QueryGate"
 import { ChoiceCard, ContinueButton } from "../components/StepCard"
 import { useZones } from "@/shared/address/hooks"
+import { SkeletonFields } from "@/shared/ui/Skeleton"
 import { CHECKOUT_LABELS, WRAPPING_OPTIONS } from "../labels"
 import { localGiftSchema, shippingGiftSchema, type GiftValues } from "../schemas"
 
@@ -41,7 +42,7 @@ export function GiftStep(props: GiftStepProps) {
     <div className="flex flex-col gap-5">
       <Switch checked={isGift} onChange={setIsGift} label={L.toggle} hint={local ? L.hint : L.shippingHint} />
       {isGift ? (
-        <QueryGate queries={local ? [zones] : []}>{() => <GiftForm {...props} zones={zones.data ?? []} />}</QueryGate>
+        <QueryGate queries={local ? [zones] : []} skeleton={<SkeletonFields count={4} />}>{() => <GiftForm {...props} zones={zones.data ?? []} />}</QueryGate>
       ) : (
         <form
           className="-mt-4"

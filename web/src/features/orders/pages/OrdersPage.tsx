@@ -23,6 +23,7 @@ import type { StatusGroup } from "../api"
 import { PaymentBadge, StatusBadge } from "../components/badges"
 import { PAGE_SIZE, STATUS_GROUPS, useOrderCounts, useOrders } from "../hooks/queries"
 import { ORDERS_LABELS as L, typeLabel } from "../labels"
+import { OrderListSkeleton } from "../components/OrdersSkeleton"
 
 const IMAGES: Record<OrderType, string> = {
   regular: ASSETS.mounehBox,
@@ -68,7 +69,7 @@ export function OrdersPage() {
       />
 
       <div className="mt-2.5">
-        <QueryGate queries={[orders]} skeleton={limit}>
+        <QueryGate queries={[orders]} skeleton={<OrderListSkeleton count={limit} />}>
           {() => {
             const { data, meta } = orders.data!
             if (data.length === 0) {

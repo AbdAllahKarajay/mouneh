@@ -29,6 +29,7 @@ import { ReviewDialog } from "../components/ReviewDialog"
 import { SectionTitle } from "../components/SectionTitle"
 import { useOrder, useProductImages } from "../hooks/queries"
 import { DETAILS_LABELS as L, ORDERS_LABELS, typeLabel } from "../labels"
+import { OrderDetailsSkeleton } from "../components/OrdersSkeleton"
 
 export function OrderDetailsPage() {
   const { orderId = "" } = useParams()
@@ -54,7 +55,7 @@ export function OrderDetailsPage() {
         {notFound ? (
           <FormAlert>{L.notFound}</FormAlert>
         ) : (
-          <QueryGate queries={[order.data ? { ...order, isError: false } : order]}>
+          <QueryGate queries={[order.data ? { ...order, isError: false } : order]} skeleton={<OrderDetailsSkeleton />}>
             {() => order.data && <Details order={order.data} />}
           </QueryGate>
         )}

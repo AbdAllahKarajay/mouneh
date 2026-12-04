@@ -18,6 +18,7 @@ import { useAddresses, useZones } from "@/shared/address/hooks"
 import { CHECKOUT_LABELS } from "../labels"
 import { zoneOf } from "@/shared/address/lib"
 import { AddressForm, ZoneSentence } from "@/shared/address/AddressForm"
+import { SkeletonChoices } from "@/shared/ui/Skeleton"
 
 const L = CHECKOUT_LABELS.address
 
@@ -34,7 +35,7 @@ export function AddressStep(props: AddressStepProps) {
   const addresses = useAddresses()
   const zones = useZones()
   return (
-    <QueryGate queries={[addresses, zones]}>
+    <QueryGate queries={[addresses, zones]} skeleton={<SkeletonChoices count={2} />}>
       {() => <AddressPicker {...props} addresses={addresses.data ?? []} zones={zones.data ?? []} />}
     </QueryGate>
   )

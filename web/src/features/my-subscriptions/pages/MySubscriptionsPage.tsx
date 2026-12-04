@@ -17,6 +17,7 @@ import { FilterTabs } from "@/shared/ui/FilterTabs"
 import { useMySubscriptions, useSubscriptions, type SubscriptionTab } from "../api"
 import { SubscriptionBadge, SubscriptionDates, SubscriptionProgress } from "../components/SubscriptionParts"
 import { LIST_LABELS as L, PLAN_TYPE_LABELS } from "../labels"
+import { SubscriptionListSkeleton } from "../components/SubscriptionsSkeleton"
 
 const PAGE_SIZE = 2
 const TABS: SubscriptionTab[] = ["current", "past"]
@@ -52,7 +53,7 @@ export function MySubscriptionsPage() {
       />
 
       <div className="mt-6">
-        <QueryGate queries={[subscriptions]}>
+        <QueryGate queries={[subscriptions]} skeleton={<SubscriptionListSkeleton />}>
           {() =>
             visible.length === 0 ? (
               <div className="flex flex-col items-center gap-5 rounded-[20px] border border-(--b-stroke) bg-brand-cream py-14 text-center">

@@ -19,6 +19,7 @@ import { FormAlert } from "@/shared/ui/feedback"
 import { DialogButton, IconDialog } from "@/shared/ui/IconDialog"
 import { QueryGate } from "@/shared/ui/QueryGate"
 import { ACCOUNT_LABELS } from "../labels"
+import { AddressesSkeleton } from "../components/AddressesSkeleton"
 
 const L = ACCOUNT_LABELS.address
 
@@ -65,7 +66,7 @@ export function AddressesPage() {
       {error && !dialog && <FormAlert className="mt-4">{error}</FormAlert>}
 
       <div className="mt-4">
-        <QueryGate queries={[addresses, zones]}>
+        <QueryGate queries={[addresses, zones]} skeleton={<AddressesSkeleton />}>
           {() =>
             addresses.data?.length === 0 ? (
               <p className="py-10 text-center text-base font-light text-(--b-text-soft)">{L.empty}</p>

@@ -4,6 +4,7 @@
  * @rules - Local numbers are exactly 10 digits, whatever they start with (Farah, 2026-12-03) and are sent as "+963XXXXXXXXX" (ف2).
  *        - Customers and recipients abroad type "+" (or 00) and the country code: 8–15 digits (E.164).
  *        - Arabic digits are accepted; anything else is dropped while typing.
+ *        - toLocalPhone shows a stored Syrian number the way it is typed (+9639XXXXXXXX → 09XXXXXXXX).
  * @spec swagger PhoneNumber (6–20 chars, E.164 recommended) · docs/figma-auth-report.md ف2
  */
 export const SYRIA_DIAL_CODE = "+963"
@@ -31,6 +32,13 @@ export function toApiPhone(input: string): string {
   // "+9630996…" is a common way to write it: the 0 is not part of the international number.
   if (phone.startsWith("+")) return phone.replace(/^\+9630+/, SYRIA_DIAL_CODE)
   return `${SYRIA_DIAL_CODE}${phone.replace(/^0+/, "")}`
+}
+
+/** A number from the API in the form a customer types it: Syrian numbers local, others unchanged. */
+export function toLocalPhone(apiPhone: string | null | undefined): string {
+  if (!apiPhone) return ""
+  const local = apiPhone.match(/^\+963(\d{9})$/)
+  return local ? `0${local[1]}` : apiPhone
 }
 
 export function isValidPhone(input: string): boolean {

@@ -6,6 +6,7 @@
  * @returns user, status, isLoggedIn, requireLogin(returnTo?), login(body), logout(), startSession(auth)
  * @rules - requireLogin(): true when logged in; otherwise navigates to /login?redirect=<current page> and returns false.
  *          Use it before "اشترك الآن" and Checkout — NOT before "أضف للسلة" (guest cart, س14).
+ *        - logout also clears the form drafts of this tab (shared/lib/form-draft).
  *        - login/logout throw ApiError (shared/api) — forms show error.message / fieldErrors.
  *        - Must be used inside the router (uses useNavigate / useLocation).
  * @used-by HeaderActions, features/auth, checkout, A pages (subscribe button)
@@ -13,6 +14,7 @@
  */
 import { useCallback } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
+import { clearDrafts } from "@/shared/lib/form-draft"
 import type { AuthResponse, LoginRequest, User } from "@/shared/types/api"
 import { authApi } from "./auth-api"
 import { AUTH_PATHS, withReturnTo } from "./auth-redirect"
@@ -37,7 +39,10 @@ export async function signOut() {
   } catch {
     // End the local session even if the server is unreachable.
   } finally {
-    if (useAuthStore.getState().sessionKey === sessionKey) endSession()
+    if (useAuthStore.getState().sessionKey === sessionKey) {
+      clearDrafts() // a chosen logout leaves nothing typed behind
+      endSession()
+    }
   }
 }
 

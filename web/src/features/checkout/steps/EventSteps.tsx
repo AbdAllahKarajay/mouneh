@@ -5,11 +5,13 @@
  * @rules - Figma has one «عنوان وموقع المناسبة (منطقة خدمة)» field; the API needs delivery_zone_id + event_address, so the
  *          zone is a select next to it (ك5).
  *        - A date before the earliest one (longest lead time) opens the designed «الموعد غير متاح» popup.
+ *        - What is typed is kept across a refresh until the order is placed (useFormDraft, keepOnUnmount).
  * @data GET /delivery-zones, GET /delivery/availability (min_date)
  * @used-by CheckoutFlow
  * @spec concept §5-ج, §8 · swagger EventDetailInput · Figma «إتمام طلب مناسبة»
  */
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useFormDraft } from "@/shared/lib/useFormDraft"
 import { useForm } from "react-hook-form"
 import { formatDay, formatMoney, today } from "@/shared/lib/format"
 import type { DeliveryZone, EventType } from "@/shared/types/api"
@@ -36,7 +38,7 @@ export function EventInfoStep(props: InfoProps) {
 }
 
 function InfoForm({ value, onZone, onSubmit, zones }: InfoProps & { zones: DeliveryZone[] }) {
-  const { register, handleSubmit, formState } = useForm<EventInfoValues>({
+  const infoForm = useForm<EventInfoValues>({
     resolver: zodResolver(eventInfoSchema),
     defaultValues: value ?? {
       guests_count: "",
@@ -46,6 +48,8 @@ function InfoForm({ value, onZone, onSubmit, zones }: InfoProps & { zones: Deliv
       special_notes: "",
     },
   })
+  const { register, handleSubmit, formState } = infoForm
+  useFormDraft("checkout.event-info", infoForm, { keepOnUnmount: true })
   const { errors } = formState
   return (
     <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
@@ -110,10 +114,12 @@ type DateProps = {
 }
 
 export function EventDateStep({ value, minDate, leadTime, busy, onTooEarly, onSubmit }: DateProps) {
-  const { register, handleSubmit, formState } = useForm<EventDateValues>({
+  const dateForm = useForm<EventDateValues>({
     resolver: zodResolver(eventDateSchema),
     defaultValues: value ?? { event_date: "", event_time: "" },
   })
+  const { register, handleSubmit, formState } = dateForm
+  useFormDraft("checkout.event-date", dateForm, { keepOnUnmount: true })
   const { errors } = formState
   const submit = handleSubmit((values) => (minDate && values.event_date < minDate ? onTooEarly() : onSubmit(values)))
   return (

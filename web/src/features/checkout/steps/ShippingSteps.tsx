@@ -4,11 +4,13 @@
  * @purpose Shipping order: step 1 recipient and country, step 2 preferred send date (required) and notes.
  * @rules Countries come from the API with their fee; choosing one updates the fee in the summary.
  *        Checkout can prefill the destination saved by the shipping catalog.
+ *        - What is typed is kept across a refresh until the order is placed (useFormDraft, keepOnUnmount).
  * @data GET /shipping-countries
  * @used-by CheckoutFlow
  * @spec concept §5-ب, §9.2 · swagger ShippingDetailInput · Figma «إتمام طلب شحن»
  */
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useFormDraft } from "@/shared/lib/useFormDraft"
 import { useForm } from "react-hook-form"
 import { formatMoney, today } from "@/shared/lib/format"
 import type { ShippingCountry } from "@/shared/types/api"
@@ -34,7 +36,7 @@ export function ShippingInfoStep(props: InfoProps) {
 }
 
 function InfoForm({ value, onCountry, onSubmit, countries }: InfoProps & { countries: ShippingCountry[] }) {
-  const { register, handleSubmit, formState } = useForm<ShippingInfoValues>({
+  const infoForm = useForm<ShippingInfoValues>({
     resolver: zodResolver(shippingInfoSchema),
     defaultValues: value ?? {
       shipping_country_id: "",
@@ -44,6 +46,8 @@ function InfoForm({ value, onCountry, onSubmit, countries }: InfoProps & { count
       recipient_address: "",
     },
   })
+  const { register, handleSubmit, formState } = infoForm
+  useFormDraft("checkout.shipping-info", infoForm, { keepOnUnmount: true })
   const { errors } = formState
   return (
     <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
@@ -81,10 +85,12 @@ function InfoForm({ value, onCountry, onSubmit, countries }: InfoProps & { count
 type DateProps = { value: ShippingDateValues | null; busy: boolean; onSubmit: (values: ShippingDateValues) => void }
 
 export function ShippingDateStep({ value, busy, onSubmit }: DateProps) {
-  const { register, handleSubmit, formState } = useForm<ShippingDateValues>({
+  const dateForm = useForm<ShippingDateValues>({
     resolver: zodResolver(shippingDateSchema),
     defaultValues: value ?? { preferred_send_date: "", shipping_notes: "" },
   })
+  const { register, handleSubmit, formState } = dateForm
+  useFormDraft("checkout.shipping-date", dateForm, { keepOnUnmount: true })
   const { errors } = formState
   return (
     <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)}>

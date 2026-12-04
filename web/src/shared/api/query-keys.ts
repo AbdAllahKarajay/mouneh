@@ -22,6 +22,8 @@ export const queryKeys = {
   paymentMethods: ["checkout", "payment-methods"] as const,
   availability: (productIds: string[]) => ["checkout", "availability", ...[...productIds].sort()] as const,
   payment: (id: string | null, user: UserId) => ["checkout", "payment", user, id] as const,
+  /** Every product read (cart stock, product page): stock moves with each order. */
+  products: ["product"] as const,
   product: (id: string) => ["product", id] as const,
   productImage: (id: string) => ["b-product-image", id] as const,
   grandmaImage: (id: string) => ["b-grandma-image", id] as const,

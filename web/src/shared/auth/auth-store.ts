@@ -9,6 +9,8 @@
  *        - endSession clears tokens only; the account's saved cart stays in the browser for next login.
  *        - When the server ends the session (refresh token rejected), a tab-scoped flag lets the login page say why
  *          (sessionExpired); a new session clears it. A normal logout does not set it.
+ *        - Form drafts (shared/lib/form-draft): a new session drops those of anyone else (the guest's included). An
+ *          expired session keeps them, so the same customer finds the checkout as left after logging in again.
  * @used-by useAuth, api-client (via adapter)
  * @spec swagger AuthResponse, POST /auth/refresh (ADR-008: access 15 min, refresh 30 days rotating)
  */
@@ -17,6 +19,7 @@ import { persist } from "zustand/middleware"
 import { configureSession } from "@/shared/api"
 import type { AuthResponse, User } from "@/shared/types/api"
 import { useCartStore } from "@/shared/cart/cart-store"
+import { clearDrafts } from "@/shared/lib/form-draft"
 
 type AuthState = {
   user: User | null
@@ -58,6 +61,7 @@ export const useAuthStore = create<AuthState>()(
       sessionKey: null,
       startSession: (auth) => {
         clearSessionExpired()
+        clearDrafts(String(auth.user.id))
         set({ user: auth.user, accessToken: auth.access_token, refreshToken: auth.refresh_token, sessionKey: crypto.randomUUID() })
         useCartStore.getState().adoptGuestCart(String(auth.user.id))
       },

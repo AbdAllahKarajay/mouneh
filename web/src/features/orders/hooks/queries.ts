@@ -4,6 +4,7 @@
  * @purpose TanStack Query wrappers over ordersApi, cached per user.
  * @rules - The tab counters are meta.total of each status group (limit 1).
  *        - An open order refetches every 30 s until it is delivered or cancelled, so tracking moves by itself.
+ *        - A cancel also refreshes the products' stock (given back) and the unread notifications count.
  * @used-by orders pages and dialogs
  */
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -61,6 +62,8 @@ export function useCancelOrder(id: Id) {
       Promise.all([
         client.invalidateQueries({ queryKey: queryKeys.orders.lists(userId) }),
         client.invalidateQueries({ queryKey: queryKeys.orders.one(userId, id) }),
+        client.invalidateQueries({ queryKey: queryKeys.products }),
+        client.invalidateQueries({ queryKey: queryKeys.notifications.unread(userId) }),
       ]),
   })
 }

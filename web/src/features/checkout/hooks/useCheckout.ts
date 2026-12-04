@@ -9,12 +9,17 @@
  *        - Order types without gift skip step 3 (GIFT_ALLOWED).
  *        - Prices that differ from the cart, or 409 PRICE_CHANGED, open the price popup; nothing is created before the
  *          customer accepts (the accepted prices are then written to the cart).
- *        - On success onPlaced runs with the created order, the cart is cleared and the orders list refreshed. When the
+ *        - On success onPlaced runs with the created order, the cart is cleared, and the orders list, the stock of the
+ *          products and the unread notifications count are refreshed (the order took stock and sent a notice). When the
  *          answer never arrived (network / 5xx) the order may exist: the customer is told to check «طلباتي» first.
+ *        - The draft and the open step are kept in this tab (sessionStorage, shared/lib/form-draft) for the same cart, so
+ *          a refresh, or a login after the session expired, comes back to where the customer was. A restored step past
+ *          pricing is priced again first. Placing the order, or opening the checkout with another cart, forgets every
+ *          checkout draft (the step forms' too).
  * @used-by CheckoutFlow
  * @spec concept §5 · swagger previewOrder, createOrder
  */
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { queryKeys, toApiError } from "@/shared/api"
 import { useAuth } from "@/shared/auth"
@@ -23,6 +28,7 @@ import type { Order, OrderPreview, OrderType } from "@/shared/types/api"
 import { checkoutApi } from "../api"
 import { getCart, useCartStore } from "@/shared/cart/cart-store"
 import { getScheduling } from "@/shared/cart/cart-rules"
+import { clearDraftGroup, draftKey, readDraft, writeDraft } from "@/shared/lib/form-draft"
 import { CHECKOUT_LABELS } from "../labels"
 import { buildCheckoutRequest, EMPTY_DRAFT, GIFT_ALLOWED, type CheckoutDraft } from "../lib/checkout-request"
 import { staleReferences, toCheckoutProblem, type CheckoutProblem } from "../lib/checkout-errors"
@@ -49,16 +55,33 @@ function priceChanges(items: CartItem[], preview: OrderPreview): PriceChange[] {
   })
 }
 
+type SavedCheckout = { cart: string; draft: CheckoutDraft; step: number }
+
+/** Same products and quantities: a draft made for another cart is not restored. */
+const cartSignature = (orderType: OrderType, items: CartItem[]) =>
+  [orderType, ...items.map((i) => `${i.productId}x${i.quantity}`).sort()].join(",")
+
 export function useCheckout({ orderType, items, onPlaced }: Options) {
   const cart = useCart()
+  const { user } = useAuth()
+  const savedKey = draftKey(user?.id, "checkout.state")
+  const signature = cartSignature(orderType, items)
+  const [restored] = useState(() => {
+    const saved = readDraft<SavedCheckout>(savedKey)
+    if (saved?.cart === signature && saved.draft && Number.isInteger(saved.step)) return saved
+    clearDraftGroup(user?.id, "checkout.") // typed for another cart: start clean
+    return null
+  })
+  const placed = useRef(false)
   const [draft, setDraft] = useState<CheckoutDraft>(() => {
+    if (restored) return { ...EMPTY_DRAFT, ...restored.draft, schedule: cart.schedule ?? restored.draft.schedule ?? null }
     const shippingCountryId = useCartStore.getState().shippingCountryId
     const shippingInfo = orderType === "shipping" && shippingCountryId
       ? { shipping_country_id: shippingCountryId, recipient_city: "", recipient_name: "", recipient_phone: "", recipient_address: "" }
       : null
     return { ...EMPTY_DRAFT, schedule: cart.schedule ?? null, shippingInfo }
   })
-  const [step, setStep] = useState(1)
+  const [step, setStep] = useState(restored?.step ?? 1)
   const [preview, setPreview] = useState<OrderPreview | null>(null)
   const [popup, setPopup] = useState<CheckoutPopup | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -67,7 +90,6 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
   const [busy, setBusyState] = useState(false)
   const locked = useRef(false)
   const client = useQueryClient()
-  const { user } = useAuth()
 
   function setBusy(value: boolean) {
     locked.current = value
@@ -137,6 +159,20 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
     setStep(target)
   }
 
+  useEffect(() => {
+    if (placed.current) return
+    writeDraft(savedKey, { cart: signature, draft, step } satisfies SavedCheckout)
+  }, [savedKey, signature, draft, step])
+
+  // A restored step after pricing needs the server preview again before the order can be confirmed.
+  const repriced = useRef(false)
+  useEffect(() => {
+    if (repriced.current || !restored || restored.step < 3) return
+    repriced.current = true
+    setBusy(true)
+    void priceDraft(draft, restored.step).finally(() => setBusy(false))
+  })
+
   async function confirm() {
     const method = draft.paymentMethod
     if (!preview || !method || locked.current) return
@@ -148,10 +184,14 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
         payment_method_id: String(method.id),
         expected_total_amount: preview.total_amount,
       })
+      placed.current = true
+      clearDraftGroup(user?.id, "checkout.")
       onPlaced(order, draft)
       const current = getCart(useCartStore.getState().carts, user ? String(user.id) : "guest")
       if (current.orderType === orderType && current.items === items) cart.clear()
       void client.invalidateQueries({ queryKey: queryKeys.orders.lists(user?.id) })
+      void client.invalidateQueries({ queryKey: queryKeys.products })
+      void client.invalidateQueries({ queryKey: queryKeys.notifications.unread(user?.id) })
     } catch (err) {
       const apiError = toApiError(err)
       if (apiError.code === "PRICE_CHANGED") {

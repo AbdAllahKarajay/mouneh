@@ -2,9 +2,12 @@
  * @component CheckoutStepper
  * @feature checkout
  * @purpose The five circles above the checkout: done = olive check, current = burgundy, next = sand.
+ * @rules Motion: the line between two steps fills from the inline start (scaleX, 340ms); a circle changes color
+ *        smoothly and its ✓ pops in when the step is done; the current circle grows a little. Still under reduced motion.
  * @used-by CheckoutFlow
  * @spec Figma «إتمام الطلب»
  */
+import "@/shared/styles/motion.css"
 import { Fragment } from "react"
 import { Check } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -22,19 +25,26 @@ export function CheckoutStepper({ current }: { current: number }) {
           <Fragment key={label}>
             {index > 0 && (
               <li aria-hidden="true" className="min-w-2 flex-1 pt-5">
-                <span className={cn("mx-auto block h-[3px] w-full max-w-[75px]", number <= current ? "bg-brand-olive" : "bg-brand-sand")} />
+                <span className="relative mx-auto block h-[3px] w-full max-w-[75px] overflow-hidden bg-brand-sand">
+                  <span
+                    className={cn(
+                      "m-origin-start absolute inset-0 bg-brand-olive transition-transform duration-[340ms] ease-[cubic-bezier(.65,0,.35,1)] motion-reduce:transition-none",
+                      number <= current ? "scale-x-100" : "scale-x-0",
+                    )}
+                  />
+                </span>
               </li>
             )}
             <li aria-current={active ? "step" : undefined} className="flex w-14 flex-col items-center gap-3 sm:w-24">
               <span
                 className={cn(
-                  "grid size-9 place-items-center rounded-full text-base leading-none font-light sm:size-11",
+                  "grid size-9 place-items-center rounded-full text-base leading-none font-light transition-[background-color,color,transform] duration-300 motion-reduce:transition-none sm:size-11",
                   done && "bg-brand-olive text-brand-cream",
-                  active && "bg-brand-burgundy text-brand-cream",
+                  active && "scale-110 bg-brand-burgundy text-brand-cream",
                   !done && !active && "bg-brand-sand text-(--b-text-soft)",
                 )}
               >
-                {done ? <Check className="size-5" strokeWidth={1.75} aria-hidden="true" /> : number}
+                {done ? <Check className="m-pop-in size-5" strokeWidth={1.75} aria-hidden="true" /> : number}
               </span>
               <span
                 className={cn(

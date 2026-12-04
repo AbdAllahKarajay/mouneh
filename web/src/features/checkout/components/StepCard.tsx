@@ -3,9 +3,13 @@
  * @feature checkout
  * @purpose Accordion card of one checkout step (locked / open / done with «تعديل») and the small pieces steps share.
  * @rules - locked: faded with «أكمل الخطوة السابقة»; open: 2px burgundy border; done: cream with summary text.
+ *        - Motion: an opened step rises in (m-enter), or drops in when the customer went back to edit it (`back`); a
+ *          done step fades its summary in and pops its ✓. «تعديل» keeps its grid cell, so nothing moves under it.
+ *        - ChoiceCard: border and tint change smoothly, and the radio dot grows in.
  * @used-by CheckoutFlow, steps
  * @spec Figma «إتمام الطلب»
  */
+import "@/shared/styles/motion.css"
 import type { ReactNode } from "react"
 import { Check, Lock } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -22,21 +26,23 @@ type StepCardProps = {
   /** Replaces «تعديل» when the step cannot be edited (event gift step). */
   fixedNote?: string
   onEdit?: () => void
+  /** Opened by going back («تعديل»): the content drops in instead of rising. */
+  back?: boolean
   children?: ReactNode
 }
 
-export function StepCard({ number, title, openTitle, state, summary, fixedNote, onEdit, children }: StepCardProps) {
+export function StepCard({ number, title, openTitle, state, summary, fixedNote, onEdit, back, children }: StepCardProps) {
   const heading = (
     <h2 className="flex min-w-0 items-center gap-3.5 text-[22px] leading-tight font-bold text-brand-ink">
       <span
         className={cn(
-          "grid size-10 shrink-0 place-items-center rounded-full text-base leading-none font-light",
+          "grid size-10 shrink-0 place-items-center rounded-full text-base leading-none font-light transition-colors duration-300",
           state === "done" && "bg-brand-olive text-brand-cream",
           state === "open" && "bg-brand-burgundy text-brand-cream",
           state === "locked" && "bg-brand-sand text-(--b-text-soft)",
         )}
       >
-        {state === "done" ? <Check className="size-[18px]" strokeWidth={1.75} aria-hidden="true" /> : number}
+        {state === "done" ? <Check className="m-pop-in size-[18px]" strokeWidth={1.75} aria-hidden="true" /> : number}
       </span>
       {state === "open" ? openTitle : title}
     </h2>
@@ -44,7 +50,7 @@ export function StepCard({ number, title, openTitle, state, summary, fixedNote, 
 
   if (state === "open") {
     return (
-      <section aria-label={openTitle} className="rounded-[20px] border-2 border-brand-burgundy bg-(--b-surface) px-4 py-[18px] sm:px-[22px]">
+      <section aria-label={openTitle} className={cn(back ? "m-enter-down" : "m-enter", "rounded-[20px] border-2 border-brand-burgundy bg-(--b-surface) px-4 py-[18px] sm:px-[22px]")}>
         {heading}
         <div className="pt-4 pb-1">{children}</div>
       </section>
@@ -77,7 +83,7 @@ export function StepCard({ number, title, openTitle, state, summary, fixedNote, 
       className="grid min-h-[78px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-[20px] border border-(--b-stroke) bg-brand-cream px-4 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-[22px]"
     >
       {heading}
-      <p className="col-span-2 row-start-2 ps-[54px] text-base leading-tight font-light wrap-anywhere text-(--b-text-soft) sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:ps-0 sm:text-end">
+      <p className="m-fade col-span-2 row-start-2 ps-[54px] text-base leading-tight font-light wrap-anywhere text-(--b-text-soft) sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:ps-0 sm:text-end">
         {summary}
       </p>
       {onEdit && (
@@ -115,7 +121,7 @@ export function ChoiceCard({ name, checked, disabled, onChange, className, child
   return (
     <label
       className={cn(
-        "flex cursor-pointer items-center gap-3 rounded-[16px] border border-(--b-stroke) bg-(--b-field) px-4 transition-colors has-checked:border-brand-burgundy has-checked:bg-brand-burgundy/6 has-focus-visible:ring-2 has-focus-visible:ring-brand-orange has-disabled:cursor-not-allowed has-disabled:opacity-60",
+        "flex cursor-pointer items-center gap-3 rounded-[16px] border border-(--b-stroke) bg-(--b-field) px-4 transition-colors duration-200 has-checked:border-brand-burgundy has-checked:bg-brand-burgundy/6 has-focus-visible:ring-2 has-focus-visible:ring-brand-orange has-disabled:cursor-not-allowed has-disabled:opacity-60",
         className,
       )}
     >

@@ -5,6 +5,8 @@
  * @data useCheckout (state, preview, order), reference queries for fee labels
  * @rules regular = address → slot → gift → payment → review · shipping = recipient → send date → gift → payment → review ·
  *        event = event info → date/time → (no gift) → payment → review. When `placed`, every step shows as done.
+ *        Motion: an opened step rises in, or drops in after «تعديل» (useWentBack); the scroll to it is instant under
+ *        reduced motion.
  * @used-by CheckoutPage
  * @spec concept §5 · Figma «إتمام الطلب (عادي + مجدول)»، «إتمام طلب شحن»، «إتمام طلب مناسبة»
  */
@@ -51,6 +53,7 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
   const [addingAddress, setAddingAddress] = useState(false)
   const leadTime = longestLeadDays(items)
   const openCard = useOpenStepScroll(step)
+  const back = useWentBack(step)
 
   const findZone = (id?: string) => zones.data?.find((z) => String(z.id) === id)
   const country = countries.data?.find((c) => String(c.id) === draft.shippingInfo?.shipping_country_id)
@@ -227,6 +230,7 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
                   summary={summaries[number - 1]}
                   fixedNote={number === 3 && noGift && state === "done" ? L.event.noGift : undefined}
                   onEdit={placed ? undefined : () => checkout.edit(number)}
+                  back={back}
                 >
                   {checkout.error && <FormAlert className="mb-4">{checkout.error}</FormAlert>}
                   {state === "open" && stepBody(number)}
@@ -271,7 +275,15 @@ function useOpenStepScroll(step: number) {
   useEffect(() => {
     if (last.current === step) return
     last.current = step
-    card.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    card.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "nearest" })
   }, [step])
   return card
+}
+
+/** True when the open step moved back (an edit), so it enters from above; false when moving forward. */
+function useWentBack(step: number) {
+  const [state, setState] = useState({ step, back: false })
+  if (state.step !== step) setState({ step, back: step < state.step })
+  return state.back
 }

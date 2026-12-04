@@ -13,6 +13,7 @@
  * @used-by router (/notifications), header bell
  * @spec concept §3.9-هـ, §27 · swagger Notification
  */
+import "@/shared/styles/motion.css"
 import "@/shared/styles/b-tokens.css"
 import {
   BellRing,
@@ -73,7 +74,7 @@ export function NotificationsPage() {
 
   return (
     <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) pb-14">
-      <Container className="max-w-[1080px] pt-6 lg:pt-12">
+      <Container className="m-enter max-w-[1080px] pt-6 lg:pt-12">
         <header className="relative flex min-h-[110px] items-center gap-5 overflow-hidden md:min-h-[155px]">
           <span className="grid size-16 shrink-0 place-items-center rounded-full bg-brand-sand text-brand-burgundy md:size-[108px]">
             <BellRing className="size-7 md:size-10" strokeWidth={1.5} aria-hidden="true" />

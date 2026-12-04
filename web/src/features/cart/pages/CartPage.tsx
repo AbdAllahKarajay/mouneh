@@ -8,6 +8,7 @@
  * @used-by router (/cart), HeaderActions
  * @spec concept.md §5 · Figma «السلة»
  */
+import "@/shared/styles/motion.css"
 import "@/shared/styles/b-tokens.css"
 import { useEffect } from "react"
 import { useSearchParams } from "react-router-dom"
@@ -43,7 +44,7 @@ export function CartPage() {
 
   return (
     <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) pb-12">
-      <Container className="max-w-[1384px]">
+      <Container className="m-enter max-w-[1384px]">
         {cart.items.length === 0 || !cart.orderType ? (
           <EmptyCart />
         ) : (

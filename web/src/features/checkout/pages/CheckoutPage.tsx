@@ -7,6 +7,7 @@
  * @used-by router (/checkout)
  * @spec concept §5 · Figma «إتمام الطلب»
  */
+import "@/shared/styles/motion.css"
 import "@/shared/styles/b-tokens.css"
 import { useState } from "react"
 import { Navigate } from "react-router-dom"
@@ -30,7 +31,7 @@ export function CheckoutPage() {
 
   return (
     <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) pb-16">
-      <Container className="max-w-[1384px]">
+      <Container className="m-enter max-w-[1384px]">
         <h1 className="pt-10 pb-8 text-[40px] leading-none font-bold text-brand-burgundy lg:pt-16">{CHECKOUT_LABELS.title}</h1>
         <CheckoutFlow
           key={orderType}

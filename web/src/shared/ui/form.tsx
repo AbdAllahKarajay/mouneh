@@ -6,10 +6,12 @@
  *        - Focus border brand-orange, invalid border burgundy (not designed; same choice as the auth screens, ف5).
  *        - Switch: olive when on, knob at the end side when on (left in RTL, as drawn in Figma).
  *        - PhoneField only lets a phone number be typed (shared/lib/phone).
+ *        - Motion: field errors rise in; the Switch knob slides (inline end when on, RTL aware); the radio dot grows in.
  * @used-by features/checkout steps
  * @spec Figma «إتمام الطلب» (إضافة عنوان، إرسال كهدية، بيانات الشحن، معلومات المناسبة)
  */
 import "@/shared/styles/b-tokens.css"
+import "@/shared/styles/motion.css"
 import { useId, type ComponentProps, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -36,7 +38,7 @@ export function Field({ label, error, className, children }: FieldProps) {
       </label>
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": error ? `${id}-error` : undefined })}
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-sm leading-tight font-light text-brand-burgundy">
+        <p id={`${id}-error`} role="alert" className="m-enter text-sm leading-tight font-light text-brand-burgundy">
           {error}
         </p>
       )}
@@ -105,11 +107,16 @@ export function Switch({ checked, onChange, disabled, label, hint, className }: 
         aria-labelledby={`${id}-label`}
         onClick={() => onChange(!checked)}
         className={cn(
-          "flex h-[30px] w-[54px] shrink-0 items-center rounded-full p-[3px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-orange",
-          checked ? "justify-end bg-brand-olive" : "justify-start bg-(--b-stroke)",
+          "flex h-[30px] w-[54px] shrink-0 items-center rounded-full p-[3px] transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange",
+          checked ? "bg-brand-olive" : "bg-(--b-stroke)",
         )}
       >
-        <span className="size-6 rounded-full bg-(--b-surface)" />
+        <span
+          className={cn(
+            "size-6 rounded-full bg-(--b-surface) shadow-sm transition-transform duration-200 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none",
+            checked && "ltr:translate-x-6 rtl:-translate-x-6",
+          )}
+        />
       </button>
       <div className="min-w-0">
         <p id={`${id}-label`} className="text-lg leading-[22px] font-light text-brand-ink">
@@ -130,9 +137,9 @@ export function RadioDot() {
   return (
     <span
       aria-hidden="true"
-      className="grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] border-(--b-stroke) bg-(--b-surface) peer-checked:border-brand-burgundy peer-checked:*:opacity-100"
+      className="grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] border-(--b-stroke) bg-(--b-surface) transition-colors peer-checked:border-brand-burgundy peer-checked:*:scale-100 peer-checked:*:opacity-100"
     >
-      <span className="size-3 rounded-full bg-brand-burgundy opacity-0" />
+      <span className="size-3 scale-50 rounded-full bg-brand-burgundy opacity-0 transition-[opacity,transform] duration-200 motion-reduce:transition-none" />
     </span>
   )
 }

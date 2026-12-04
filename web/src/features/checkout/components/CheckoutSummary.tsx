@@ -5,12 +5,16 @@
  * @rules - Server preview wins for prices; before it, cart prices and the fee of the chosen zone/country are shown.
  *        - The grandma card shows the picture of the cart's grandma (GET /grandmas/{id}); a sand circle while it loads,
  *          the grandma icon when she has none.
+ *        - A new total (fee, server prices) glows once on its box and the number ticks in (useBump); not on first paint.
  * @data GET /grandmas/{id} (image_url)
  * @uses SummaryCard
  * @used-by CheckoutFlow
  * @spec concept §5 · Figma «إتمام الطلب»
  */
+import "@/shared/styles/motion.css"
 import { ASSETS } from "@/lib/assets"
+import { cn } from "@/lib/utils"
+import { useBump } from "@/shared/lib/useBump"
 import type { CartItem } from "@/shared/cart"
 import { formatMoney } from "@/shared/lib/format"
 import type { OrderPreview } from "@/shared/types/api"
@@ -34,6 +38,7 @@ export function CheckoutSummary({ items, preview, fee, extraRows }: CheckoutSumm
   const feeAmount = preview?.fee_amount ?? fee.amount
   const total = preview?.total_amount ?? subtotal + (feeAmount ?? 0)
   const grandmaImage = useGrandmaImage(items[0].grandma.id)
+  const totalBump = useBump(total)
 
   return (
     <SummaryCard title={L.title} className="shadow-[0_8px_24px_rgb(43_26_20/0.08)]">
@@ -83,10 +88,11 @@ export function CheckoutSummary({ items, preview, fee, extraRows }: CheckoutSumm
           ))}
         </dl>
 
-        <p className="flex min-h-14 items-center justify-between gap-3 rounded-[14px] bg-brand-sand px-4">
+        <p className="relative flex min-h-14 items-center justify-between gap-3 rounded-[14px] bg-brand-sand px-4">
+          {totalBump > 0 && <span key={totalBump} aria-hidden="true" className="m-flash pointer-events-none absolute inset-0 rounded-[14px]" />}
           <span className="text-base leading-none font-light text-brand-burgundy">{L.total}</span>
           <span aria-live="polite" className="text-xl leading-none font-bold whitespace-nowrap text-brand-burgundy">
-            {formatMoney(total)}
+            <span key={totalBump} className={cn(totalBump > 0 && "m-tick-up")}>{formatMoney(total)}</span>
           </span>
         </p>
       </div>

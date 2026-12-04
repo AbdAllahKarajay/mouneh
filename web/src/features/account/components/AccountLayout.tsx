@@ -9,6 +9,7 @@
  * @used-by router (/account)
  * @spec concept §3.9 · Figma «الحساب الشخصي» (Aside - قائمة الحساب)
  */
+import "@/shared/styles/motion.css"
 import "@/shared/styles/b-tokens.css"
 import { useEffect, useRef, useState } from "react"
 import { ChevronLeft, LogOut, MapPin, Package, ShoppingBag, User, type LucideIcon } from "lucide-react"
@@ -114,7 +115,7 @@ export function AccountLayout() {
               height={307}
             />
           </header>
-          <div className="mt-5">
+          <div key={pathname} className="m-enter mt-5">
             <Outlet />
           </div>
         </div>

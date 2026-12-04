@@ -1,0 +1,102 @@
+/**
+ * @module shared/styles/motion.css
+ * @purpose The one motion language of Part B (web/docs/MOTION_PLAN.md §2): timing and easing tokens, and reusable classes.
+ * @rules - Imported by Part B code only (never index.css, which is Part A's).
+ *        - transform / opacity only, plus colors. No width / height / top / left animation.
+ *        - Motion starts from a real event (page opened, value changed, action done): the classes animate on mount, so a
+ *          caller replays one by changing a `key`, never on every render.
+ *        - Vertical moves only, so RTL and LTR behave the same; horizontal fills use an inline-start origin.
+ *        - Entrances fill backwards only: nothing stays transformed after them (no containing block for fixed children).
+ *        - prefers-reduced-motion: every class below stops moving (last block), the end state shows at once.
+ * @used-by shared/ui (dialogs, tabs, form fields), Part B pages and components
+ */
+:root {
+  --m-fast: 150ms;
+  --m-base: 220ms;
+  --m-panel: 280ms;
+  --m-page: 340ms;
+  --m-exit: 180ms;
+  --m-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --m-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --m-ease-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --m-rise: 8px;
+}
+
+@media (max-width: 639px) {
+  :root { --m-rise: 5px; }
+}
+
+@keyframes m-rise { from { opacity: 0; transform: translateY(var(--m-rise)); } }
+@keyframes m-drop { from { opacity: 0; transform: translateY(calc(var(--m-rise) * -1)); } }
+@keyframes m-fade-in { from { opacity: 0; } }
+@keyframes m-fade-out { to { opacity: 0; } }
+@keyframes m-dialog-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
+@keyframes m-dialog-out { to { opacity: 0; transform: translateY(4px) scale(0.97); } }
+@keyframes m-pop { 0% { transform: scale(1); } 45% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes m-pop-in { 0% { opacity: 0; transform: scale(0.4); } 70% { opacity: 1; transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes m-swing {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(12deg); }
+  35% { transform: rotate(-10deg); }
+  55% { transform: rotate(7deg); }
+  75% { transform: rotate(-4deg); }
+}
+@keyframes m-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-4px); } }
+@keyframes m-flash { 0% { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--color-brand-orange, #e8a35c) 22%, transparent); } 100% { box-shadow: inset 0 0 0 100vmax transparent; } }
+@keyframes m-glow { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-orange, #e8a35c) 45%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+@keyframes m-exit { to { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@keyframes m-draw { from { stroke-dashoffset: var(--m-path, 48); } to { stroke-dashoffset: 0; } }
+@keyframes m-tick-up { from { opacity: 0; transform: translateY(60%); } }
+@keyframes m-tick-down { from { opacity: 0; transform: translateY(-60%); } }
+@keyframes m-fill-x { from { transform: scaleX(0); } }
+
+/* Entrances --------------------------------------------------------------- */
+.m-enter { animation: m-rise var(--m-page) var(--m-ease-out) backwards; }
+.m-enter-down { animation: m-drop var(--m-page) var(--m-ease-out) backwards; }
+.m-fade { animation: m-fade-in var(--m-base) var(--m-ease-out) backwards; }
+
+/* Children appear one after the other: 40ms apart, the first six only. */
+.m-stagger > * { animation: m-rise var(--m-panel) var(--m-ease-out) backwards; }
+.m-stagger > :nth-child(2) { animation-delay: 40ms; }
+.m-stagger > :nth-child(3) { animation-delay: 80ms; }
+.m-stagger > :nth-child(4) { animation-delay: 120ms; }
+.m-stagger > :nth-child(5) { animation-delay: 160ms; }
+.m-stagger > :nth-child(n + 6) { animation-delay: 200ms; }
+
+/* Overlays (Radix keeps the node until the exit animation ends) ----------- */
+.m-overlay[data-state="open"] { animation: m-fade-in var(--m-panel) var(--m-ease-out); }
+.m-overlay[data-state="closed"] { animation: m-fade-out var(--m-exit) var(--m-ease-in) forwards; }
+.m-dialog[data-state="open"] { animation: m-dialog-in var(--m-panel) var(--m-ease-out); }
+.m-dialog[data-state="closed"] { animation: m-dialog-out var(--m-exit) var(--m-ease-in) forwards; }
+
+/* Feedback --------------------------------------------------------------- */
+.m-pop { animation: m-pop var(--m-panel) var(--m-ease-out); }
+.m-pop-in { animation: m-pop-in var(--m-panel) var(--m-ease-out) backwards; }
+.m-swing { animation: m-swing 640ms var(--m-ease-soft); transform-origin: 50% 2px; }
+.m-hop { animation: m-hop var(--m-panel) var(--m-ease-out); }
+.m-flash { animation: m-flash 1.2s var(--m-ease-soft); }
+.m-glow { animation: m-glow 1.2s var(--m-ease-soft); }
+.m-exit { animation: m-exit var(--m-base) var(--m-ease-in) forwards; pointer-events: none; }
+.m-tick-up { display: inline-block; animation: m-tick-up var(--m-base) var(--m-ease-out); }
+.m-tick-down { display: inline-block; animation: m-tick-down var(--m-base) var(--m-ease-out); }
+.m-origin-start { transform-origin: right center; }
+:where([dir="ltr"]) .m-origin-start { transform-origin: left center; }
+.m-fill-x { transform-origin: right; animation: m-fill-x var(--m-page) var(--m-ease-soft) backwards; }
+:where([dir="ltr"]) .m-fill-x { transform-origin: left; }
+
+/* A ✓ that draws itself: put on the <svg>; its paths need pathLength="1" or --m-path. */
+.m-draw :is(path, polyline) { stroke-dasharray: var(--m-path, 48); animation: m-draw 460ms var(--m-ease-out) 120ms both; }
+
+/* Press feedback for cards and buttons (the hover lift is in each component). */
+.m-press { transition: transform var(--m-fast) var(--m-ease-out), opacity var(--m-fast), box-shadow var(--m-base) var(--m-ease-out), background-color var(--m-base), color var(--m-base), border-color var(--m-base); }
+.m-press:active { transform: scale(0.98); }
+
+/* Reduced motion: no movement, the final state at once -------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .m-enter, .m-enter-down, .m-fade, .m-stagger > *, .m-overlay, .m-dialog, .m-pop, .m-pop-in, .m-swing, .m-hop,
+  .m-flash, .m-glow, .m-tick-up, .m-tick-down, .m-fill-x, .m-draw :is(path, polyline) {
+    animation: none !important;
+  }
+  .m-exit { animation-duration: 1ms !important; }
+  .m-press, .m-press:active { transition-duration: 0s; transform: none; }
+}

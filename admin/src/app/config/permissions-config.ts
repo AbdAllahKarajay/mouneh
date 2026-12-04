@@ -1,13 +1,16 @@
 /**
  * @config PERMISSIONS, PERMISSION_GROUPS
  * @feature app
- * @purpose Single source of the 26 dashboard permission keys and their 7 display sections.
+ * @purpose Single source of the 24 dashboard permission keys and their 7 display sections.
  *          Used by the sidebar, route guards, page actions and the admin permission picker.
  * @rules - Keys are the official Swagger `Permission.key` enum (= concept.md §12). Never use a
  *          key string in components; use these constants.
  *        - Identifiers only. Arabic labels live in permissions-labels.ts.
  *        - Sections are a display grouping only. Super Admin always has full access, and admin
  *          management / activity log are role-only (`super_admin`), with no permission key.
+ *        - 2026-12-05: the backend dropped customers.view_addresses and customers.view_orders_subscriptions
+ *          (never used). Addresses come with customers.view; a customer's orders / subscriptions with
+ *          orders.view / subscriptions.view.
  * @used-by sidebar-config.ts, permission-catalog.ts, feature actions, preview data
  * @spec concept.md §12 · swagger components.schemas.Permission
  */
@@ -41,8 +44,6 @@ export const PERMISSIONS = {
   subscriptionsUpdateDeliveryStatus: "subscriptions.update_delivery_status",
   // 6. Customers
   customersView: "customers.view",
-  customersViewAddresses: "customers.view_addresses",
-  customersViewOrdersSubscriptions: "customers.view_orders_subscriptions",
   // 7. Reports
   reportsOrdersSales: "reports.orders_sales",
   reportsSubscriptions: "reports.subscriptions",
@@ -81,7 +82,7 @@ export const PERMISSION_GROUPS: readonly { id: PermissionGroupId; permissions: r
     id: "subscriptions",
     permissions: [P.subscriptionsView, P.subscriptionsManagePlans, P.subscriptionsViewDeliveries, P.subscriptionsUpdateDeliveryStatus],
   },
-  { id: "customers", permissions: [P.customersView, P.customersViewAddresses, P.customersViewOrdersSubscriptions] },
+  { id: "customers", permissions: [P.customersView] },
   { id: "reports", permissions: [P.reportsOrdersSales, P.reportsSubscriptions, P.reportsGrandmaDues] },
 ]
 
@@ -99,6 +100,4 @@ export const IMPLIED_VIEW_PERMISSION: Partial<Record<PermissionKey, PermissionKe
   [P.grandmasSetOfMonth]: P.grandmasView,
   [P.subscriptionsManagePlans]: P.subscriptionsView,
   [P.subscriptionsUpdateDeliveryStatus]: P.subscriptionsViewDeliveries,
-  [P.customersViewAddresses]: P.customersView,
-  [P.customersViewOrdersSubscriptions]: P.customersView,
 }

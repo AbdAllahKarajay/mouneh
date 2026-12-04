@@ -5,12 +5,11 @@
  *          subscriptions, with links to the full filtered lists (Contract C5).
  * @data useCustomerProfile → customersApi.profile (GET /admin/customers/{id}); history sections
  *       load their own paged lists.
- * @rules - Sections without their permission are not rendered (work split 2026-11-28):
- *          addresses ← customers.view_addresses; orders + subscriptions ←
- *          customers.view_orders_subscriptions. The page itself needs customers.view (route).
+ * @rules - The page and the addresses need customers.view (route). Orders ← orders.view and
+ *          subscriptions ← subscriptions.view; a section without its key is not rendered (24 keys, 2026-12-05).
  *        - View only.
  * @uses DescriptionList, AccountStatusBadge, CustomerOrdersSection, CustomerSubscriptionsSection,
- *       LoadingState, ErrorState, EmptyState, usePermission
+ *       LoadingState, ErrorState, EmptyState
  * @used-by part-b-routes.tsx (/admin/customers/:customerId)
  * @spec concept.md §21 · swagger GET /admin/customers/{customerId}
  */
@@ -18,7 +17,6 @@ import { ArrowRightIcon, MapPinIcon, SearchXIcon, UserIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { Link, useParams } from "react-router-dom"
 
-import { PERMISSIONS } from "@/app/config/permissions-config"
 import { ROUTES } from "@/app/router/paths"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -40,7 +38,6 @@ import { DescriptionList } from "@/shared/components/description-list/Descriptio
 import { EmptyState } from "@/shared/components/empty-state/EmptyState"
 import { ErrorState } from "@/shared/components/error-state/ErrorState"
 import { LoadingState } from "@/shared/components/loading-state/LoadingState"
-import { usePermission } from "@/shared/hooks/usePermission"
 import { displayValue, formatDateTime } from "@/shared/lib/format/date"
 
 const P = customersLabels.profile
@@ -61,8 +58,6 @@ function InfoCard({ title, icon, children }: { title: string; icon: ReactNode; c
 }
 
 function ProfileContent({ customer }: { customer: CustomerProfile }) {
-  const { can } = usePermission()
-  const showAddresses = can(PERMISSIONS.customersViewAddresses)
   const history = useCustomerHistoryAccess()
 
   return (
@@ -78,33 +73,31 @@ function ProfileContent({ customer }: { customer: CustomerProfile }) {
         />
       </InfoCard>
 
-      {showAddresses && (
-        <InfoCard title={P.addresses} icon={<MapPinIcon className="size-4 text-primary" aria-hidden="true" />}>
-          {customer.addresses.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{P.noAddresses}</p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {customer.addresses.map((address) => (
-                <li key={address.id} className="rounded-md border p-3">
-                  {address.is_default && (
-                    <Badge variant="secondary" className="mb-2">
-                      {P.defaultAddress}
-                    </Badge>
-                  )}
-                  <DescriptionList
-                    items={[
-                      { label: P.zone, value: displayValue(address.zone_name) },
-                      { label: P.address, value: `${address.city}، ${address.street}` },
-                      { label: P.accessDetails, value: address.access_details, hidden: !address.access_details },
-                      { label: P.addressPhone, value: <span dir="ltr">{address.phone}</span> },
-                    ]}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </InfoCard>
-      )}
+      <InfoCard title={P.addresses} icon={<MapPinIcon className="size-4 text-primary" aria-hidden="true" />}>
+        {customer.addresses.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{P.noAddresses}</p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {customer.addresses.map((address) => (
+              <li key={address.id} className="rounded-md border p-3">
+                {address.is_default && (
+                  <Badge variant="secondary" className="mb-2">
+                    {P.defaultAddress}
+                  </Badge>
+                )}
+                <DescriptionList
+                  items={[
+                    { label: P.zone, value: displayValue(address.zone_name) },
+                    { label: P.address, value: `${address.city}، ${address.street}` },
+                    { label: P.accessDetails, value: address.access_details, hidden: !address.access_details },
+                    { label: P.addressPhone, value: <span dir="ltr">{address.phone}</span> },
+                  ]}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </InfoCard>
 
       {history.orders && <CustomerOrdersSection customerId={customer.id} />}
       {history.subscriptions && <CustomerSubscriptionsSection customerId={customer.id} />}

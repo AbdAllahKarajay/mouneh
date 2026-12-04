@@ -6,9 +6,8 @@
  * @props customerId.
  * @data useCustomerOrders / useCustomerSubscriptions (GET /admin/orders?customer_id=,
  *       GET /admin/subscriptions?customer_id=).
- * @rules - Rendered only for admins with customers.view_orders_subscriptions (the page decides).
- *        - The Backend also requires orders.view / subscriptions.view for these lists (§12 Q8):
- *          a 403 is shown as the section's error state.
+ * @rules - Rendered only for admins with orders.view / subscriptions.view (the page decides; the
+ *          Backend requires them for these lists). A 403 is shown as the section's error state.
  *        - Order rows link to the order only when the admin has orders.view; the "all" links
  *          need orders.view / subscriptions.view too.
  * @uses DataTable, order display badges, SubscriptionStatusBadge, usePermission, Card

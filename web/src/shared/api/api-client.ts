@@ -10,6 +10,7 @@
  *        - POST /auth/logout needs a Bearer token: it may refresh too, and is retried with the rotated refresh token.
  *        - Lists are PaginatedResponse<T> = { data, meta }. IDs are strings.
  * @used-by shared/auth, feature api services
+ *        - refreshSessionToken: the same single-flight refresh for callers outside axios (the Socket.IO handshake).
  * @spec swagger: bearerAuth, POST /auth/refresh (ADR-008), ErrorResponse, PageMeta
  */
 import axios, { type AxiosRequestConfig } from "axios"
@@ -130,6 +131,16 @@ apiClient.interceptors.response.use((response) => {
   }
   throw error
 })
+
+/**
+ * A fresh access token after the server refused `failedToken` (Socket.IO connect_error UNAUTHORIZED).
+ * Reuses a refresh that another request or tab already made. null = no session, or the refresh token was rejected.
+ */
+export function refreshSessionToken(failedToken: string | null): Promise<string | null> {
+  const key = session?.getSessionKey()
+  if (!key || !session?.getRefreshToken()) return Promise.resolve(null)
+  return refreshCustomerAccessToken(key, `Bearer ${failedToken ?? ""}`)
+}
 
 /** Sends a request and returns the response body, or throws ApiError. */
 export async function apiRequest<T>(config: AxiosRequestConfig): Promise<T> {

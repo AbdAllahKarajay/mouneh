@@ -54,6 +54,7 @@
 - **ربط الباك (2026-12-03):** سياسات الكاش `shared/api/query-config.ts` والمفاتيح `query-keys.ts`؛ `useSessionCache` يمسح الكاش عند تغيّر المستخدم؛ التقارير `docs/{BACKEND_NOTES,API_INTEGRATION_REPORT,TEST_SCENARIOS,PERFORMANCE_STORIES,BACKEND_MESSAGE}.md`.
 - **أضف إلى السلة:** أزرار A تستدعي `useAddToCart().add(id)`؛ الرسائل والتعارض في `CartFeedback` (داخل HeaderActions). منتجات A الوهمية عبر `dev-mock-product.ts` بالتطوير فقط.
 - **2026-12-03 (Swagger 3.5.0، `feat/web-account-figma-update`):** تفاصيل الاشتراك ونوافذ (تسجيل الخروج، طلب إلغاء الاشتراك، نجاح الإرسال) حسب Figma؛ هدية الشحن مسموحة؛ الموعد إلزامي مع «يُحضَّر عند الطلب»؛ الدفع mock و`payment_url` = null بلا صفحة عودة. بيانات الـ mock صارت في `src/mocks/*` (A).
+- **2026-12-05 (Realtime):** سوكيت الإشعارات (`/notifications`) وحالة الطلب (`/orders`) حسب `docs/api/REALTIME.md` بمكتبة `socket.io-client` (موافقة فرح). الكود `shared/realtime/` + `useOrderLive`؛ مطفأ مع MSW أو `VITE_REALTIME=false`، والـ polling احتياط. نداءات `/me/notifications` للعميل فقط.
 - **التالي:** باقي ردود الباك، ثم قرارات ك1–ك11 وط1–ط6 (الخطة §12)، ثم التجربة على الباك الحقيقي.
 - **التجربة:** MSW لا يعمل في متصفح Claude المدمج (Service Worker) — جرّب في Chrome على `localhost:5173`.
 - **lint:** 3 أخطاء قائمة في `components/ui` (ملفات A) — ليست من B.

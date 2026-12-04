@@ -2,14 +2,16 @@
  * @service notificationsApi · @hook useNotifications, useUnreadCount, useMarkRead
  * @module shared/notifications
  * @purpose My in-app notifications, shared by the notifications page and the header bell.
- * @rules useUnreadCount = meta.total of status=unread (limit 1), refreshed every minute while logged in.
+ * @rules useUnreadCount = meta.total of status=unread (limit 1). Kept fresh by the socket (useNotificationsSocket);
+ *        polling stays as a fallback: every 5 minutes with sockets on, every minute without.
+ *        Customers only: the backend answers 403 to admin / super admin accounts.
  *        The API marks one notification at a time, so "mark all" sends one PATCH per id.
  * @used-by NotificationsPage, HeaderActions
  * @spec swagger GET /me/notifications, PATCH /me/notifications/{id}
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { request, type Body, type Query } from "@/api/contract"
-import { QUERY_POLICY, queryKeys } from "@/shared/api"
+import { QUERY_POLICY, queryKeys, REALTIME_ENABLED } from "@/shared/api"
 import { useAuthStore } from "@/shared/auth/auth-store"
 import type { Id } from "@/shared/types/api"
 
@@ -23,17 +25,19 @@ export function updateMyNotification(id: Id, data: Body<"updateMyNotification">)
 
 function useKey() {
   const userId = useAuthStore((s) => s.user?.id)
-  return { userId, loggedIn: userId !== undefined }
+  const isCustomer = useAuthStore((s) => s.user?.role === "customer")
+  return { userId, loggedIn: userId !== undefined && isCustomer }
 }
 
 export function useNotifications(page: number, limit: number, unreadOnly: boolean) {
-  const { userId } = useKey()
+  const { userId, loggedIn } = useKey()
   const status = unreadOnly ? "unread" : undefined
   return useQuery({
     ...QUERY_POLICY.live,
     queryKey: queryKeys.notifications.list(userId, { status, page, limit }),
     queryFn: ({ signal }) => listMyNotifications({ page, limit, status }, signal),
     placeholderData: keepPreviousData,
+    enabled: loggedIn,
   })
 }
 
@@ -44,7 +48,7 @@ export function useUnreadCount(): number {
     queryKey: queryKeys.notifications.unread(userId),
     queryFn: ({ signal }) => listMyNotifications({ page: 1, limit: 1, status: "unread" }, signal).then((page) => page.meta.total),
     enabled: loggedIn,
-    refetchInterval: 60_000, // paused while the tab is hidden (refetchIntervalInBackground is off)
+    refetchInterval: REALTIME_ENABLED ? 5 * 60_000 : 60_000, // paused while the tab is hidden
   })
   return loggedIn ? (query.data ?? 0) : 0
 }

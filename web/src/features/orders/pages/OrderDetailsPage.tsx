@@ -6,6 +6,7 @@
  *        can_review or an existing review. Both stay visible but disabled, as drawn.
  *        Product pictures load behind a sand block, never the icon first (ProductThumb).
  * @data GET /orders/{id} (refetched every 30 s while open)
+ * @realtime The status moves live (useOrderLive, socket /orders); polling stays as a fallback.
  * @used-by router (/account/orders/:orderId)
  * @spec concept §3.9-ج · Figma «تفاصيل طلبي» (عادي، مجدول، شحن، مناسبة، هدية، ملغى)
  */
@@ -28,13 +29,14 @@ import { OrderTracking } from "../components/OrderTracking"
 import { ReviewDialog } from "../components/ReviewDialog"
 import { SectionTitle } from "../components/SectionTitle"
 import { ProductThumb } from "../components/ProductThumb"
-import { useOrder, useProductImages } from "../hooks/queries"
+import { useOrder, useOrderLive, useProductImages } from "../hooks/queries"
 import { DETAILS_LABELS as L, ORDERS_LABELS, typeLabel } from "../labels"
 import { OrderDetailsSkeleton } from "../components/OrdersSkeleton"
 
 export function OrderDetailsPage() {
   const { orderId = "" } = useParams()
   const order = useOrder(orderId)
+  useOrderLive(orderId)
   const notFound = order.isError && toApiError(order.error).status === 404
 
   return (

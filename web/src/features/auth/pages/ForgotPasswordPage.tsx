@@ -6,6 +6,7 @@
  * @data useForgotPasswordFlow (POST /auth/password/forgot → /verify-otp → /reset).
  * @rules No "phone not registered" message: the API answers the same for any phone (ف4).
  *        One password field; confirmation sent equal (ف11). Countdown 45 s (ف13).
+ *        Each step is keyed, so the form rises in again (AuthShell m-enter) when the step changes.
  * @uses AuthShell, AuthField, PhoneInput, PasswordInput, OtpCodeInput, SubmitButton, FormAlert, PasswordChangedDialog
  * @used-by router (/forgot-password)
  * @spec concept.md §3.8 · swagger /auth/password/* · docs/figma-auth-report.md
@@ -32,7 +33,7 @@ export function ForgotPasswordPage() {
   if (step === "phone") {
     const error = phoneForm.formState.errors.phone
     return (
-      <form onSubmit={submitPhone} noValidate>
+      <form key="phone" onSubmit={submitPhone} noValidate>
         <AuthShell
           title={L.pageTitle}
           className="lg:pt-[3px]"
@@ -56,6 +57,7 @@ export function ForgotPasswordPage() {
     const { remaining, label } = codeStep.countdown
     return (
       <form
+        key="code"
         onSubmit={(e) => {
           e.preventDefault()
           void codeStep.verifyCode(codeStep.code)
@@ -113,7 +115,7 @@ export function ForgotPasswordPage() {
 
   const error = passwordForm.formState.errors.password
   return (
-    <form onSubmit={submitPassword} noValidate>
+    <form key="password" onSubmit={submitPassword} noValidate>
       <AuthShell
         title={L.passwordTitle}
         className="lg:pt-[50px]"

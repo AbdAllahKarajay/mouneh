@@ -69,10 +69,10 @@ function Action({ to, label, icon: Icon, count = 0, active, motion }: ActionProp
         active ? "text-brand-burgundy" : "text-brand-ink",
       )}
     >
-      <Icon key={rose} className={cn("size-[22px]", rose > 0 && motion)} aria-hidden="true" />
+      <Icon key={`icon-${rose}`} className={cn("size-[22px]", rose > 0 && motion)} aria-hidden="true" />
       {count > 0 && (
         <span
-          key={changed}
+          key={`badge-${changed}`}
           aria-hidden="true"
           className={cn(changed > 0 ? "m-pop" : "m-pop-in", "absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-burgundy px-1 text-xs leading-none text-brand-cream")}
         >

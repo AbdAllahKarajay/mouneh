@@ -5,12 +5,13 @@
  * @rules - locked: faded with «أكمل الخطوة السابقة»; open: 2px burgundy border; done: cream with summary text.
  *        - Motion: an opened step rises in (m-enter), or drops in when the customer went back to edit it (`back`); a
  *          done step fades its summary in and pops its ✓. «تعديل» keeps its grid cell, so nothing moves under it.
- *        - ChoiceCard: border and tint change smoothly, and the radio dot grows in.
+ *        - A just-completed step glows olive once (m-done-glow) and its number turns into a drawn ✓.
+ *        - ChoiceCard: border and tint change smoothly, the radio dot grows in, and the card pops when picked (m-select).
  * @used-by CheckoutFlow, steps
  * @spec Figma «إتمام الطلب»
  */
 import "@/shared/styles/motion.css"
-import type { ReactNode } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import { Check, Lock } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { SubmitButton } from "@/shared/ui/feedback"
@@ -42,7 +43,11 @@ export function StepCard({ number, title, openTitle, state, summary, fixedNote, 
           state === "locked" && "bg-brand-sand text-(--b-text-soft)",
         )}
       >
-        {state === "done" ? <Check className="m-pop-in size-[18px]" strokeWidth={1.75} aria-hidden="true" /> : number}
+        {state === "done" ? (
+          <Check className="m-draw size-[18px]" style={{ "--m-path": 24 } as CSSProperties} strokeWidth={1.75} aria-hidden="true" />
+        ) : (
+          number
+        )}
       </span>
       {state === "open" ? openTitle : title}
     </h2>
@@ -80,7 +85,7 @@ export function StepCard({ number, title, openTitle, state, summary, fixedNote, 
   return (
     <section
       aria-label={title}
-      className="grid min-h-[78px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-[20px] border border-(--b-stroke) bg-brand-cream px-4 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-[22px]"
+      className="m-done-glow grid min-h-[78px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-[20px] border border-(--b-stroke) bg-brand-cream px-4 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-[22px]"
     >
       {heading}
       <p className="m-fade col-span-2 row-start-2 ps-[54px] text-base leading-tight font-light wrap-anywhere text-(--b-text-soft) sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:ps-0 sm:text-end">
@@ -121,7 +126,7 @@ export function ChoiceCard({ name, checked, disabled, onChange, className, child
   return (
     <label
       className={cn(
-        "flex cursor-pointer items-center gap-3 rounded-[16px] border border-(--b-stroke) bg-(--b-field) px-4 transition-colors duration-200 has-checked:border-brand-burgundy has-checked:bg-brand-burgundy/6 has-focus-visible:ring-2 has-focus-visible:ring-brand-orange has-disabled:cursor-not-allowed has-disabled:opacity-60",
+        "m-select flex cursor-pointer items-center gap-3 rounded-[16px] border border-(--b-stroke) bg-(--b-field) px-4 transition-colors duration-200 has-checked:border-brand-burgundy has-checked:bg-brand-burgundy/6 has-focus-visible:ring-2 has-focus-visible:ring-brand-orange has-disabled:cursor-not-allowed has-disabled:opacity-60",
         className,
       )}
     >

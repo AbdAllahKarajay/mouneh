@@ -4,7 +4,7 @@
  * @purpose Contract #3: header buttons — profile, notifications (unread count), cart (line count), in Figma order.
  * @rules The icon of the current page is burgundy (Figma). /account* and /notifications show GuestPage to a visitor.
  *        Also mounts what every page needs: CartFeedback, the session cache guard and (dev only) the query devtools.
- * @rules Motion: a badge pops in, and pops again when its number changes; the bell swings and the cart hops only
+ * @rules Motion: a badge pops in, and pops again when its number changes; the bell rings left and right for 1s and the cart hops only
  *        when their count goes up (a real new notification / product), never on first paint or a refetch.
  * @data useCart().cartCount, useUnreadCount
  * @used-by layouts/Navbar (A)

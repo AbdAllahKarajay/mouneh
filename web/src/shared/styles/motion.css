@@ -34,12 +34,16 @@
 @keyframes m-dialog-out { to { opacity: 0; transform: translateY(4px) scale(0.97); } }
 @keyframes m-pop { 0% { transform: scale(1); } 45% { transform: scale(1.18); } 100% { transform: scale(1); } }
 @keyframes m-pop-in { 0% { opacity: 0; transform: scale(0.4); } 70% { opacity: 1; transform: scale(1.08); } 100% { transform: scale(1); } }
+/* A real bell ring: quick swings left and right that die down. */
 @keyframes m-swing {
   0%, 100% { transform: rotate(0); }
-  15% { transform: rotate(12deg); }
-  35% { transform: rotate(-10deg); }
-  55% { transform: rotate(7deg); }
-  75% { transform: rotate(-4deg); }
+  8% { transform: rotate(20deg); }
+  20% { transform: rotate(-18deg); }
+  32% { transform: rotate(14deg); }
+  44% { transform: rotate(-11deg); }
+  56% { transform: rotate(7deg); }
+  68% { transform: rotate(-4deg); }
+  80% { transform: rotate(2deg); }
 }
 @keyframes m-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-4px); } }
 @keyframes m-flash { 0% { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--color-brand-orange, #e8a35c) 22%, transparent); } 100% { box-shadow: inset 0 0 0 100vmax transparent; } }
@@ -49,6 +53,9 @@
 @keyframes m-tick-up { from { opacity: 0; transform: translateY(60%); } }
 @keyframes m-tick-down { from { opacity: 0; transform: translateY(-60%); } }
 @keyframes m-fill-x { from { transform: scaleX(0); } }
+@keyframes m-step-on { 0% { transform: scale(0.75); } 55% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes m-done-glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brand-olive, #5b6b3a) 45%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes m-cascade { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
 @keyframes m-ping { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(2.4); opacity: 0; } }
 
 /* Entrances --------------------------------------------------------------- */
@@ -73,7 +80,7 @@
 /* Feedback --------------------------------------------------------------- */
 .m-pop { animation: m-pop var(--m-panel) var(--m-ease-out); }
 .m-pop-in { animation: m-pop-in var(--m-panel) var(--m-ease-out) backwards; }
-.m-swing { animation: m-swing 640ms var(--m-ease-soft); transform-origin: 50% 2px; }
+.m-swing { animation: m-swing 1s var(--m-ease-out); transform-origin: 50% 2px; }
 .m-hop { animation: m-hop var(--m-panel) var(--m-ease-out); }
 /* Two rings when something new shows up, then still (not an endless ping). */
 .m-ping-twice { animation: m-ping 1s var(--m-ease-out) 2 both; }
@@ -90,6 +97,34 @@
 /* A ✓ that draws itself: put on the <svg>; its paths need pathLength="1" or --m-path. */
 .m-draw :is(path, polyline) { stroke-dasharray: var(--m-path, 48); animation: m-draw 460ms var(--m-ease-out) 120ms both; }
 
+/* Checkout ------------------------------------------------------------------ */
+/* Choices arrive one by one, a little faster than a list (days, periods, addresses, event types). */
+.m-cascade > * { animation: m-cascade var(--m-panel) var(--m-ease-out) backwards; }
+/* Two delays: the entrance (staggered) and the selection pop (at once). One animation ignores the second. */
+.m-cascade > :nth-child(2) { animation-delay: 30ms, 0ms; }
+.m-cascade > :nth-child(3) { animation-delay: 60ms, 0ms; }
+.m-cascade > :nth-child(4) { animation-delay: 90ms, 0ms; }
+.m-cascade > :nth-child(5) { animation-delay: 120ms, 0ms; }
+.m-cascade > :nth-child(6) { animation-delay: 150ms, 0ms; }
+.m-cascade > :nth-child(7) { animation-delay: 180ms, 0ms; }
+.m-cascade > :nth-child(n + 8) { animation-delay: 210ms, 0ms; }
+/* A choice pops the moment it becomes selected (the animation starts when the rule starts to match: no remount,
+   so focus stays). Works for role=radio buttons and for labels around a radio. Inside a cascade the entrance stays
+   first in the list under the same name, so unselecting a choice does not replay its entrance. */
+.m-select:is([aria-checked="true"], :has(input:checked)) { animation: m-pop var(--m-panel) var(--m-ease-out); }
+.m-cascade > .m-select:is([aria-checked="true"], :has(input:checked)) {
+  animation: m-cascade var(--m-panel) var(--m-ease-out) backwards, m-pop var(--m-panel) var(--m-ease-out);
+}
+/* Stepper: the circle that becomes current springs after the line reaches it, and sends out two rings. */
+.m-step-on { position: relative; animation: m-step-on 520ms var(--m-ease-out) 220ms backwards; }
+.m-step-on::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--color-brand-burgundy, #7a1f2b);
+  animation: m-ping 1.1s var(--m-ease-out) 2 520ms both; pointer-events: none;
+}
+.m-step-done { animation: m-pop var(--m-panel) var(--m-ease-out); }
+/* A step card that was just completed glows olive once. */
+.m-done-glow { animation: m-done-glow 900ms var(--m-ease-out); }
+
 /* Press feedback for cards and buttons (the hover lift is in each component). */
 .m-press { transition: transform var(--m-fast) var(--m-ease-out), translate var(--m-base) var(--m-ease-out), opacity var(--m-fast), box-shadow var(--m-base) var(--m-ease-out), background-color var(--m-base), color var(--m-base), border-color var(--m-base); }
 .m-press:active { transform: scale(0.98); }
@@ -97,7 +132,7 @@
 /* Reduced motion: no movement, the final state at once -------------------- */
 @media (prefers-reduced-motion: reduce) {
   .m-enter, .m-enter-down, .m-fade, .m-stagger > *, .m-overlay, .m-dialog, .m-pop, .m-pop-in, .m-swing, .m-hop,
-  .m-flash, .m-glow, .m-ping-twice, .m-tick-up, .m-tick-down, .m-fill-x, .m-draw :is(path, polyline) {
+  .m-flash, .m-glow, .m-ping-twice, .m-cascade > *, .m-select, .m-step-on, .m-step-on::after, .m-step-done, .m-done-glow, .m-tick-up, .m-tick-down, .m-fill-x, .m-draw :is(path, polyline) {
     animation: none !important;
   }
   .m-exit { animation-duration: 1ms !important; }

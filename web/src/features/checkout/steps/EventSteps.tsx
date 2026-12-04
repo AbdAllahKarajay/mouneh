@@ -2,7 +2,8 @@
  * @component EventInfoStep, EventDateStep
  * @feature checkout
  * @purpose Event order: step 1 type / guests / phone / zone + address / notes, step 2 event date and time.
- * @rules - Figma has one «عنوان وموقع المناسبة (منطقة خدمة)» field; the API needs delivery_zone_id + event_address, so the
+ * @rules - Motion: event types arrive one by one (m-cascade); the picked one pops (m-select).
+ *        - Figma has one «عنوان وموقع المناسبة (منطقة خدمة)» field; the API needs delivery_zone_id + event_address, so the
  *          zone is a select next to it (ك5).
  *        - A date before the earliest one (longest lead time) opens the designed «الموعد غير متاح» popup.
  *        - What is typed is kept across a refresh until the order is placed (useFormDraft, keepOnUnmount).
@@ -55,11 +56,11 @@ function InfoForm({ value, onZone, onSubmit, zones }: InfoProps & { zones: Deliv
     <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
       <fieldset aria-describedby={errors.event_type ? "event-type-error" : undefined}>
         <legend className="text-lg leading-[22px] font-normal">{L.type}</legend>
-        <div className="mt-3 flex flex-wrap gap-2.5">
+        <div className="m-cascade mt-3 flex flex-wrap gap-2.5">
           {(Object.keys(EVENT_TYPE_LABELS) as EventType[]).map((type) => (
             <label
               key={type}
-              className="flex h-[45px] cursor-pointer items-center rounded-full border border-(--b-stroke) bg-(--b-field) px-[18px] text-base leading-none font-light transition-colors has-checked:border-brand-burgundy has-checked:bg-brand-burgundy has-checked:text-brand-cream has-focus-visible:ring-2 has-focus-visible:ring-brand-orange"
+              className="m-select flex h-[45px] cursor-pointer items-center rounded-full border border-(--b-stroke) bg-(--b-field) px-[18px] text-base leading-none font-light transition-colors has-checked:border-brand-burgundy has-checked:bg-brand-burgundy has-checked:text-brand-cream has-focus-visible:ring-2 has-focus-visible:ring-brand-orange"
             >
               <input type="radio" value={type} className="sr-only" {...register("event_type")} />
               {EVENT_TYPE_LABELS[type]}

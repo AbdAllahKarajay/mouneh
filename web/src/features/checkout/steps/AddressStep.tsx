@@ -2,7 +2,8 @@
  * @component AddressStep
  * @feature checkout
  * @purpose Regular order, step 1: pick a saved address (zone fee shown) or add a new one.
- * @rules The fee comes from the address zone. An address whose zone is no longer served opens the zone popup on preview.
+ * @rules Motion: the saved addresses arrive one by one (m-cascade); the picked one pops (ChoiceCard).
+ *        The fee comes from the address zone. An address whose zone is no longer served opens the zone popup on preview.
  *        The default (or first) address is preselected by CheckoutFlow. «اسم العنوان» of Figma has no API field (ك1).
  * @data GET /me/addresses, GET /delivery-zones
  * @used-by CheckoutFlow
@@ -69,7 +70,7 @@ function AddressPicker({ selected: current, adding, onAddingChange: setAdding, o
         if (current) onSubmit(current)
       }}
     >
-      <div role="radiogroup" aria-label={CHECKOUT_LABELS.title} className="flex flex-col gap-4">
+      <div role="radiogroup" aria-label={CHECKOUT_LABELS.title} className="m-cascade flex flex-col gap-4">
         {addresses.length === 0 && <p className="text-base font-light text-(--b-text-soft)">{L.none}</p>}
         {addresses.map((address) => {
           const addressZone = zoneOf(address, zones)

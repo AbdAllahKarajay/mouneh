@@ -12,6 +12,7 @@ import { Link } from "react-router-dom"
 
 import { orderDetailsPath } from "@/app/router/paths"
 import { cn } from "@/lib/utils"
+import { SectionHead } from "@/features/dashboard-home/components/SectionHead"
 import { dashboardHomeLabels as L } from "@/features/dashboard-home/labels"
 import type { DashboardSummary } from "@/features/dashboard-home/types/dashboard.types"
 import { EmptyState } from "@/shared/components/empty-state/EmptyState"
@@ -38,11 +39,8 @@ export function UpcomingTimeline({ upcoming, canOpen }: { upcoming: Upcoming; ca
   const tomorrow = isoDay(1)
 
   return (
-    <section className="flex flex-col rounded-[22px] border border-[var(--brand-stroke)] bg-card p-4 sm:p-5">
-      <h2 className="flex items-center gap-2 text-xl font-bold">
-        <CalendarDaysIcon className="size-5 text-primary" aria-hidden="true" />
-        {L.upcoming.title}
-      </h2>
+    <section aria-labelledby="home-upcoming" className="flex flex-col rounded-[22px] border border-[var(--brand-stroke)] bg-card p-4 sm:p-5">
+      <SectionHead id="home-upcoming" title={L.upcoming.title} />
       {days.length === 0 ? (
         <EmptyState bordered={false} icon={CalendarDaysIcon} title={L.upcoming.empty} className="p-4" />
       ) : (

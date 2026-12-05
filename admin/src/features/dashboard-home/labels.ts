@@ -25,6 +25,7 @@ export const dashboardHomeLabels = {
     title: "بدها منك هلق",
     open: "افتح",
     allClear: "ولا شي هون، تمام.",
+    allPending: "كل الطلبات الجديدة",
   },
   timeline: {
     today: "اليوم",
@@ -47,7 +48,7 @@ export const dashboardHomeLabels = {
   },
   recent: {
     title: "أحدث الطلبات",
-    viewAll: "كل الطلبات",
+    viewAll: "عرض الكل",
     orderNumber: "رقم الطلب",
     customer: "العميل",
     grandma: "الجدة",

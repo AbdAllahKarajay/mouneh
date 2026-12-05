@@ -12,10 +12,11 @@
  *          products.view, subscriptions.view). Part A pages are linked without filters.
  *        - No local aggregation: every number comes from the Backend.
  *        - Does not import other features; order display comes from shared/order-display.
- * @layout Website-inspired composition (docs/DESIGN_DIRECTION.md §3): WelcomeBanner (greeting, today's summary,
- *         shortcuts) → PulseStrip (the five numbers) → AttentionBoard «بدها منك هلق» beside UpcomingTimeline →
- *         latest orders. Blocks rise in one after the other.
- * @uses WelcomeBanner, PulseStrip, AttentionBoard, UpcomingTimeline, DataTable, order display badges,
+ * @layout Website-inspired composition (docs/DESIGN_DIRECTION.md §3): WelcomeBanner (like the website account
+ *         header) → PulseStrip (sand band like the website FeaturesStrip) → AttentionBoard «بدها منك هلق» beside
+ *         UpcomingTimeline → latest orders (first 6; the board already holds the open ones). Section titles use
+ *         SectionHead (website section title + light «عرض الكل» link). Blocks rise in one after the other.
+ * @uses WelcomeBanner, PulseStrip, SectionHead, AttentionBoard, UpcomingTimeline, DataTable, order display badges,
  *       usePermission, useAuth, LoadingState, ErrorState, EmptyState
  * @used-by router.tsx (/admin)
  * @spec concept.md §14 · swagger GET /admin/dashboard
@@ -37,9 +38,9 @@ import { Link } from "react-router-dom"
 
 import { PERMISSIONS } from "@/app/config/permissions-config"
 import { orderDetailsPath, ROUTES } from "@/app/router/paths"
-import { Button } from "@/components/ui/button"
 import { AttentionBoard } from "@/features/dashboard-home/components/AttentionBoard"
 import { PulseStrip, type PulseItem } from "@/features/dashboard-home/components/PulseStrip"
+import { SectionHead } from "@/features/dashboard-home/components/SectionHead"
 import { UpcomingTimeline } from "@/features/dashboard-home/components/UpcomingTimeline"
 import { WelcomeBanner, type Shortcut } from "@/features/dashboard-home/components/WelcomeBanner"
 import { useDashboardSummary } from "@/features/dashboard-home/hooks/useDashboardSummary"
@@ -57,6 +58,8 @@ import { OrderStatusBadge, PaymentStatusBadge } from "@/shared/order-display/Ord
 import { GiftIndicator, OrderTypeBadge, ScheduledIndicator } from "@/shared/order-display/OrderTypeIndicators"
 
 const col = createDataTableColumnHelper<DashboardOrder>()
+/** The board above already lists the open orders; the latest list stays short (display only). */
+const LATEST_ROWS = 6
 
 type Access = { orders: boolean; products: boolean; subscriptions: boolean; boxes: boolean; customers: boolean }
 
@@ -181,27 +184,21 @@ export function DashboardHomePage() {
         />
         {data.stats && <PulseStrip items={pulseItems(data.stats, access)} />}
         {(data.attention || data.upcoming) && (
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="grid items-start gap-4 md:gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             {data.attention && <AttentionBoard attention={data.attention} canOpen={access.orders} />}
             {data.upcoming && <UpcomingTimeline upcoming={data.upcoming} canOpen={access.orders} />}
           </div>
         )}
         {data.latest_orders && (
-          <section className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 text-xl font-bold">
-                <ShoppingBagIcon className="size-5 text-primary" aria-hidden="true" />
-                {L.recent.title}
-              </h2>
-              {access.orders && (
-                <Button asChild variant="outline" size="sm">
-                  <Link to={ROUTES.orders}>{L.recent.viewAll}</Link>
-                </Button>
-              )}
-            </div>
+          <section aria-labelledby="home-latest" className="flex flex-col gap-4">
+            <SectionHead
+              id="home-latest"
+              title={L.recent.title}
+              link={access.orders ? { to: ROUTES.orders, label: L.recent.viewAll } : undefined}
+            />
             <DataTable
               columns={recentColumns}
-              data={data.latest_orders}
+              data={data.latest_orders.slice(0, LATEST_ROWS)}
               getRowId={(order) => order.id}
               emptyIcon={ShoppingBagIcon}
               emptyTitle={L.recent.empty}
@@ -212,5 +209,5 @@ export function DashboardHomePage() {
     )
   }
 
-  return <div className="m-stagger flex flex-1 flex-col gap-5 p-4 md:gap-6 md:p-6">{content}</div>
+  return <div className="m-stagger flex flex-1 flex-col gap-5 p-4 md:gap-7 md:p-6 lg:p-8">{content}</div>
 }

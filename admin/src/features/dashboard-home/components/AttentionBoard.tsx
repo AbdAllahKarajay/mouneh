@@ -6,14 +6,17 @@
  * @props attention (the three lists), canOpen (orders.view).
  * @rules Opens on the first group that has orders. A tab is presentation state only (no filter, no URL).
  *        An empty group says so in one calm line. Lines rise in one by one when the tab changes.
+ * @look Website: SectionHead with a light «كل الطلبات الجديدة» link; tabs like the website FilterTabs
+ *       (cream bar, paper tabs, burgundy active, light text).
  * @used-by DashboardHomePage
  */
-import { CalendarClockIcon, CalendarDaysIcon, ChevronLeftIcon, ClockIcon, TriangleAlertIcon } from "lucide-react"
+import { CalendarClockIcon, CalendarDaysIcon, ChevronLeftIcon, ClockIcon } from "lucide-react"
 import { useState } from "react"
 import { Link } from "react-router-dom"
 
-import { orderDetailsPath } from "@/app/router/paths"
+import { orderDetailsPath, ROUTES } from "@/app/router/paths"
 import { cn } from "@/lib/utils"
+import { SectionHead } from "@/features/dashboard-home/components/SectionHead"
 import { dashboardHomeLabels as L } from "@/features/dashboard-home/labels"
 import type { DashboardOrder, DashboardSummary } from "@/features/dashboard-home/types/dashboard.types"
 import { displayValue, formatDate } from "@/shared/lib/format/date"
@@ -32,12 +35,13 @@ export function AttentionBoard({ attention, canOpen }: { attention: Attention; c
   const current = groups.find((g) => g.id === picked) ?? groups.find((g) => g.orders.length > 0) ?? groups[0]
 
   return (
-    <section className="flex flex-col rounded-[22px] border border-[var(--brand-stroke)] bg-card p-4 sm:p-5">
-      <h2 className="flex items-center gap-2 text-xl font-bold">
-        <TriangleAlertIcon className="size-5 text-warning" aria-hidden="true" />
-        {L.board.title}
-      </h2>
-      <div role="tablist" aria-label={L.board.title} className="mt-4 flex flex-wrap gap-2 rounded-[14px] border border-[var(--brand-stroke)] bg-[var(--brand-paper)] p-1.5">
+    <section aria-labelledby="home-board" className="flex flex-col rounded-[22px] border border-[var(--brand-stroke)] bg-card p-4 sm:p-5">
+      <SectionHead
+        id="home-board"
+        title={L.board.title}
+        link={canOpen ? { to: `${ROUTES.orders}?status=pending`, label: L.board.allPending } : undefined}
+      />
+      <div role="tablist" aria-label={L.board.title} className="mt-4 flex flex-wrap gap-2 rounded-[14px] border border-[var(--brand-stroke)] bg-[var(--brand-cream)] p-2">
         {groups.map(({ id, label, icon: Icon, orders }) => {
           const active = id === current.id
           return (
@@ -48,8 +52,8 @@ export function AttentionBoard({ attention, canOpen }: { attention: Attention; c
               aria-selected={active}
               onClick={() => setPicked(id)}
               className={cn(
-                "m-press flex min-h-10 min-w-fit grow basis-0 items-center justify-center gap-2 rounded-[10px] px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                active ? "bg-primary text-primary-foreground" : "bg-[var(--brand-cream)] text-foreground hover:bg-[var(--brand-cream)]/70"
+                "m-press flex min-h-10 min-w-fit grow basis-0 items-center justify-center gap-2 rounded-[8px] px-3 text-sm font-light outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:basis-full",
+                active ? "bg-primary text-primary-foreground" : "bg-[var(--brand-paper)] text-foreground hover:bg-[var(--brand-paper)]/70"
               )}
             >
               <Icon className="size-4" aria-hidden="true" />

@@ -1,19 +1,21 @@
 /**
- * @component Field, TextField, PhoneField, TextArea, SelectField, Switch, RadioDot
+ * @component Field, TextField, PasswordField, PhoneField, TextArea, SelectField, Switch, RadioDot
  * @module shared/ui
  * @purpose Figma checkout form controls: label (Regular 18) + 52px field (radius 10, 1px --b-stroke, --b-field) + field error.
  * @rules - Uncontrolled, wired with react-hook-form `register` (ref passed as a prop, React 19).
  *        - Focus border brand-orange, invalid border burgundy (not designed; same choice as the auth screens, ف5).
  *        - Switch: olive when on, knob at the end side when on (left in RTL, as drawn in Figma).
  *        - PhoneField only lets a phone number be typed (shared/lib/phone).
+ *        - PasswordField: the eye at the inline end shows / hides the password (crossed eye while hidden), burgundy, as
+ *          in the auth screens; the caller gives the two button labels.
  *        - Motion: field errors rise in; the Switch knob slides (inline end when on, RTL aware); the radio dot grows in.
- * @used-by features/checkout steps
+ * @used-by features/checkout steps, features/account (profile dialogs)
  * @spec Figma «إتمام الطلب» (إضافة عنوان، إرسال كهدية، بيانات الشحن، معلومات المناسبة)
  */
 import "@/shared/styles/b-tokens.css"
 import "@/shared/styles/motion.css"
-import { useId, type ComponentProps, type ReactNode } from "react"
-import { ChevronDown } from "lucide-react"
+import { useId, useState, type ComponentProps, type ReactNode } from "react"
+import { ChevronDown, Eye, EyeOff } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { cleanPhoneEvent } from "@/shared/lib/phone-event"
 
@@ -48,6 +50,27 @@ export function Field({ label, error, className, children }: FieldProps) {
 
 export function TextField({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(control, "h-[52px]", className)} {...props} />
+}
+
+type PasswordFieldProps = Omit<ComponentProps<"input">, "type"> & { showLabel: string; hideLabel: string }
+
+export function PasswordField({ className, showLabel, hideLabel, ...props }: PasswordFieldProps) {
+  const [visible, setVisible] = useState(false)
+  const Icon = visible ? Eye : EyeOff
+  return (
+    <div className="relative">
+      <TextField type={visible ? "text" : "password"} className={cn("pe-12", className)} {...props} />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? hideLabel : showLabel}
+        aria-pressed={visible}
+        className="absolute end-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-brand-burgundy outline-none transition-colors hover:bg-brand-sand/60 focus-visible:ring-2 focus-visible:ring-brand-orange"
+      >
+        <Icon key={String(visible)} aria-hidden="true" className="m-fade size-[18px]" />
+      </button>
+    </div>
+  )
 }
 
 export function PhoneField({ className, onChange, ...props }: ComponentProps<"input">) {

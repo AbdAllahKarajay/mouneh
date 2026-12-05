@@ -3,6 +3,7 @@
  * @feature account
  * @purpose The three profile actions. Not designed in Figma: they follow the account dialog style (ط1).
  * @rules - Name: 1–100 each. Phone: OTP sent to the new number, resend after 45 s. Password: current + new + confirm (8–128).
+ *        - The three password fields have the eye (crossed while hidden) to show / hide what is typed (PasswordField).
  *        - A saved change updates the session user (header greeting). Wrong current password (400) goes under its field.
  *        - Profile form details stay in memory.
  * @data accountApi, useAuthStore.setUser
@@ -21,7 +22,7 @@ import { isValidPhone, toApiPhone } from "@/shared/lib/phone"
 import { useCountdown } from "@/shared/lib/useCountdown"
 import type { OtpSentResponse, User } from "@/shared/types/api"
 import { FormAlert } from "@/shared/ui/feedback"
-import { Field, PhoneField, TextField } from "@/shared/ui/form"
+import { Field, PasswordField, PhoneField, TextField } from "@/shared/ui/form"
 import { DialogButton, IconDialog } from "@/shared/ui/IconDialog"
 import { OtpCodeInput } from "@/shared/ui/OtpCodeInput"
 import { OtpToast } from "@/shared/ui/OtpToast"
@@ -297,13 +298,13 @@ function PasswordForm({ onClose, onSaved }: DialogProps) {
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
       <Field label={L.currentPassword} error={errors.current_password?.message}>
-        {(ids) => <TextField type="password" autoComplete="current-password" {...ids} {...register("current_password")} />}
+        {(ids) => <PasswordField autoComplete="current-password" showLabel={L.showPassword} hideLabel={L.hidePassword} {...ids} {...register("current_password")} />}
       </Field>
       <Field label={L.newPassword} error={errors.password?.message}>
-        {(ids) => <TextField type="password" autoComplete="new-password" {...ids} {...register("password")} />}
+        {(ids) => <PasswordField autoComplete="new-password" showLabel={L.showPassword} hideLabel={L.hidePassword} {...ids} {...register("password")} />}
       </Field>
       <Field label={L.confirmPassword} error={errors.confirm_password?.message}>
-        {(ids) => <TextField type="password" autoComplete="new-password" {...ids} {...register("confirm_password")} />}
+        {(ids) => <PasswordField autoComplete="new-password" showLabel={L.showPassword} hideLabel={L.hidePassword} {...ids} {...register("confirm_password")} />}
       </Field>
       {formError && <FormAlert>{formError}</FormAlert>}
       <Buttons submitLabel={L.save} loading={isSubmitting} onCancel={onClose} />

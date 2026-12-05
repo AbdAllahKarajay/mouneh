@@ -43,6 +43,8 @@ export const ACCOUNT_LABELS = {
     currentPassword: "كلمة المرور الحالية",
     newPassword: "كلمة المرور الجديدة",
     confirmPassword: "تأكيد كلمة المرور",
+    showPassword: "إظهار كلمة المرور",
+    hidePassword: "إخفاء كلمة المرور",
   },
   saved: {
     profile: "تم حفظ بياناتك.",

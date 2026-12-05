@@ -8,10 +8,10 @@
  *          its edges also fade out (radial mask) to hide the tiny color shift of the encoding. Logo square up to 460px.
  *        - Files in public/splash: splash.webm (VP9, 720px, ~80KB) first, splash.mp4 (H.264) for Safari, and
  *          splash-poster.webp (the last frame). Converted from the designer's 1080px MP4 (813KB), no sound.
- *        - Timing: the 2s video plays once, holds 300ms, then the screen fades out (420ms) while the logo grows a little.
- *          A click, «تخطّي» or Escape ends it at once. Safety: 4.5s at most; if the video cannot play (error, autoplay
- *          refused) the still logo shows for 900ms instead.
- *        - prefers-reduced-motion: the still logo for 700ms, then a plain fade.
+ *        - Timing (~4s, long enough to see the logo, Farah 2026-12-06): the 2s video plays once, the finished logo holds
+ *          1.4s, then the screen fades out (650ms) while the logo grows a little. A click, «تخطّي» or Escape ends it at
+ *          once. Safety: 7s at most; if the video cannot play (error, autoplay refused) the still logo shows for 1.8s.
+ *        - prefers-reduced-motion: the still logo for 1.5s, then a plain fade.
  *        - The page under it is already rendering; page scroll is locked while it shows. finishSplash() lets the
  *          chat pill and others start after it.
  * @used-by features/header-actions/HeaderActions (mounted on every page through the Navbar)
@@ -24,11 +24,11 @@ import { cn } from "@/lib/utils"
 import { SPLASH_LABELS as L } from "./labels"
 import { finishSplash, splashPending } from "./splash-state"
 
-const HOLD_MS = 300
-const LEAVE_MS = 420
-const MAX_MS = 4500
-const STILL_MS = 900
-const REDUCED_MS = 700
+const HOLD_MS = 1400
+const LEAVE_MS = 650
+const MAX_MS = 7000
+const STILL_MS = 1800
+const REDUCED_MS = 1500
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -47,7 +47,7 @@ export function Splash() {
     const root = document.documentElement
     const overflow = root.style.overflow
     root.style.overflow = "hidden"
-    const safety = window.setTimeout(() => setLeaving(true), still ? REDUCED_MS : MAX_MS)
+    const safety = window.setTimeout(() => setLeaving(true), MAX_MS)
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && setLeaving(true)
     window.addEventListener("keydown", onKey)
     if (!still) video.current?.play().catch(() => setStill(true))

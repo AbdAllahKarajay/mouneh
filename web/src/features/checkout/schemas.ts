@@ -6,7 +6,7 @@
 import { z } from "zod"
 import { today } from "@/shared/lib/format"
 import { isValidPhone } from "@/shared/lib/phone"
-import { cardDigits, expiryInPast, passesLuhn } from "./lib/card"
+import { cardDigits } from "./lib/card"
 import { CHECKOUT_LABELS, EVENT_TYPE_LABELS } from "./labels"
 
 const v = CHECKOUT_LABELS.validation
@@ -84,17 +84,11 @@ export type GiftValues = z.infer<typeof localGiftSchema>
 
 const c = CHECKOUT_LABELS.card.errors
 
-/** Electronic payment card. Checked in the browser only: these values are never sent to the backend. */
+/** Electronic payment card. Checked in the browser only (light checks, the card is not real): never sent to the backend. */
 export const cardSchema = z.object({
-  holder: z.string().trim().min(1, c.holder).max(100, v.tooLong),
-  number: z
-    .string()
-    .refine((n) => cardDigits(n).length === 16, c.numberLength)
-    .refine((n) => cardDigits(n).length !== 16 || passesLuhn(cardDigits(n)), c.numberInvalid),
-  expiry: z
-    .string()
-    .regex(/^(0[1-9]|1[0-2])\/\d{2}$/, c.expiry)
-    .refine((e) => !expiryInPast(e), c.expired),
+  holder: z.string().trim().min(1, c.holder),
+  number: z.string().refine((n) => cardDigits(n).length === 16, c.numberLength),
+  expiry: z.string().min(1, c.expiry),
   cvv: z.string().regex(/^\d{3,4}$/, c.cvv),
 })
 export type CardValues = z.infer<typeof cardSchema>

@@ -146,9 +146,7 @@ export const CHECKOUT_LABELS = {
     errors: {
       holder: "اكتب اسم حامل البطاقة.",
       numberLength: "رقم البطاقة لازم يكون 16 رقم.",
-      numberInvalid: "رقم البطاقة غير صحيح، تأكد منه.",
       expiry: "اختار تاريخ الانتهاء.",
-      expired: "البطاقة منتهية الصلاحية.",
       cvv: "رمز الأمان 3 أو 4 أرقام.",
     },
   },

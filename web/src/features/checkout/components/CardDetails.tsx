@@ -6,7 +6,8 @@
  *          Part A), copied here so A's file stays untouched. Hex values swapped for the B tokens.
  *        - Wired to the PaymentStep form (react-hook-form + cardSchema). The values stay in the browser: they are
  *          never sent to the backend, never saved to the draft or storage.
- *        - Card number: digits only, a space every 4 digits while typing. CVV: digits only, hidden.
+ *        - Light checks only (the card is not real, Farah 2026-12-05): name required, card number 16 digits (no Luhn),
+ *          expiry picked, CVV 3–4 digits. Card number: digits only, a space every 4 while typing. CVV: digits only, hidden.
  *        - Expiry: month / year picker as in the subscription screen (past months disabled), stored as "MM/YY".
  *        - Errors under each field (role=alert, rise in like the other checkout fields).
  * @used-by PaymentStep

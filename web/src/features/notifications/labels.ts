@@ -1,6 +1,6 @@
 /**
  * @module features/notifications/labels
- * @purpose Arabic UI text of the notifications page (not designed; events from concept §3.9-هـ).
+ * @purpose Arabic UI text of the notifications page (Figma «الإشعارات»; type titles from concept §3.9-هـ).
  */
 import type { NotificationType } from "@/shared/types/api"
 
@@ -21,12 +21,21 @@ export const NOTIFICATIONS_LABELS = {
   all: "الكل",
   unread: "غير مقروءة",
   new: "جديد",
-  markAll: "تعليم الكل كمقروء",
+  markAll: "تحديد الكل كمقروء",
   markError: "تعذّر تحديث الإشعار. حاول مرة أخرى.",
   today: "اليوم",
   yesterday: "أمس",
-  empty: "ما في إشعارات لسا. بنخبرك بكل جديد عن طلباتك.",
-  emptyUnread: "قرأت كل إشعاراتك.",
+  empty: "لا يوجد إشعارات",
+  emptyUnread: "لا يوجد إشعارات غير مقروءة",
+  justNow: "الآن",
+  /** "منذ 10 دقائق", "منذ ساعتين" (Figma); Arabic number agreement. */
+  ago: (n: number, unit: "minute" | "hour") => {
+    const [one, two, few, many] =
+      unit === "minute" ? ["دقيقة", "دقيقتين", "دقائق", "دقيقة"] : ["ساعة", "ساعتين", "ساعات", "ساعة"]
+    return `منذ ${n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${many}`}`
+  },
+  /** "أمس، 10:30 ص" */
+  dayTime: (day: string, time: string) => `${day}، ${time}`,
   pages: "صفحات الإشعارات",
   types,
 } as const

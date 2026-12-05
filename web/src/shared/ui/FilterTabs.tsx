@@ -8,7 +8,7 @@
  *          that is again filled edge to edge, instead of squeezing the text or scrolling. Below sm two per row
  *          (four tabs = 2 + 2, not 3 + 1).
  *        Motion: colors cross-fade (220ms) and the button presses in (m-press).
- * @used-by MySubscriptionsPage, OrdersPage, NotificationsPage
+ * @used-by MySubscriptionsPage, OrdersPage
  * @spec Figma «اشتراكاتي»
  */
 import "@/shared/styles/b-tokens.css"

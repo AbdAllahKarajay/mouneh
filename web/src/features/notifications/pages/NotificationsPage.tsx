@@ -2,31 +2,36 @@
  * @page NotificationsPage
  * @feature notifications
  * @purpose In-app notifications, a page of its own opened from the header bell: all / unread, grouped by day, read state and link to the order.
- * @rules - Texts come from the backend (Arabic). Icon and title depend on the notification type only.
+ * @rules - Layout as Figma «الإشعارات» (Desktop UI): header (88px sand bell circle, title Bold 32, subtitle Light 16);
+ *          cream box (1320 max, radius 24, 1px stroke, padding 30/24/24, gap 21) with the tabs and «تحديد الكل كمقروء»
+ *          on one row, day labels, cards and pagination. Empty: bell-off circle + «لا يوجد إشعارات» (Bold 32).
+ *        - Card: radius 15, 1px stroke, padding 17/18, gap 16; unread = sand card + cream 51px icon box + burgundy dot at
+ *          the end; read = cream card + sand icon box. Title Bold 20 (type title), message Light 16, time Light 12:
+ *          «منذ 10 دقائق» today, «أمس، 10:30 ص» before.
+ *        - Texts come from the backend (Arabic). Icon and title depend on the notification type only.
  *        - Motion: the cards come in one after another when the page, tab or page number changes (not on a refetch); a
- *          read card changes color smoothly; the «جديد» dot rings twice then stays still.
- *        - Opening one marks it as read. «تعليم الكل كمقروء» covers the unread ones on this page (no bulk endpoint);
- *          it is a light text action at the end of the first day heading, shown only while this page has unread ones
- *          (list-header bulk action, as in PatternFly / Courier notification centers), so the tabs keep a row of their own.
- *        - Subscription notifications open «اشتراكاتي» (Part A). Not designed in Figma: built from the site's cards, title and banner.
+ *          read card changes color smoothly; the unread dot rings twice then stays still.
+ *        - Opening one marks it as read. «تحديد الكل كمقروء» covers the unread ones on this page (no bulk endpoint); it
+ *          stays in place and is disabled when this page has none (as in the empty frame).
+ *        - Subscription notifications open «اشتراكاتي» (Part A).
  *        Not in the account menu (Farah, 2026-12-03), although concept §3.9-هـ lists it inside the account.
  *        Filter and page live in the URL (?status=unread&page=).
  * @data shared/notifications
  * @used-by router (/notifications), header bell
- * @spec concept §3.9-هـ, §27 · swagger Notification
+ * @spec concept §3.9-هـ, §27 · swagger Notification · Figma «الإشعارات»
  */
 import "@/shared/styles/motion.css"
 import "@/shared/styles/b-tokens.css"
 import {
-  BellRing,
-  CalendarClock,
+  Bell,
+  BellOff,
+  CalendarDays,
+  CalendarX,
   CheckCheck,
-  ChevronLeft,
   CircleX,
   CreditCard,
+  Heart,
   Package,
-  PackageCheck,
-  ShoppingBag,
   type LucideIcon,
 } from "lucide-react"
 import { useNavigate, useSearchParams } from "react-router-dom"
@@ -38,19 +43,18 @@ import type { Notification, NotificationType } from "@/shared/types/api"
 import { Pagination } from "@/shared/ui/Pagination"
 import { FormAlert } from "@/shared/ui/feedback"
 import { QueryGate } from "@/shared/ui/QueryGate"
-import { FilterTabs } from "@/shared/ui/FilterTabs"
 import { NOTIFICATIONS_LABELS as L } from "../labels"
 import { NotificationsSkeleton } from "../components/NotificationsSkeleton"
 
 const PAGE_SIZE = 10
 
-const TYPES: Record<NotificationType, { icon: LucideIcon; tone: string }> = {
-  order_status_changed: { icon: ShoppingBag, tone: "bg-brand-sand text-brand-burgundy" },
-  payment_requested: { icon: CreditCard, tone: "bg-(--b-notice) text-(--b-notice-text)" },
-  order_rejected: { icon: CircleX, tone: "bg-brand-burgundy/12 text-brand-burgundy" },
-  subscription_delivery_upcoming: { icon: CalendarClock, tone: "bg-(--b-notice) text-(--b-notice-text)" },
-  subscription_activated: { icon: PackageCheck, tone: "bg-brand-olive/18 text-brand-olive" },
-  subscription_ended: { icon: Package, tone: "bg-brand-sand text-(--b-text-soft)" },
+const ICONS: Record<NotificationType, LucideIcon> = {
+  order_status_changed: Package,
+  payment_requested: CreditCard,
+  order_rejected: CircleX,
+  subscription_delivery_upcoming: CalendarDays,
+  subscription_activated: Heart,
+  subscription_ended: CalendarX,
 }
 
 export function NotificationsPage() {
@@ -76,84 +80,82 @@ export function NotificationsPage() {
 
   return (
     <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) pb-14">
-      <Container className="m-enter max-w-[1080px] pt-6 lg:pt-12">
-        <header className="relative flex min-h-[110px] items-center gap-5 overflow-hidden md:min-h-[155px]">
-          <span className="grid size-16 shrink-0 place-items-center rounded-full bg-brand-sand text-brand-burgundy md:size-[108px]">
-            <BellRing className="size-7 md:size-10" strokeWidth={1.5} aria-hidden="true" />
+      <Container className="m-enter max-w-[1440px] pt-6 lg:px-[60px] lg:pt-10">
+        <header className="flex min-h-[120px] items-center gap-4 py-1 md:gap-5">
+          <span className="grid size-16 shrink-0 place-items-center rounded-full bg-brand-sand text-brand-burgundy md:size-[88px]">
+            <Bell className="size-7 md:size-9" strokeWidth={1.75} aria-hidden="true" />
           </span>
-          <div className="relative z-10 min-w-0">
-            <h1 id="notifications-title" className="text-[32px] leading-tight font-bold text-brand-burgundy md:text-[40px]">
+          <div className="min-w-0">
+            <h1 id="notifications-title" className="text-[28px] leading-none font-bold text-brand-burgundy md:text-[32px]">
               {L.title}
             </h1>
-            <p className="mt-2 text-base leading-tight font-light text-(--b-text-subtle) md:text-lg">
+            <p className="mt-2.5 text-base leading-tight font-light text-(--b-text-subtle)">
               {unread ? L.unreadSubtitle(unread) : L.subtitle}
             </p>
           </div>
-          <img
-            src="/images/account-banner.webp"
-            alt=""
-            className="absolute end-0 top-0 hidden h-full w-[550px] object-cover object-left md:block"
-            width={1095}
-            height={307}
-          />
         </header>
 
         <section
           aria-labelledby="notifications-title"
-          className="mt-5 rounded-[22px] border border-(--b-stroke) bg-brand-cream/60 p-4 sm:p-5"
+          className="mt-5 flex flex-col gap-[21px] rounded-[24px] border border-(--b-stroke) bg-brand-cream px-4 pt-6 pb-5 sm:px-6 sm:pt-[30px] sm:pb-6"
         >
-          <FilterTabs
-            label={L.filters}
-            items={[false, true] as const}
-            value={unreadOnly}
-            onChange={(value) => show(value)}
-            render={(value) => (value ? `${L.unread}${unread ? ` (${unread})` : ""}` : L.all)}
-          />
-          {markRead.isError && <FormAlert className="mt-3">{L.markError}</FormAlert>}
-
-          <div className="mt-3">
-            <QueryGate queries={[list]} skeleton={<NotificationsSkeleton />}>
-              {() =>
-                items.length === 0 ? (
-                  <div key={String(unreadOnly)} className="m-enter flex flex-col items-center gap-4 py-14 text-center">
-                    <span className="grid size-[63px] place-items-center rounded-full bg-brand-sand text-brand-burgundy">
-                      <BellRing className="size-7" strokeWidth={1.6} aria-hidden="true" />
-                    </span>
-                    <p className="text-lg font-light text-(--b-text-soft)">{unreadOnly ? L.emptyUnread : L.empty}</p>
-                  </div>
-                ) : (
-                  <div key={`${unreadOnly}-${page}`}>
-                    {groupByDay(items).map(([day, group], index) => (
-                      <section key={day} aria-label={dayTitle(day)} className="mt-4 first:mt-0">
-                        <div className="mb-2.5 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                          <h2 className="text-sm leading-none font-light text-(--b-text-subtle)">{dayTitle(day)}</h2>
-                          {index === 0 && unreadIds.length > 0 && (
-                            <button
-                              type="button"
-                              disabled={markRead.isPending}
-                              onClick={() => markRead.mutate(unreadIds)}
-                              className="flex min-h-8 items-center gap-1.5 rounded-sm px-1 text-sm leading-none font-normal text-brand-burgundy outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand-orange disabled:opacity-50"
-                            >
-                              <CheckCheck className="size-4" aria-hidden="true" />
-                              {L.markAll}
-                            </button>
-                          )}
-                        </div>
-                        <ul className="m-stagger flex flex-col gap-2.5">
-                          {group.map((n) => (
-                            <NotificationCard key={n.id} notification={n} onOpen={() => open(n)} />
-                          ))}
-                        </ul>
-                      </section>
-                    ))}
-                    <div className="mt-5 flex justify-center">
-                      <Pagination label={L.pages} page={page} pages={list.data?.meta.total_pages ?? 1} onPage={(next) => show(unreadOnly, next)} />
-                    </div>
-                  </div>
-                )
-              }
-            </QueryGate>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div role="group" aria-label={L.filters} className="flex gap-1 rounded-[12px] border border-(--b-stroke) bg-brand-sand p-1">
+              {([false, true] as const).map((value) => (
+                <button
+                  key={String(value)}
+                  type="button"
+                  aria-pressed={value === unreadOnly}
+                  onClick={() => show(value)}
+                  className={cn(
+                    "m-press min-h-[37px] rounded-[9px] px-4 text-base leading-none font-light whitespace-nowrap text-(--b-text-soft) outline-none transition-colors duration-200 hover:bg-brand-cream/60 focus-visible:ring-2 focus-visible:ring-brand-orange sm:text-lg",
+                    value === unreadOnly && "bg-brand-burgundy text-brand-cream hover:bg-brand-burgundy",
+                  )}
+                >
+                  {value ? `${L.unread}${unread ? ` (${unread})` : ""}` : L.all}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={markRead.isPending || unreadIds.length === 0}
+              onClick={() => markRead.mutate(unreadIds)}
+              className="flex min-h-8 items-center gap-1.5 rounded-sm px-1 text-xs leading-none font-light text-brand-burgundy outline-none transition-opacity hover:underline focus-visible:ring-2 focus-visible:ring-brand-orange disabled:pointer-events-none disabled:opacity-45 sm:text-sm"
+            >
+              <CheckCheck className="size-4" aria-hidden="true" />
+              {L.markAll}
+            </button>
           </div>
+          {markRead.isError && <FormAlert>{L.markError}</FormAlert>}
+
+          <QueryGate queries={[list]} skeleton={<NotificationsSkeleton />}>
+            {() =>
+              items.length === 0 ? (
+                <div key={String(unreadOnly)} className="m-enter flex flex-col items-center gap-4 py-6 text-center">
+                  <span className="grid size-[72px] place-items-center rounded-full bg-brand-sand text-brand-burgundy md:size-[88px]">
+                    <BellOff className="size-8 md:size-10" strokeWidth={2} aria-hidden="true" />
+                  </span>
+                  <p className="text-2xl leading-tight font-bold text-brand-burgundy md:text-[32px]">{unreadOnly ? L.emptyUnread : L.empty}</p>
+                </div>
+              ) : (
+                <div key={`${unreadOnly}-${page}`} className="flex flex-col gap-[21px]">
+                  {groupByDay(items).map(([day, group]) => (
+                    <section key={day} aria-label={dayTitle(day)} className="flex flex-col gap-3">
+                      <h2 className="text-base leading-tight font-light text-(--b-text-subtle)">{dayTitle(day)}</h2>
+                      <ul className="m-stagger flex flex-col gap-3">
+                        {group.map((n) => (
+                          <NotificationCard key={n.id} notification={n} onOpen={() => open(n)} />
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                  <div className="flex justify-center">
+                    <Pagination label={L.pages} page={page} pages={list.data?.meta.total_pages ?? 1} onPage={(next) => show(unreadOnly, next)} />
+                  </div>
+                </div>
+              )
+            }
+          </QueryGate>
         </section>
       </Container>
     </div>
@@ -175,51 +177,50 @@ function dayTitle(day: string): string {
   return formatDay(day)
 }
 
+/** «منذ 10 دقائق» today, «أمس، 10:30 ص» on earlier days. */
+function whenText(timestamp: string): string {
+  const day = dayOf(timestamp)
+  if (day !== today()) return L.dayTime(dayTitle(day), timeOf(timestamp))
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(timestamp).getTime()) / 60_000))
+  if (minutes < 1) return L.justNow
+  return minutes < 60 ? L.ago(minutes, "minute") : L.ago(Math.floor(minutes / 60), "hour")
+}
+
 function NotificationCard({ notification: n, onOpen }: { notification: Notification; onOpen: () => void }) {
-  const { icon: Icon, tone } = TYPES[n.type] ?? TYPES.order_status_changed
+  const Icon = ICONS[n.type] ?? Bell
   const unread = n.status === "unread"
-  const linked = Boolean(n.order_id || n.subscription_id)
   return (
     <li>
       <button
         type="button"
         onClick={onOpen}
         className={cn(
-          "m-press relative flex w-full items-center gap-3.5 rounded-[18px] border px-3.5 py-3 text-start outline-none duration-300 hover:border-brand-burgundy/50 focus-visible:ring-2 focus-visible:ring-brand-orange sm:px-[18px]",
-          unread ? "border-brand-orange/60 bg-brand-cream" : "border-(--b-stroke) bg-(--b-surface)/60",
+          "m-press flex w-full items-start gap-4 rounded-[15px] border border-(--b-stroke) px-3.5 py-[17px] text-start outline-none transition-colors duration-300 hover:border-brand-burgundy/50 focus-visible:ring-2 focus-visible:ring-brand-orange sm:px-[18px]",
+          unread ? "bg-brand-sand" : "bg-brand-cream",
         )}
       >
-        <span className={cn("grid size-12 shrink-0 place-items-center rounded-[14px]", tone)}>
-          <Icon className="size-6" strokeWidth={1.6} aria-hidden="true" />
+        <span
+          className={cn(
+            "grid size-[51px] shrink-0 place-items-center self-center rounded-[14px] text-brand-burgundy transition-colors duration-300",
+            unread ? "bg-brand-cream" : "bg-brand-sand",
+          )}
+        >
+          <Icon className="size-[22px]" strokeWidth={1.75} aria-hidden="true" />
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={cn("text-base leading-tight text-brand-burgundy", unread ? "font-bold" : "font-normal")}>
-              {L.types[n.type]}
-            </span>
-            {n.order_id && (
-              <span dir="ltr" className="text-sm font-light text-(--b-text-subtle)">
-                #{n.order_id}
-              </span>
-            )}
-            {unread && (
-              <span className="flex items-center gap-1.5 text-xs font-light text-(--b-notice-text)">
-                <span className="relative flex size-2">
-                  <span aria-hidden="true" className="m-ping-twice absolute inset-0 rounded-full bg-brand-orange" />
-                  <span className="relative size-2 rounded-full bg-brand-orange" />
-                </span>
-                {L.new}
-              </span>
-            )}
-          </span>
-          <span className="mt-1.5 block text-sm leading-snug font-light wrap-anywhere text-(--b-text-soft)">{n.message}</span>
-        </span>
-        <span className="flex shrink-0 items-center gap-2 self-stretch text-xs font-light text-(--b-text-subtle) max-sm:flex-col max-sm:justify-between">
-          <time dateTime={n.created_at} className="whitespace-nowrap">
-            {timeOf(n.created_at)}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-lg leading-snug font-bold text-brand-ink sm:text-xl">{L.types[n.type]}</span>
+          <span className="text-sm leading-snug font-light wrap-anywhere text-(--b-text-subtle) sm:text-base">{n.message}</span>
+          <time dateTime={n.created_at} className="mt-0.5 text-xs leading-tight font-light text-(--b-text-subtle)">
+            {whenText(n.created_at)}
           </time>
-          {linked && <ChevronLeft className="size-4 text-brand-burgundy" aria-hidden="true" />}
         </span>
+        {unread && (
+          <span className="relative mt-1.5 flex size-2 shrink-0">
+            <span aria-hidden="true" className="m-ping-twice absolute inset-0 rounded-full bg-brand-burgundy" />
+            <span className="relative size-2 rounded-full bg-brand-burgundy" />
+            <span className="sr-only">{L.new}</span>
+          </span>
+        )}
       </button>
     </li>
   )

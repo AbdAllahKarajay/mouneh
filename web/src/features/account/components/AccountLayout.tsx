@@ -3,6 +3,7 @@
  * @feature account
  * @purpose Shell of every /account page: side menu, welcome banner and the page outlet.
  * @rules Menu items are exactly Figma's; notifications open from the header bell (/notifications). Logout asks for confirmation (LogoutDialog) first.
+ *        The burgundy row of the current item has radius 12 (Figma update 2026-12-05, was 6).
  *        Below lg (no mobile design in Figma) the menu is a tab strip: icon above the label, current page burgundy
  *        with an underline, logout after a divider.
  *        Motion (creative report B-ACC1): one indicator slides from the old tab to the new one instead of jumping, the
@@ -36,7 +37,7 @@ const LINKS: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = 
 // above a short label, the current page in burgundy with an underline. Scrolls sideways inside itself if it does not fit.
 const item = cn(
   "relative z-10 flex w-full flex-col items-center justify-center gap-1 rounded-[10px] px-1.5 pt-2 pb-2.5 text-xs leading-tight font-light whitespace-nowrap outline-none transition-colors duration-[340ms] focus-visible:ring-2 focus-visible:ring-brand-orange sm:text-sm",
-  "lg:h-[53px] lg:flex-row lg:justify-start lg:gap-4 lg:rounded-[6px] lg:px-3 lg:py-0 lg:text-lg lg:leading-none",
+  "lg:h-[53px] lg:flex-row lg:justify-start lg:gap-4 lg:rounded-[12px] lg:px-3 lg:py-0 lg:text-lg lg:leading-none",
 )
 const idle = "text-brand-ink hover:bg-brand-sand/50"
 // The burgundy row (lg+) and the underline (below lg) are not on the link: one indicator slides to it (TabIndicator).
@@ -185,7 +186,7 @@ function TabIndicator({ pathname }: { pathname: string }) {
   const base = "pointer-events-none absolute top-0 left-0 opacity-0 transition-[transform,opacity] duration-[340ms] ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none"
   return (
     <>
-      <span ref={row} aria-hidden="true" className={cn(base, "z-0 hidden rounded-[6px] bg-brand-burgundy lg:block")} />
+      <span ref={row} aria-hidden="true" className={cn(base, "z-0 hidden rounded-[12px] bg-brand-burgundy lg:block")} />
       <span ref={line} aria-hidden="true" className={cn(base, "z-20 h-[3px] w-[100px] origin-top-left rounded-full bg-brand-burgundy lg:hidden")} />
     </>
   )

@@ -108,7 +108,7 @@ export function NotificationsPage() {
                   aria-pressed={value === unreadOnly}
                   onClick={() => show(value)}
                   className={cn(
-                    "m-press min-h-[37px] rounded-[9px] px-4 text-base leading-none font-light whitespace-nowrap text-(--b-text-soft) outline-none transition-colors duration-200 hover:bg-brand-cream/60 focus-visible:ring-2 focus-visible:ring-brand-orange sm:text-lg",
+                    "m-press min-h-[37px] rounded-[12px] px-4 text-base leading-none font-light whitespace-nowrap text-(--b-text-soft) outline-none transition-colors duration-200 hover:bg-brand-cream/60 focus-visible:ring-2 focus-visible:ring-brand-orange sm:text-lg",
                     value === unreadOnly && "bg-brand-burgundy text-brand-cream hover:bg-brand-burgundy",
                   )}
                 >

@@ -4,11 +4,12 @@
  * @purpose Opening band of the home page: today's date, greeting with the admin's first name, one sentence about
  *          what is waiting (real counts from GET /dashboard), the main shortcuts, and the dashboard illustration.
  * @props name, pending (orders waiting for review), today (deliveries due today), shortcuts.
- * @rules Same treatment as the website's international-shipping hero (web ShippingPage): soft sand band
+ * @rules Pills sit in an even grid (auto-fit, 140px min), so they are three equal pills in a row, never 2 + 1.
+ *        Same treatment as the website's international-shipping hero (web ShippingPage): soft sand band
  *        (--brand-sand-soft, radius 16), burgundy bold title, light ink text, a row of colored pills (orange,
  *        olive, burgundy with cream text) and the illustration (assets/brand/dashboard-hero.svg) on the other
- *        side, up to 420px. Pills are the first three shortcuts; the rest are light text links. Only pages that
- *        exist and the admin can open. The illustration goes under the text below lg.
+ *        side, up to 420px. Pills are the three order shortcuts (counts from the Backend), like the website's three
+ *        benefit pills; nothing else sits in the hero. Only pages the admin can open. The illustration goes under the text below lg.
  * @used-by DashboardHomePage
  */
 import type { LucideIcon } from "lucide-react"
@@ -42,8 +43,7 @@ export function WelcomeBanner({
   const now = new Date()
   const firstName = name.trim().split(/\s+/)[0] || name
   const greeting = now.getHours() < 12 ? L.welcome.morning(firstName) : L.welcome.evening(firstName)
-  const pills = shortcuts.filter((s) => s.tone).slice(0, 3)
-  const links = shortcuts.filter((s) => !pills.includes(s))
+  const pills = shortcuts.slice(0, 3)
 
   return (
     <section
@@ -60,39 +60,24 @@ export function WelcomeBanner({
             {L.welcome.summary(pending, today)}
           </p>
         )}
-        {shortcuts.length > 0 && (
-          <nav aria-label={L.welcome.quick} className="mt-5 flex flex-col gap-3">
-            {pills.length > 0 && (
-              <ul className="flex flex-wrap gap-2.5">
-                {pills.map(({ label, to, icon: Icon, tone }) => (
-                  <li key={to} className="max-sm:w-full">
-                    <Link
-                      to={to}
-                      className={cn(
-                        "m-press flex min-h-11 items-center justify-center gap-2.5 rounded-2xl px-4 text-base leading-tight outline-none transition-[filter] hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring",
-                        toneClasses[tone ?? "burgundy"]
-                      )}
-                    >
-                      <Icon aria-hidden="true" className="size-5 shrink-0" />
-                      {label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {links.length > 0 && (
-              <div className="flex flex-wrap gap-x-4 gap-y-1">
-                {links.map(({ label, to }) => (
+        {pills.length > 0 && (
+          <nav aria-label={L.welcome.quick} className="mt-6">
+            <ul className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5">
+              {pills.map(({ label, to, icon: Icon, tone }) => (
+                <li key={to} className="flex">
                   <Link
-                    key={to}
                     to={to}
-                    className="rounded-md text-base font-light text-[var(--brand-text-soft)] underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                    className={cn(
+                      "m-lift flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-3 py-2 text-center text-[15px] leading-tight outline-none active:scale-[0.98] hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring",
+                      toneClasses[tone ?? "burgundy"]
+                    )}
                   >
+                    <Icon aria-hidden="true" className="size-5 shrink-0" />
                     {label}
                   </Link>
-                ))}
-              </div>
-            )}
+                </li>
+              ))}
+            </ul>
           </nav>
         )}
       </div>

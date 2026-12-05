@@ -23,8 +23,6 @@
  */
 import {
   ChefHatIcon,
-  ContactRoundIcon,
-  GiftIcon,
   ListIcon,
   PackageXIcon,
   RepeatIcon,
@@ -46,6 +44,7 @@ import { WelcomeBanner, type Shortcut } from "@/features/dashboard-home/componen
 import { useDashboardSummary } from "@/features/dashboard-home/hooks/useDashboardSummary"
 import { dashboardHomeLabels as L } from "@/features/dashboard-home/labels"
 import type { DashboardOrder, DashboardStats } from "@/features/dashboard-home/types/dashboard.types"
+import { cn } from "@/lib/utils"
 import { DataTable } from "@/shared/components/data-table/DataTable"
 import { createDataTableColumnHelper } from "@/shared/components/data-table/data-table-features"
 import { EmptyState } from "@/shared/components/empty-state/EmptyState"
@@ -61,7 +60,7 @@ const col = createDataTableColumnHelper<DashboardOrder>()
 /** The board above already lists the open orders; the latest list stays short (display only). */
 const LATEST_ROWS = 6
 
-type Access = { orders: boolean; products: boolean; subscriptions: boolean; boxes: boolean; customers: boolean }
+type Access = { orders: boolean; products: boolean; subscriptions: boolean }
 
 function OrderRef({ id, canOpen }: { id: string; canOpen: boolean }) {
   return canOpen ? (
@@ -78,7 +77,13 @@ function pulseItems(s: DashboardStats, access: Access): PulseItem[] {
   return [
     { label: L.stats.pendingOrders, value: s.pending_orders, icon: SparklesIcon, href: ordersLink("?status=pending") },
     { label: L.stats.preparingOrders, value: s.preparing_orders, icon: ChefHatIcon, href: ordersLink("?status=preparing") },
-    { label: L.stats.upcomingDeliveries, value: s.upcoming_deliveries, icon: TruckIcon, href: ordersLink("?sort=delivery_date") },
+    {
+      label: L.stats.upcomingDeliveries,
+      hint: L.stats.upcomingHint,
+      value: s.upcoming_deliveries,
+      icon: TruckIcon,
+      href: ordersLink("?sort=delivery_date"),
+    },
     { label: L.stats.activeSubscriptions, value: s.active_subscriptions, icon: RepeatIcon, href: access.subscriptions ? ROUTES.subscriptions : undefined },
     {
       label: L.stats.unavailableProducts,
@@ -107,8 +112,6 @@ function shortcuts(access: Access, pending: number | null, today: number | null)
     })
     list.push({ label: L.welcome.allOrders, to: ROUTES.orders, icon: ListIcon, tone: "burgundy" })
   }
-  if (access.boxes) list.push({ label: L.welcome.boxes, to: ROUTES.boxes, icon: GiftIcon })
-  if (access.customers) list.push({ label: L.welcome.customers, to: ROUTES.customers, icon: ContactRoundIcon })
   return list
 }
 
@@ -123,8 +126,6 @@ export function DashboardHomePage() {
     orders: can(PERMISSIONS.ordersView),
     products: can(PERMISSIONS.productsView),
     subscriptions: can(PERMISSIONS.subscriptionsView),
-    boxes: can(PERMISSIONS.productsView) || can(PERMISSIONS.productsCreateEdit),
-    customers: can(PERMISSIONS.customersView),
   }
   const { user } = useAuth()
   const { data, error, isLoading, isRetrying, refetch } = useDashboardSummary()
@@ -197,9 +198,16 @@ export function DashboardHomePage() {
         />
         {data.stats && <PulseStrip items={pulseItems(data.stats, access)} />}
         {(data.attention || data.upcoming) && (
-          <div className="grid items-start gap-4 md:gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="grid gap-4 md:gap-5 xl:auto-rows-[minmax(420px,auto)] xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
             {data.attention && <AttentionBoard attention={data.attention} canOpen={access.orders} />}
-            {data.upcoming && <UpcomingTimeline upcoming={data.upcoming} canOpen={access.orders} />}
+            {data.upcoming && (
+              <UpcomingTimeline
+                upcoming={data.upcoming}
+                canOpen={access.orders}
+                // Beside the board (xl) the agenda takes the board's height and scrolls inside; alone it sizes itself.
+                className={cn(data.attention ? "max-xl:max-h-[480px] xl:h-0 xl:min-h-full" : "max-h-[480px]")}
+              />
+            )}
           </div>
         )}
         {data.latest_orders && (

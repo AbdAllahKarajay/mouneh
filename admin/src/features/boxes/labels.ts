@@ -1,10 +1,10 @@
 /**
  * @labels boxesLabels
  * @feature boxes
- * @purpose Arabic UI strings for boxes, their form and images, and grandma voice recordings.
+ * @purpose Arabic UI strings for boxes, their form and images (voice recordings moved to shared/voice-messages, 2026-12-05).
  * @spec concept.md §18 (الصناديق)
  */
-import type { AvailabilityLabel, FulfillmentType, ProductStatus, VoiceMessageStatus } from "@/features/boxes/types/box.types"
+import type { AvailabilityLabel, FulfillmentType, ProductStatus } from "@/features/boxes/types/box.types"
 
 export const productStatusLabels: Record<ProductStatus, string> = { draft: "مسودة", active: "منشور", hidden: "مخفي" }
 export const fulfillmentLabels: Record<FulfillmentType, string> = { ready: "جاهز (حسب المخزون)", made_to_order: "يُحضَّر عند الطلب" }
@@ -13,10 +13,8 @@ export const availabilityLabels: Record<AvailabilityLabel, string> = {
   made_to_order: "يُحضَّر عند الطلب",
   unavailable: "غير متوفر",
 }
-export const voiceStatusLabels: Record<VoiceMessageStatus, string> = { active: "مفعّلة", inactive: "معطّلة" }
 
 export const boxesLabels = {
-  tabs: { boxes: "الصناديق", voice: "الرسائل الصوتية" },
   list: {
     searchPlaceholder: "ابحث باسم الصندوق…",
     add: "إضافة صندوق",
@@ -79,14 +77,6 @@ export const boxesLabels = {
       item: "كل بند يحتاج منتجاً أو اسماً وكمية أكبر من صفر.",
     },
   },
-  upload: {
-    choose: "رفع ملف",
-    uploading: "جارٍ الرفع…",
-    imageHint: "JPEG أو PNG أو WebP حتى 5 ميغابايت.",
-    audioHint: "MP3 أو M4A حتى 20 ميغابايت.",
-    wrongType: "نوع الملف غير مدعوم.",
-    tooLarge: (mb: number) => `حجم الملف أكبر من ${mb} ميغابايت.`,
-  },
   images: {
     title: (name: string) => `صور «${name}»`,
     description: "الصورة المرفوعة تُضاف تلقائياً دون ضغط «إضافة». أو أضف رابطاً مباشراً.",
@@ -96,21 +86,5 @@ export const boxesLabels = {
     empty: "لا توجد صور",
     urlInvalid: "أدخل رابطاً صحيحاً يبدأ بـ http:// أو https://",
     close: "إغلاق",
-  },
-  voice: {
-    pickGrandma: "الجدة",
-    pickGrandmaHint: "اختر جدة لعرض رسائلها الصوتية.",
-    add: "إضافة رسالة",
-    title: "العنوان",
-    audio: "التسجيل",
-    status: "الحالة",
-    edit: "تعديل",
-    empty: "لا توجد رسائل صوتية لهذه الجدة",
-    noAccess: "عرض الرسائل الصوتية يحتاج صلاحية عرض الجدّات.",
-    addTitle: "إضافة رسالة صوتية",
-    editTitle: "تعديل الرسالة الصوتية",
-    formDescription: "ارفع التسجيل أو أدخل رابطه. يمكن للجدة أكثر من تسجيل؛ التسجيل المعطّل لا يُعرض.",
-    audioUrl: "رابط التسجيل",
-    audioUrlInvalid: "أدخل رابطاً صحيحاً يبدأ بـ http:// أو https://",
   },
 } as const

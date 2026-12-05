@@ -14,7 +14,7 @@ export const appLabels = {
     home: "الرئيسية",
     orders: "الطلبات",
     products: "المنتجات",
-    boxes: "الصناديق والرسائل الصوتية",
+    boxes: "الصناديق",
     taxonomy: "التصنيفات والمواسم",
     grandmas: "الجدّات",
     subscriptions: "الاشتراكات",

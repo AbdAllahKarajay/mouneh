@@ -1,19 +1,19 @@
 /**
  * @service boxesApi
  * @feature boxes
- * @purpose Boxes (products with a `box` part), their images, the products a box
- *          may contain, and grandma voice messages.
+ * @purpose Boxes (products with a `box` part), their images and the products a box may contain.
+ *          Grandma voice messages live in shared/voice-messages (2026-12-05).
  * @data Swagger GET/POST /admin/products (is_box=true), GET/PUT /admin/products/{id},
- *       POST/DELETE /admin/products/{id}/images, GET/POST /admin/grandmas/{id}/voice-messages, PUT /admin/voice-messages/{id}.
+ *       POST/DELETE /admin/products/{id}/images.
  * @rules - No UI logic; components never see raw responses.
- *        - Files go through POST /admin/uploads/images|audio (multipart, S3) which return a stable
- *          URL; that URL is then saved as `image_url` / `audio_url` (Swagger v3.1.0, ADR-026).
+ *        - Images go through POST /admin/uploads/images (multipart, S3) which returns a stable
+ *          URL; that URL is then saved as `image_url` (Swagger v3.1.0, ADR-026).
  *        - No QR in the dashboard (Farah, 2026-12-01): a box keeps its `voice_message_id` as
  *          received; the dashboard never sets or shows it.
  *        - Business rules (made-to-order, stock, shipping of contents, voice message of the same
  *          grandma) are enforced by the Backend (422 / 409); the form only guides.
  * @uses apiRequest
- * @used-by boxes hooks, BoxFormDialog, BoxImagesDialog, VoiceMessageFormDialog
+ * @used-by boxes hooks, BoxFormDialog, BoxImagesDialog
  */
 import type {
   Box,
@@ -23,9 +23,6 @@ import type {
   ProductInput,
   RawProduct,
   RawProductPage,
-  RawVoiceMessage,
-  VoiceMessage,
-  VoiceMessageInput,
 } from "@/features/boxes/types/box.types"
 import { apiRequest } from "@/shared/lib/api/api-client"
 import type { ApiSchema } from "@/shared/types/api"
@@ -38,10 +35,7 @@ const E = {
   product: (productId: string) => `/admin/products/${id(productId)}`,
   images: (productId: string) => `/admin/products/${id(productId)}/images`,
   image: (productId: string, imageId: string) => `/admin/products/${id(productId)}/images/${id(imageId)}`,
-  voiceMessages: (grandmaId: string) => `/admin/grandmas/${id(grandmaId)}/voice-messages`,
-  voiceMessage: (messageId: string) => `/admin/voice-messages/${id(messageId)}`,
   uploadImage: "/admin/uploads/images",
-  uploadAudio: "/admin/uploads/audio",
 } as const
 
 const fileForm = (file: File) => {
@@ -63,16 +57,8 @@ const transport = {
   addImage: (productId: string, imageUrl: string) =>
     apiRequest<ApiSchema<"ProductImage">>({ method: "POST", url: E.images(productId), data: { image_url: imageUrl } }),
   removeImage: (productId: string, imageId: string) => apiRequest<void>({ method: "DELETE", url: E.image(productId, imageId) }),
-  voiceMessages: (grandmaId: string, signal?: AbortSignal) =>
-    apiRequest<RawVoiceMessage[]>({ method: "GET", url: E.voiceMessages(grandmaId), signal }),
-  createVoiceMessage: (grandmaId: string, body: VoiceMessageInput) =>
-    apiRequest<RawVoiceMessage>({ method: "POST", url: E.voiceMessages(grandmaId), data: body }),
-  updateVoiceMessage: (messageId: string, body: VoiceMessageInput) =>
-    apiRequest<RawVoiceMessage>({ method: "PUT", url: E.voiceMessage(messageId), data: body }),
   uploadImage: (file: File) =>
     apiRequest<ApiSchema<"MediaUploadResult">>({ method: "POST", url: E.uploadImage, data: fileForm(file) }),
-  uploadAudio: (file: File) =>
-    apiRequest<ApiSchema<"MediaUploadResult">>({ method: "POST", url: E.uploadAudio, data: fileForm(file) }),
 }
 
 function toListItem(raw: RawProduct): BoxListItem {
@@ -118,15 +104,6 @@ function toBox(raw: RawProduct): Box {
   }
 }
 
-function toVoiceMessage(raw: RawVoiceMessage): VoiceMessage {
-  return {
-    id: raw.id,
-    grandma_id: raw.grandma_id,
-    title: raw.title ?? null,
-    audio_url: raw.audio_url,
-    status: raw.status,
-  }
-}
 
 export const boxesApi = {
   async list(query: BoxesQuery, signal?: AbortSignal): Promise<PaginatedResponse<BoxListItem>> {
@@ -150,17 +127,8 @@ export const boxesApi = {
     }))
   },
 
-  async voiceMessages(grandmaId: string, signal?: AbortSignal) {
-    return (await transport.voiceMessages(grandmaId, signal)).map(toVoiceMessage)
-  },
   /** Stores an image (S3) and returns its stable URL for `image_url`. */
   uploadImage: async (file: File) => (await transport.uploadImage(file)).url,
   /** Stores a recording (S3) and returns its stable URL for `audio_url`. */
-  uploadAudio: async (file: File) => (await transport.uploadAudio(file)).url,
 
-  async saveVoiceMessage(grandmaId: string, messageId: string | null, body: VoiceMessageInput) {
-    return toVoiceMessage(
-      await (messageId ? transport.updateVoiceMessage(messageId, body) : transport.createVoiceMessage(grandmaId, body))
-    )
-  },
 }

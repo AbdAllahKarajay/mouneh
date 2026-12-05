@@ -19,7 +19,6 @@ import { useState } from "react"
 import { Navigate, useLocation, useNavigate, type Location } from "react-router-dom"
 
 import { BrandLogo } from "@/app/components/BrandLogo"
-import { appLabels } from "@/app/labels"
 import { ROUTES } from "@/app/router/paths"
 import { LoginForm } from "@/components/login-form"
 import { authLabels } from "@/features/auth/labels"
@@ -89,7 +88,6 @@ export function LoginPage() {
         <div className="flex w-full max-w-sm flex-col gap-6">
           <div className="flex flex-col items-center gap-2 self-center lg:hidden">
             <BrandLogo size="lg" />
-            <span className="text-lg font-bold text-primary">{appLabels.brandName}</span>
           </div>
           {status === "loading" ? (
             <LoadingState label={authLabels.checkingSession} />

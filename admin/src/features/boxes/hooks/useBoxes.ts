@@ -1,17 +1,17 @@
 /**
- * @hook useBoxes, useBox, useBoxLookups, useGrandmaContent, useVoiceMessages and their mutations
+ * @hook useBoxes, useBox, useBoxLookups, useGrandmaContent and their mutations
  * @feature boxes
  * @purpose Boxes screen data: the boxes list (search, status, page, limit in the URL), one box,
- *          the form lookups, a grandma's products and voice messages, and the saves.
+ *          the form lookups, a grandma's products, and the saves.
  * @data boxesApi and shared reference data; a null id disables the query.
  * @rules - Saving a box refetches the boxes lists, that box and the grandma's products only.
- *        - Saving a recording refetches that grandma's recordings only. Uploads change no cache.
+ *        - Uploads change no cache.
  * @uses useListParams, useListQuery, useSearchInput, useAppMutation, reference-data
- * @used-by BoxesPage, BoxFormDialog, BoxImagesDialog, VoiceMessagesPanel
+ * @used-by BoxesPage, BoxFormDialog, BoxImagesDialog
  */
 import { PERMISSIONS } from "@/app/config/permissions-config"
 import { boxesApi } from "@/features/boxes/api/boxes.api"
-import type { ProductInput, ProductStatus, VoiceMessageInput } from "@/features/boxes/types/box.types"
+import type { ProductInput, ProductStatus } from "@/features/boxes/types/box.types"
 import { useApiQuery } from "@/shared/hooks/useApiQuery"
 import { useAppMutation } from "@/shared/hooks/useAppMutation"
 import { DEFAULT_LIMIT, useListParams, type ListSpec } from "@/shared/hooks/useListParams"
@@ -77,14 +77,6 @@ export function useGrandmaContent(grandmaId: string | null) {
   })
 }
 
-export function useVoiceMessages(grandmaId: string | null) {
-  return useApiQuery({
-    queryKey: queryKeys.grandmas.voiceMessages(grandmaId ?? ""),
-    queryFn: (signal) => boxesApi.voiceMessages(grandmaId ?? "", signal),
-    policy: QUERY_POLICY.detail,
-    enabled: grandmaId !== null,
-  })
-}
 
 const boxKeys = (boxId: string | null) => [
   queryKeys.boxes.lists(),
@@ -113,12 +105,3 @@ export function useBoxImages(boxId: string) {
   return { add: add.run, remove: remove.run, upload: boxesApi.uploadImage }
 }
 
-export function useSaveVoiceMessage(grandmaId: string) {
-  const save = useAppMutation({
-    mutationFn: ({ id, body }: { id: string | null; body: VoiceMessageInput }) =>
-      boxesApi.saveVoiceMessage(grandmaId, id, body),
-    invalidates: () => [queryKeys.grandmas.voiceMessages(grandmaId)],
-    successMessage: sharedLabels.toasts.saved,
-  })
-  return { save: save.run, upload: boxesApi.uploadAudio }
-}

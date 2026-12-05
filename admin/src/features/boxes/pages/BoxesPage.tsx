@@ -2,26 +2,24 @@
  * @page BoxesPage
  * @feature boxes
  * @purpose Boxes screen (work split 2026-11-28, concept §18): boxes list with add / edit and
- *          images, and a tab for grandma voice recordings.
+ *          images. Grandma voice recordings moved to the grandmas page (Farah, 2026-12-05).
  * @data useBoxes → boxesApi.list (GET /admin/products?is_box=true, search + status + paging).
  * @rules - Sub-page under «المنتجات» in the sidebar (concept §13: not a section of its own).
  *        - Route needs products.view or products.create_edit; add / edit / images need
  *          products.create_edit (Swagger).
  *        - Packaging options are not here: the Swagger has no endpoint for them (§12 Q16).
- * @uses DataTable, Tabs, BoxFormDialog, BoxImagesDialog, VoiceMessagesPanel, usePermission
+ * @uses DataTable, BoxFormDialog, BoxImagesDialog, usePermission
  * @used-by part-b-routes.tsx (/admin/products/boxes)
- * @spec concept.md §18 · swagger /admin/products, /admin/grandmas/{id}/voice-messages
+ * @spec concept.md §18 · swagger /admin/products
  */
-import { GiftIcon, ImageIcon, MicIcon, PencilIcon, PlusIcon, SearchXIcon } from "lucide-react"
+import { GiftIcon, ImageIcon, PencilIcon, PlusIcon, SearchXIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { PERMISSIONS } from "@/app/config/permissions-config"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BoxFormDialog } from "@/features/boxes/components/BoxFormDialog"
 import { BoxImagesDialog } from "@/features/boxes/components/BoxImagesDialog"
-import { VoiceMessagesPanel } from "@/features/boxes/components/VoiceMessagesPanel"
 import { useBoxes } from "@/features/boxes/hooks/useBoxes"
 import { availabilityLabels, boxesLabels, productStatusLabels } from "@/features/boxes/labels"
 import type { BoxListItem, ProductStatus } from "@/features/boxes/types/box.types"
@@ -30,9 +28,8 @@ import { DataTableFilterSelect } from "@/shared/components/data-table/DataTableF
 import { DataTableRowActions, type RowAction } from "@/shared/components/data-table/DataTableRowActions"
 import { createDataTableColumnHelper } from "@/shared/components/data-table/data-table-features"
 import { StatusBadge, type StatusTone } from "@/shared/components/status-badge/StatusBadge"
-import { PAGE_SIZES, useUrlParam } from "@/shared/hooks/useListParams"
+import { PAGE_SIZES } from "@/shared/hooks/useListParams"
 import { usePermission } from "@/shared/hooks/usePermission"
-import { parseOneOf } from "@/shared/lib/url/param-parsers"
 import { formatAmount } from "@/shared/lib/format/number"
 
 const L = boxesLabels.list
@@ -180,31 +177,10 @@ function BoxesTab() {
   )
 }
 
-const TABS = ["boxes", "voice"] as const
-const parseTab = parseOneOf(TABS)
-
 export function BoxesPage() {
-  const [tab, setTab] = useUrlParam<(typeof TABS)[number]>("tab", parseTab, "boxes")
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
-      <Tabs value={tab ?? "boxes"} onValueChange={(value) => setTab(parseTab(value) ?? null)} className="gap-4">
-        <TabsList>
-          <TabsTrigger value="boxes">
-            <GiftIcon />
-            {boxesLabels.tabs.boxes}
-          </TabsTrigger>
-          <TabsTrigger value="voice">
-            <MicIcon />
-            {boxesLabels.tabs.voice}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="boxes" className="flex flex-col gap-4">
-          <BoxesTab />
-        </TabsContent>
-        <TabsContent value="voice">
-          <VoiceMessagesPanel />
-        </TabsContent>
-      </Tabs>
+      <BoxesTab />
     </div>
   )
 }

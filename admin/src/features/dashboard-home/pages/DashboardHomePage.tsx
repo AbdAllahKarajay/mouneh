@@ -12,8 +12,8 @@
  *          products.view, subscriptions.view). Part A pages are linked without filters.
  *        - No local aggregation: every number comes from the Backend.
  *        - Does not import other features; order display comes from shared/order-display.
- * @layout Website-inspired composition (docs/DESIGN_DIRECTION.md §3): WelcomeBanner (like the website account
- *         header) → PulseStrip (sand band like the website FeaturesStrip) → AttentionBoard «بدها منك هلق» beside
+ * @layout Website-inspired composition (docs/DESIGN_DIRECTION.md §3): WelcomeBanner (like the website
+ *         shipping hero, with the dashboard illustration and colored pills carrying the real counts) → PulseStrip (sand band like the website FeaturesStrip) → AttentionBoard «بدها منك هلق» beside
  *         UpcomingTimeline → latest orders (first 6; the board already holds the open ones). Section titles use
  *         SectionHead (website section title + light «عرض الكل» link). Blocks rise in one after the other.
  * @uses WelcomeBanner, PulseStrip, SectionHead, AttentionBoard, UpcomingTimeline, DataTable, order display badges,
@@ -90,11 +90,22 @@ function pulseItems(s: DashboardStats, access: Access): PulseItem[] {
   ]
 }
 
-function shortcuts(access: Access): Shortcut[] {
+function shortcuts(access: Access, pending: number | null, today: number | null): Shortcut[] {
   const list: Shortcut[] = []
   if (access.orders) {
-    list.push({ label: L.welcome.reviewOrders, to: `${ROUTES.orders}?status=pending`, icon: SparklesIcon, primary: true })
-    list.push({ label: L.welcome.allOrders, to: ROUTES.orders, icon: ListIcon })
+    list.push({
+      label: pending === null ? L.welcome.reviewOrders : L.welcome.pendingPill(pending),
+      to: `${ROUTES.orders}?status=pending`,
+      icon: SparklesIcon,
+      tone: "orange",
+    })
+    list.push({
+      label: today === null ? L.welcome.upcoming : L.welcome.todayPill(today),
+      to: `${ROUTES.orders}?sort=delivery_date`,
+      icon: TruckIcon,
+      tone: "olive",
+    })
+    list.push({ label: L.welcome.allOrders, to: ROUTES.orders, icon: ListIcon, tone: "burgundy" })
   }
   if (access.boxes) list.push({ label: L.welcome.boxes, to: ROUTES.boxes, icon: GiftIcon })
   if (access.customers) list.push({ label: L.welcome.customers, to: ROUTES.customers, icon: ContactRoundIcon })
@@ -174,13 +185,15 @@ export function DashboardHomePage() {
   } else if (error) {
     content = <ErrorState kind={error.kind} description={error.message} onRetry={refetch} isRetrying={isRetrying} />
   } else if (data) {
+    const pending = data.attention ? data.attention.pending_review.length : (data.stats?.pending_orders ?? null)
+    const today = data.attention ? data.attention.delivering_today.length : null
     content = (
       <>
         <WelcomeBanner
           name={user?.name ?? ""}
-          pending={data.attention ? data.attention.pending_review.length : (data.stats?.pending_orders ?? null)}
-          today={data.attention ? data.attention.delivering_today.length : null}
-          shortcuts={shortcuts(access)}
+          pending={pending}
+          today={today}
+          shortcuts={shortcuts(access, pending, today)}
         />
         {data.stats && <PulseStrip items={pulseItems(data.stats, access)} />}
         {(data.attention || data.upcoming) && (

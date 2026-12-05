@@ -117,6 +117,8 @@
     --brand-ivory: #FBF5EA;
     /* Website surfaces (web b-tokens): page paper, input stroke, soft and subtle browns. */
     --brand-paper: #FFFDF8;
+    /* Soft sand of the website shipping hero band (web ShippingPage). */
+    --brand-sand-soft: #F4E8D7;
     --brand-stroke: #DFCEB2;
     --brand-text-soft: #5C473E;
     --brand-text-subtle: #766357;

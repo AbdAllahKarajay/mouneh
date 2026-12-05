@@ -8,17 +8,21 @@ export const productDiscoveryPlaceholder = "دوّر على منتجك يلي ب
 type SearchFieldProps = {
     value: string
     onChange: (value: string) => void
+    onSearch: () => void
     placeholder: string
     label: string
     placeholderColor?: "brown" | "gray"
     className?: string
 }
 
-export function SearchField({ value, onChange, placeholder, label, placeholderColor = "brown", className }: SearchFieldProps) {
+export function SearchField({ value, onChange, onSearch, placeholder, label, placeholderColor = "brown", className }: SearchFieldProps) {
     return (
         <form
         role="search"
-        onSubmit={(event) => event.preventDefault()}
+        onSubmit={(event) => {
+            event.preventDefault()
+            onSearch()
+        }}
         className={cn("flex h-[54px] w-full max-w-[760px] items-center gap-2.5 rounded-lg border border-[#D9C9B5] bg-[#FFFAF2] px-3 py-1.5 transition-colors focus-within:border-brand-burgundy focus-within:ring-2 focus-within:ring-brand-burgundy/30", className)}
         >
         <Input

@@ -10,11 +10,14 @@
  * @used-by orders pages and dialogs
  */
 import { useEffect } from "react"
-import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
 import { QUERY_POLICY, queryKeys, REALTIME_ENABLED } from "@/shared/api"
-import { useAuth } from "@/shared/auth"
+import { useAuth, useAuthStore } from "@/shared/auth"
+import { refreshNotifications } from "@/shared/notifications/refresh-notifications"
+import { createRefreshBatch } from "@/shared/lib/refresh-batch"
 import { openSocket } from "@/shared/realtime/socket"
-import type { Id, Order } from "@/shared/types/api"
+import { productOptions } from "@/features/products/queries"
+import type { Id, Order, Product } from "@/shared/types/api"
 import { ordersApi, type StatusGroup } from "../api"
 
 export const PAGE_SIZE = 3
@@ -23,11 +26,12 @@ export const STATUS_GROUPS: StatusGroup[] = ["all", "in_progress", "completed", 
 const useUserId = () => useAuth().user?.id
 
 export function useOrders(group: StatusGroup, page: number, limit: number) {
+  const userId = useUserId()
   return useQuery({
     ...QUERY_POLICY.orders,
-    queryKey: queryKeys.orders.list(useUserId(), { status_group: group, page, limit }),
+    queryKey: queryKeys.orders.list(userId, { status_group: group, page, limit }),
     queryFn: ({ signal }) => ordersApi.list(group, page, limit, signal),
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, query) => query?.queryKey[1] === userId ? previous : undefined,
   })
 }
 
@@ -63,10 +67,14 @@ export function useOrderLive(id: Id) {
 
   useEffect(() => {
     if (!REALTIME_ENABLED || userId === undefined || !isCustomer) return
-    const refresh = () => {
-      void client.invalidateQueries({ queryKey: queryKeys.orders.one(userId, id) })
-      void client.invalidateQueries({ queryKey: queryKeys.orders.lists(userId) })
-    }
+    const batch = createRefreshBatch<undefined>(async () => {
+      if (useAuthStore.getState().user?.id !== userId) return
+      await Promise.all([
+        client.invalidateQueries({ queryKey: queryKeys.orders.one(userId, id) }),
+        client.invalidateQueries({ queryKey: queryKeys.orders.lists(userId) }),
+      ])
+    }, () => undefined)
+    const refresh = () => void batch.enqueue(undefined)
     const { socket, close } = openSocket("/orders")
     socket.on("connect", () => {
       // Whatever the reply (ok, NOT_FOUND or a 5 s timeout), refetch over REST: the page never depends on the socket.
@@ -77,7 +85,10 @@ export function useOrderLive(id: Id) {
     socket.on("order.status.updated", (event: { order_id: string }) => {
       if (event.order_id === String(id)) refresh()
     })
-    return close
+    return () => {
+      batch.cancel()
+      close()
+    }
   }, [client, userId, isCustomer, id])
 }
 
@@ -93,7 +104,7 @@ export function useCancelOrder(id: Id) {
         client.invalidateQueries({ queryKey: queryKeys.orders.lists(userId) }),
         client.invalidateQueries({ queryKey: queryKeys.orders.one(userId, id) }),
         client.invalidateQueries({ queryKey: queryKeys.products }),
-        client.invalidateQueries({ queryKey: queryKeys.notifications.unread(userId) }),
+        refreshNotifications(client, userId, "unread"),
       ]),
   })
 }
@@ -113,9 +124,9 @@ export function useProductImages(ids: Id[]): Record<Id, string | undefined> {
   const unique = [...new Set(ids)]
   const results = useQueries({
     queries: unique.map((id) => ({
-      ...QUERY_POLICY.reference,
-      queryKey: queryKeys.productImage(id),
-      queryFn: ({ signal }: { signal: AbortSignal }) => ordersApi.product(id, signal).then((p) => p.images[0]?.image_url ?? ""),
+      ...productOptions(id),
+      staleTime: QUERY_POLICY.reference.staleTime,
+      select: (product: Product) => product.images[0]?.image_url ?? "",
     })),
   })
   return Object.fromEntries(unique.map((id, i) => [id, results[i].isError ? "" : results[i].data]))

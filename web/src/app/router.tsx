@@ -1,6 +1,7 @@
 import type { ComponentType } from "react"
 import { createBrowserRouter, Navigate, Outlet, replace, ScrollRestoration, type LoaderFunctionArgs, type RouteObject } from "react-router-dom"
 import { HomePage } from "@/features/home/HomePage"
+import { loadBoxDetail, loadProductDetail } from "@/features/products/route-loaders"
 import { MainLayout } from "@/layouts/MainLayout"
 import { ROUTES } from "@/lib/routes"
 import { GuestOnly } from "@/shared/auth/GuestOnly" // Part B (E4)
@@ -31,8 +32,8 @@ const routes: RouteObject[] = [
       { path: "products", ...lazyPage(() => import("@/features/products/ProductsPage").then((m) => m.ProductsPage)) },
       { path: ROUTES.shipping, ...lazyPage(() => import("@/features/shipping/ShippingPage").then((m) => m.ShippingPage)) },
       { path: "boxes", element: <Navigate to={ROUTES.boxes} replace /> },
-      { path: "products/boxes/:boxId", ...lazyPage(() => import("@/features/box-detail/BoxDetailPage").then((m) => m.BoxDetailPage)) },
-      { path: "products/:productId", ...lazyPage(() => import("@/features/product-detail/ProductDetailPage").then((m) => m.ProductDetailPage)) },
+      { path: "products/boxes/:boxId", ...lazyPage(loadBoxDetail) },
+      { path: "products/:productId", ...lazyPage(loadProductDetail) },
       { path: "grandmas", ...lazyPage(() => import("@/features/grandmas/GrandmasPage").then((m) => m.GrandmasPage)) },
       { path: "grandmas/:grandmaId", ...lazyPage(() => import("@/features/grandma-detail/GrandmaDetailPage").then((m) => m.GrandmaDetailPage)) },
       { path: "subscriptions", ...lazyPage(() => import("@/features/subscriptions/SubscriptionsPage").then((m) => m.SubscriptionsPage)) },

@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query"
 import { QUERY_POLICY, queryKeys } from "@/shared/api"
 import type { Id } from "@/shared/types/api"
 import { checkoutApi } from "../api"
+import { grandmaOptions } from "@/features/grandmas/api"
 
 const active = <T extends { is_active: boolean }>(list: T[]) => list.filter((x) => x.is_active)
 
@@ -45,8 +46,7 @@ export function useAvailability(productIds: Id[], enabled = true) {
 /** Picture of the cart's grandma for «ملخص الطلب». A missing grandma (hidden, deleted) simply has no picture. */
 export function useGrandmaImage(grandmaId: Id) {
   return useQuery({
-    ...QUERY_POLICY.reference,
-    queryKey: queryKeys.grandmaImage(grandmaId),
-    queryFn: ({ signal }) => checkoutApi.grandma(grandmaId, signal).then((g) => g.image_url ?? "").catch(() => ""),
+    ...grandmaOptions(grandmaId),
+    select: (grandma) => grandma.image_url ?? "",
   })
 }

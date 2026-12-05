@@ -5,19 +5,26 @@
  *        - GET retries only on network / 5xx failures (twice), never on 4xx. Mutations never retry (library default).
  * @used-by every Part B query
  */
+import { isCancel } from "axios"
 import { toApiError } from "./api-error"
 
 const MIN = 60_000
 
 export function retryTransient(count: number, err: unknown): boolean {
-  const { status } = toApiError(err)
-  return count < 2 && (status === 0 || status >= 500)
+  if (count >= 2 || isCancel(err) || (err instanceof Error && err.name === "AbortError")) return false
+  const { status, code } = toApiError(err)
+  return code === "NETWORK_ERROR" || (status >= 500 && status < 600)
 }
 
 const policy = (staleTime: number, gcTime: number) => ({ staleTime, gcTime, retry: retryTransient })
 
 export const QUERY_POLICY = {
-  /** Zones, shipping countries, payment methods, product pictures. */
+  product: policy(30_000, 5 * MIN),
+  catalog: policy(MIN, 5 * MIN),
+  catalogReference: policy(10 * MIN, 30 * MIN),
+  grandmas: policy(5 * MIN, 20 * MIN),
+  plans: policy(2 * MIN, 10 * MIN),
+  /** Zones, shipping countries and payment methods. */
   reference: policy(30 * MIN, 60 * MIN),
   availability: policy(MIN, 5 * MIN),
   /** Profile and addresses. */

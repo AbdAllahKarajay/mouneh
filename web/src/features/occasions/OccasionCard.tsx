@@ -1,17 +1,19 @@
-import type { MouseEventHandler } from "react"
+import type { MouseEventHandler, Ref } from "react"
 import { Link } from "react-router-dom"
 import type { Schemas } from "@/api/contract"
 import { Rating } from "@/components/shared/Rating"
 import { Button } from "@/components/ui/button"
 import { useFormatPrice } from "@/features/checkout/useFormatPrice"
+import { useProductPrefetch } from "@/features/products/useProductPrefetch"
 import { ROUTES } from "@/lib/routes"
 import { PRIMARY_BUTTON_HOVER } from "@/lib/button-styles"
 import { cn } from "@/lib/utils"
 
-export function OccasionCard({ product, onAdd }: { product: Schemas["Product"]; onAdd: MouseEventHandler<HTMLButtonElement> }) {
+export function OccasionCard({ product, onAdd, endRef }: { product: Schemas["Product"]; onAdd: MouseEventHandler<HTMLButtonElement>; endRef?: Ref<HTMLElement> }) {
   const formatPrice = useFormatPrice()
+  const prefetch = useProductPrefetch(product.id, product.is_box)
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-[#d9c9b5] bg-brand-cream text-[#39251e]">
+    <article ref={endRef} className="flex flex-col overflow-hidden rounded-2xl border border-[#d9c9b5] bg-brand-cream text-[#39251e]">
       <div className="relative">
         <img src={product.images[0]?.image_url} alt="" loading="lazy" className="h-47.5 w-full object-cover" />
         <span className="absolute inset-s-2.5 top-3.5 rounded-2xl bg-brand-olive px-4 py-1.25 leading-5 text-white">
@@ -20,7 +22,7 @@ export function OccasionCard({ product, onAdd }: { product: Schemas["Product"]; 
       </div>
       <div className="flex flex-1 flex-col gap-2.5 p-4">
         <div className="flex min-h-9.75 flex-wrap items-center justify-between gap-x-2">
-          <h2 className="text-2xl leading-tight font-bold"><Link to={product.is_box ? ROUTES.box(product.id) : ROUTES.product(product.id)}>{product.name}</Link></h2>
+          <h2 className="text-2xl leading-tight font-bold"><Link to={product.is_box ? ROUTES.box(product.id) : ROUTES.product(product.id)} {...prefetch}>{product.name}</Link></h2>
           {product.rating_avg != null && <Rating value={product.rating_avg} starPosition="right" className="gap-2 text-sm [&>svg]:size-4.25 [&>svg]:fill-[#c48128] [&>svg]:text-[#c48128]" />}
         </div>
         <p className="text-lg leading-5.75 font-light text-[#766357]">

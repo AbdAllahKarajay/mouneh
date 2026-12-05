@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { QUERY_POLICY, queryKeys, toApiError } from "@/shared/api"
 import { addressApi } from "@/shared/address/address-api"
 import { useAuthStore } from "@/shared/auth"
+import { refreshNotifications } from "@/shared/notifications/refresh-notifications"
 import { useCart, type CartItem, type CartSchedule } from "@/shared/cart"
 import type { Order, OrderPreview, OrderType } from "@/shared/types/api"
 import { clearDraft, clearDraftGroup, draftKey, readDraft, writeDraft } from "@/shared/lib/form-draft"
@@ -225,7 +226,7 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
       cart.clear()
       void client.invalidateQueries({ queryKey: queryKeys.orders.lists(scope.owner) })
       void client.invalidateQueries({ queryKey: queryKeys.products })
-      void client.invalidateQueries({ queryKey: queryKeys.notifications.unread(scope.owner) })
+      void refreshNotifications(client, scope.owner, "unread")
     } catch (err) {
       if (!isCurrent()) return
       const apiError = toApiError(err)

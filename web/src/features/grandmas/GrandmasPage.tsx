@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useDebouncedSearch } from "@/shared/lib/useDebouncedSearch"
 import { Container } from "@/components/shared/Container"
 import { Button } from "@/components/ui/button"
 import { GrandmaProfileCard } from "./components/GrandmaProfileCard"
@@ -10,8 +10,8 @@ const messageClass =
   "rounded-2xl border border-brand-sand bg-white/60 p-10 text-center text-brand-ink/70"
 
 export function GrandmasPage() {
-  const [query, setQuery] = useState("")
-  const { data: grandmas = [], isPending, isError, refetch } = useGrandmas(query)
+  const search = useDebouncedSearch()
+  const { data: grandmas = [], isPending, isError, retry, pageEnd, total } = useGrandmas(search.term)
 
   return (
     <div className="flex flex-col gap-8 py-8 md:py-10">
@@ -31,7 +31,7 @@ export function GrandmasPage() {
             >
               تعرّفوا على جداتنا
             </h2>
-            <SearchField value={query} onChange={setQuery} label="ابحث عن الجدّة بالاسم"
+            <SearchField value={search.value} onChange={search.setValue} onSearch={search.submit} label="ابحث عن الجدّة بالاسم"
               placeholder="ابحث عن الجدّة بالاسم...." />
           </div>
 
@@ -40,20 +40,20 @@ export function GrandmasPage() {
           ) : isError ? (
             <div role="alert" className={messageClass}>
               <p>صار خطأ أثناء تحميل الجدّات.</p>
-              <Button type="button" onClick={() => refetch()} className="mt-4">
+              <Button type="button" onClick={() => retry()} className="mt-4">
                 جرّب مرة ثانية
               </Button>
             </div>
           ) : grandmas.length === 0 ? (
             <p role="status" className={messageClass}>
-              {query.trim() ? "ما لقينا جدة بهذا الاسم. جرّب تغيّر البحث." : "ما في جدّات متاحات للعرض حالياً."}
+              {search.term ? "ما لقينا جدة بهذا الاسم. جرّب تغيّر البحث." : "ما في جدّات متاحات للعرض حالياً."}
             </p>
           ) : (
             <>
-              <p role="status" className="sr-only">{grandmas.length} جدة</p>
+              <p role="status" className="sr-only">{total} جدة</p>
               <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {grandmas.map((grandma) => (
-                  <li key={grandma.id}>
+                {grandmas.map((grandma, index) => (
+                  <li key={grandma.id} ref={index === grandmas.length - 1 ? pageEnd : undefined}>
                     <GrandmaProfileCard grandma={grandma} />
                   </li>
                 ))}

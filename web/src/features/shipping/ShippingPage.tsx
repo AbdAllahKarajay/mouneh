@@ -3,6 +3,7 @@ import { Package, Truck, Volume2 } from "lucide-react"
 import { Container } from "@/components/shared/Container"
 import { ProductCard } from "@/components/shared/ProductCard"
 import { Button } from "@/components/ui/button"
+import { useDebouncedSearch } from "@/shared/lib/useDebouncedSearch"
 import { useProducts } from "@/features/products/api"
 import { useCategories } from "@/features/products/catalog-api"
 import { SearchField, productDiscoveryPlaceholder } from "@/components/shared/SearchField"
@@ -24,18 +25,19 @@ const catalogTabs = [
 ] as const
 
 export function ShippingPage() {
-  const [query, setQuery] = useState("")
+  const search = useDebouncedSearch()
   const [tab, setTab] = useState<(typeof catalogTabs)[number]["id"]>()
   const categoryName = tab && tab !== "boxes" ? CATEGORY_LINK_NAMES[tab] : undefined
   const categories = useCategories()
   const category = categories.data?.find(({ name }) => name === categoryName)
   const products = useProducts(
     { category: category?.id ?? "all", grandmaId: "all", seasonId: "all", availability: [] },
-    query,
+    search.term,
     { enabled: !categoryName || Boolean(category), channel: "shipping", isBox: tab ? tab === "boxes" : undefined },
   )
-  const result = categoryName && !category ? categories : products
-  const items = categoryName && !category ? [] : products.data ?? []
+  const waitingForCategory = Boolean(categoryName && !category)
+  const result = waitingForCategory ? categories : products
+  const items = waitingForCategory ? [] : products.data ?? []
 
   return (
     <Container className="max-w-[1440px] space-y-[26px] pt-6 pb-[26px] min-[1440px]:px-[43px]">
@@ -66,7 +68,10 @@ export function ShippingPage() {
                 type="button"
                 variant="ghost"
                 aria-pressed={tab === id}
-                onClick={() => setTab(tab === id ? undefined : id)}
+                onClick={() => {
+                  search.submit()
+                  setTab(tab === id ? undefined : id)
+                }}
                 className={cn(
                   "h-[62px] w-full cursor-pointer rounded-lg px-2 text-center font-sans text-base/none font-normal tracking-normal",
                   tab === id
@@ -78,19 +83,19 @@ export function ShippingPage() {
               </Button>
             ))}
           </div>
-          <SearchField value={query} onChange={setQuery} label="بحث عن منتج أو جدة"
+          <SearchField value={search.value} onChange={search.setValue} onSearch={search.submit} label="بحث عن منتج أو جدة"
             placeholder={productDiscoveryPlaceholder} className="lg:self-center" />
         </div>
-        {result.isPending ? (
+        {search.term === null || result.isPending ? (
           <p role="status" className="py-10 text-center">جاري تحميل المنتجات…</p>
         ) : result.isError ? (
           <div role="alert" className="space-y-3 py-10 text-center">
             <p>صار خطأ أثناء تحميل المنتجات.</p>
-            <Button type="button" onClick={() => void result.refetch()}>جرّب مرة ثانية</Button>
+            <Button type="button" onClick={() => void (waitingForCategory ? categories.refetch() : products.retry())}>جرّب مرة ثانية</Button>
           </div>
         ) : items.length ? (
           <ul className="grid gap-x-4 gap-y-[30px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {items.map((product) => <li key={product.id}><ProductCard product={product} variant="catalog" channel="shipping" /></li>)}
+            {items.map((product, index) => <li key={product.id} ref={index === items.length - 1 ? products.pageEnd : undefined}><ProductCard product={product} variant="catalog" channel="shipping" /></li>)}
           </ul>
         ) : (
           <p role="status" className="py-10 text-center">ما لقينا منتجات شحن مطابقة.</p>

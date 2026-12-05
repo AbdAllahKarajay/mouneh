@@ -33,8 +33,8 @@ export function ProductsPage() {
 function ProductsCatalog({ shipping }: { shipping: boolean }) {
   const isDesktop = useSyncExternalStore(subscribeToDesktop, isDesktopViewport)
   const {
-    draft, query, setQuery, products, categoryOptions, seasonOptions, grandmaOptions, categories, seasons, grandmas,
-    isPending, isError, refetch,
+    draft, search, products, categoryOptions, seasonOptions, grandmaOptions, categories, seasons, grandmas,
+    isPending, isError, refetch, pageEnd, total,
     updateDraft, apply, reset,
   } = useProductFilters()
 
@@ -51,13 +51,13 @@ function ProductsCatalog({ shipping }: { shipping: boolean }) {
     grandmaStatus: grandmas.status,
     onRetryCategories: () => void categories.refetch(),
     onRetrySeasons: () => void seasons.refetch(),
-    onRetryGrandmas: () => void grandmas.refetch(),
+    onRetryGrandmas: () => void grandmas.retry(),
   }
 
   return (
     <Container className="flex max-w-341.5 flex-col gap-6 py-8 md:py-10">
       <ProductsBanner />
-      <SearchField value={query} onChange={setQuery} label="بحث عن منتج أو اسم تيتة"
+      <SearchField value={search.value} onChange={search.setValue} onSearch={search.submit} label="بحث عن منتج أو اسم تيتة"
         placeholder="دوّر على منتج أو اسم تيتة..." placeholderColor="gray" className="mx-auto" />
 
       <div className="grid items-start gap-6 lg:grid-cols-[268px_minmax(0,1fr)]">
@@ -79,10 +79,10 @@ function ProductsCatalog({ shipping }: { shipping: boolean }) {
             </p>
           ) : (
             <>
-              <p role="status" className="sr-only">{products.length} منتج</p>
+              <p role="status" className="sr-only">{total} منتج</p>
               <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {products.map((product) => (
-                  <li key={product.id}>
+                {products.map((product, index) => (
+                  <li key={product.id} ref={index === products.length - 1 ? pageEnd : undefined}>
                     <ProductCard product={product} variant="catalog" channel={shipping ? "shipping" : "regular"} />
                   </li>
                 ))}

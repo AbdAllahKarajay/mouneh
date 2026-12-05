@@ -1,6 +1,7 @@
 import { request, type Body, type Query } from "@/api/contract"
 import { createOrder, getMyOrder } from "@/features/orders/api"
 import { createPayment, getPayment } from "@/features/payments/api"
+import { getGrandmaResource } from "@/features/grandmas/api"
 import type { Id } from "@/shared/types/api"
 
 export function getPublicSettings(signal?: AbortSignal) {
@@ -33,9 +34,7 @@ export async function getCartDeliveryAvailability(productIds: string[], signal?:
   return a.min_date >= b.min_date ? a : b
 }
 
-export function getGrandma(grandmaId: string, signal?: AbortSignal) {
-  return request<"getGrandma">("get", `/grandmas/${encodeURIComponent(grandmaId)}`, { signal })
-}
+export const getGrandma = getGrandmaResource
 
 export function previewOrder(data: Body<"previewOrder">) {
   return request<"previewOrder">("post", "/orders/preview", { data, authenticated: true })

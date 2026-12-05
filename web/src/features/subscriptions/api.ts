@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiErrorMessage, request, type Body, type Query } from "@/api/contract"
 import type { components } from "@/shared/types/api/schema"
-import { isNotFound } from "@/features/grandma-detail/api"
 import { toSubscriptionPlanView } from "@/features/subscriptions/mappers"
 import { listPaymentMethods } from "@/features/checkout/api"
 import { createPayment } from "@/features/payments/api"
 import { useAuthStore } from "@/shared/auth/auth-store"
 import { QUERY_POLICY, queryKeys, toApiError } from "@/shared/api"
+
+import { collectPages } from "@/shared/api/pagination"
 
 type Schemas = components["schemas"]
 type SubscriptionCheckout = {
@@ -43,24 +44,19 @@ export function requestSubscriptionCancellation(id: string, data?: Body<"request
 
 export function useSubscriptionPlans() {
   return useQuery({
-    queryKey: ["subscription-plans"],
-    queryFn: async ({ signal }) => {
-      const plans = []
-      for (let page = 1; ; page++) {
-        const { data, meta } = await listSubscriptionPlans({ page, limit: 100 }, signal)
-        plans.push(...data.map(toSubscriptionPlanView))
-        if (page >= meta.total_pages) return plans
-      }
-    },
+    ...QUERY_POLICY.plans,
+    queryKey: queryKeys.plans,
+    queryFn: ({ signal }) => collectPages((page) => listSubscriptionPlans({ page, limit: 100 }, signal)),
+    select: (plans) => plans.map(toSubscriptionPlanView),
   })
 }
 
 export function useSubscriptionPlan(planId: string) {
   return useQuery({
-    queryKey: ["subscription-plan", planId],
+    ...QUERY_POLICY.plans,
+    queryKey: queryKeys.plan(planId),
     enabled: Boolean(planId),
     queryFn: async ({ signal }) => toSubscriptionPlanView(await getSubscriptionPlan(planId, signal)),
-    retry: (count, error) => !isNotFound(error) && count < 2,
   })
 }
 

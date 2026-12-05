@@ -1,6 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { isAxiosError } from "axios"
+import { InfiniteQueryObserver, QueryClient } from "@tanstack/react-query"
+import { productListOptions, productOptions, productPageOptions } from "@/features/products/queries"
+import { allowsProductPrefetch } from "@/features/products/useProductPrefetch"
+import { QUERY_POLICY, queryKeys, ApiError, retryTransient } from "@/shared/api"
+import { collectPages } from "@/shared/api/pagination"
+import { createRefreshBatch } from "@/shared/lib/refresh-batch"
+import { normalizeSearch } from "@/shared/lib/useDebouncedSearch"
+import { AxiosError, CanceledError, isAxiosError } from "axios"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { http as mockHttp, HttpResponse } from "msw"
@@ -16,8 +23,8 @@ import * as checkout from "@/features/checkout/api"
 import { getGrandma, getVoiceMessage } from "@/features/grandma-detail/api"
 import { listGrandmas } from "@/features/grandmas/api"
 import * as ordersApi from "@/features/orders/api"
-import { createPayment, getPayment } from "@/features/payments/api"
-import { getProduct, listAllProducts, listProducts } from "@/features/products/api"
+import { createPayment, getPayment, openHostedPayment } from "@/features/payments/api"
+import { getProduct, listProducts } from "@/features/products/api"
 import { listCategories, listSeasons } from "@/features/products/catalog-api"
 import { createOrderItemReviews } from "@/features/reviews/api"
 import { todayInDamascus } from "@/features/subscriptions/data"
@@ -102,7 +109,7 @@ await test("client methods, authorization, payloads and response shapes through 
     const box = await getProduct("2")
     assert.equal(box.box?.items[0].product_id, "3")
     assert.equal((await getProduct("3")).grandma.id, "2")
-    assert.ok((await listAllProducts({ channel: "event" })).length > 1)
+    assert.ok((await listProducts({ channel: "event" })).data.length > 1)
     await assert.rejects(getProduct("9999"), statusIs(404))
 
     await checkout.getDeliveryAvailability({ product_ids: ["3", "4"] })
@@ -112,6 +119,129 @@ await test("client methods, authorization, payloads and response shapes through 
     assert.deepEqual(Object.fromEntries(catalogQuery ?? []), { channel: "shipping", is_box: "true", sort: "price_asc", limit: "1" })
     const availability = requests.find(({ url }) => url.pathname === "/api/v1/delivery/availability")?.url
     assert.deepEqual(availability?.searchParams.getAll("product_ids"), ["3", "4"])
+  })
+
+  await t.test("public product reads reuse fresh data and refresh stale and invalidated entries", async () => {
+    const client = new QueryClient()
+    const start = traffic.length
+    try {
+      await Promise.all([client.fetchQuery(productOptions("3")), client.fetchQuery(productOptions("3"))])
+      const product = await client.fetchQuery(productOptions("3"))
+      assert.equal(traffic.slice(start).filter(({ url }) => url.pathname === "/api/v1/products/3").length, 1)
+      client.setQueryData(queryKeys.product("3"), product, { updatedAt: Date.now() - QUERY_POLICY.product.staleTime - 100 })
+      await client.fetchQuery(productOptions("3"))
+      assert.equal(traffic.slice(start).filter(({ url }) => url.pathname === "/api/v1/products/3").length, 2)
+
+      const params = { grandma_id: product.grandma.id, channel: "regular" as const, limit: 5 }
+      await client.fetchQuery(productPageOptions(params))
+      await client.fetchQuery(productPageOptions({ page: 1, ...params }))
+      assert.equal(traffic.slice(start).filter(({ url }) => url.pathname === "/api/v1/products").length, 1)
+      await client.invalidateQueries({ queryKey: queryKeys.products })
+      await client.fetchQuery(productPageOptions(params))
+      await client.fetchQuery(productOptions("3"))
+      assert.equal(traffic.slice(start).filter(({ url }) => url.pathname === "/api/v1/products").length, 2)
+      assert.equal(traffic.slice(start).filter(({ url }) => url.pathname === "/api/v1/products/3").length, 3)
+    } finally {
+      client.clear()
+    }
+  })
+
+  await t.test("search normalization and retry rules preserve queries without retrying client errors", () => {
+    assert.equal(normalizeSearch("  ورق عنب  "), "ورق عنب")
+    assert.equal(normalizeSearch("  "), "")
+    assert.equal(Array.from(normalizeSearch("🍇".repeat(110))).length, 100)
+    for (const status of [400, 401, 403, 404, 409, 422, 429]) {
+      assert.equal(retryTransient(0, new ApiError({ status, code: "TEST", message: "" })), false)
+    }
+    assert.equal(retryTransient(0, new AxiosError("offline", "ERR_NETWORK")), true)
+    assert.equal(retryTransient(1, new ApiError({ status: 503, code: "TEST", message: "" })), true)
+    assert.equal(retryTransient(2, new AxiosError("offline", "ERR_NETWORK")), false)
+    assert.equal(retryTransient(0, new CanceledError()), false)
+    assert.equal(retryTransient(0, new Error("Session changed")), false)
+  })
+
+  await t.test("inactive queries expire and product prefetch skips constrained networks", async () => {
+    const client = new QueryClient()
+    const options = { ...productOptions("3"), gcTime: 20 }
+    try {
+      await client.prefetchQuery(options)
+      assert.ok(client.getQueryData(options.queryKey))
+      await new Promise((resolve) => setTimeout(resolve, 70))
+      assert.equal(client.getQueryData(options.queryKey), undefined)
+    } finally {
+      client.clear()
+    }
+
+    assert.equal(allowsProductPrefetch(true, undefined), true)
+    assert.equal(allowsProductPrefetch(true, { effectiveType: "4g", rtt: 80, downlink: 8 }), true)
+    assert.equal(allowsProductPrefetch(true, { saveData: true }), false)
+    assert.equal(allowsProductPrefetch(true, { effectiveType: "2g" }), false)
+    assert.equal(allowsProductPrefetch(true, { effectiveType: "4g", downlink: 0.8 }), false)
+    assert.equal(allowsProductPrefetch(true, { effectiveType: "4g", rtt: 500 }), false)
+    assert.equal(allowsProductPrefetch(false, undefined), false)
+  })
+
+  await t.test("catalog pages request only the next page and retain filters, sort and channel", async () => {
+    const client = new QueryClient()
+    const start = traffic.length
+    try {
+      const params = { channel: "event", sort: "price_desc", limit: 1 } satisfies Parameters<typeof productListOptions>[0]
+      const options = productListOptions(params)
+      await client.fetchInfiniteQuery(options)
+      const observer = new InfiniteQueryObserver(client, options)
+      const initial = observer.getCurrentResult()
+      assert.deepEqual(initial.data?.pageParams, [1])
+      assert.equal(initial.hasNextPage, true)
+      const next = await observer.fetchNextPage()
+      assert.deepEqual(next.data?.pageParams, [1, 2])
+      const [first, second] = next.data?.pages ?? []
+      assert.ok(Number(first.data[0].price) >= Number(second.data[0].price))
+      assert.notEqual(first.data[0].id, second.data[0].id)
+      assert.deepEqual(traffic.slice(start).map(({ url }) => Object.fromEntries(url.searchParams)), [
+        { ...params, limit: "1", page: "1" },
+        { ...params, limit: "1", page: "2" },
+      ])
+    } finally {
+      client.clear()
+    }
+  })
+
+  await t.test("complete reference lists fetch independent pages in parallel and keep their order", async () => {
+    const gate = createGate()
+    const started: number[] = []
+    const result = await collectPages(async (page) => {
+      started.push(page)
+      if (page === 2) await gate.promise
+      if (page === 3) gate.open()
+      return { data: [page], meta: { page, total_pages: 4 } }
+    })
+    assert.deepEqual(started, [1, 2, 3, 4])
+    assert.deepEqual(result, [1, 2, 3, 4])
+  })
+
+  await t.test("socket and mutation bursts coalesce without dropping changes during a read", async () => {
+    const entered = createGate()
+    const finish = createGate()
+    const calls: string[] = []
+    const batch = createRefreshBatch<"unread" | "all">(async (scope) => {
+      calls.push(scope)
+      if (calls.length === 1) {
+        entered.open()
+        await finish.promise
+      }
+    }, (previous, next) => previous === "all" ? previous : next, 10)
+    const first = batch.enqueue("unread")
+    const second = batch.enqueue("all")
+    await entered.promise
+    assert.deepEqual(calls, ["all"])
+    const trailing = batch.enqueue("unread")
+    finish.open()
+    await Promise.all([first, second, trailing])
+    assert.deepEqual(calls, ["all", "unread"])
+    const cancelled = batch.enqueue("all")
+    batch.cancel()
+    await cancelled
+    assert.deepEqual(calls, ["all", "unread"])
   })
 
   await t.test("authentication: login, OTP, rotation once for concurrent 401s, password reset and logout", async () => {
@@ -323,6 +453,28 @@ await test("client methods, authorization, payloads and response shapes through 
     const notifications = await account.listMyNotifications({ status: "unread", page: 1 })
     assert.ok(notifications.data.some(({ subscription_id }) => subscription_id === subscription.id))
     assert.equal((await account.updateMyNotification(notifications.data[0].id, { status: "read" })).status, "read")
+  })
+
+  await t.test("payment initiation accepts a mock transaction settled in the HTTP 200 response", async () => {
+    const now = new Date().toISOString()
+    const settlement: Schemas["PaymentInitiation"] = {
+      transaction: {
+        id: "991", subscription_id: "57", payment_method_id: "1",
+        amount: 25_000, status: "succeeded", created_at: now, updated_at: now,
+      },
+      payment_url: null,
+      gateway_action: { mock: true },
+    }
+    server.use(mockHttp.post("/api/v1/payments", () => HttpResponse.json(settlement, { status: 200 })))
+    try {
+      const start = traffic.length
+      const result = await createPayment({ payment_method_id: "1", subscription_id: "57" })
+      assert.deepEqual(result, settlement)
+      assert.equal(traffic.slice(start).filter(({ url }) => url.pathname === "/api/v1/payments").length, 1)
+      assert.doesNotThrow(() => openHostedPayment(result))
+    } finally {
+      server.resetHandlers()
+    }
   })
 
   await t.test("a stale refresh cannot replace a newer session", async () => {

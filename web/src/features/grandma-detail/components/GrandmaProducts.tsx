@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useDebouncedSearch } from "@/shared/lib/useDebouncedSearch"
 import { ProductCard } from "@/components/shared/ProductCard"
 import { SearchField, productDiscoveryPlaceholder } from "@/components/shared/SearchField"
 import { Button } from "@/components/ui/button"
@@ -12,7 +13,7 @@ type GrandmaProductsProps = {
 
 export function GrandmaProducts({ grandmaId }: GrandmaProductsProps) {
   const [selectedId, setCategory] = useState<string>()
-  const [query, setQuery] = useState("")
+  const search = useDebouncedSearch()
   const categories = useCategories()
   const tabs = categories.data ?? []
   const category = tabs.find(({ id }) => String(id) === selectedId) ?? tabs[0]
@@ -20,8 +21,9 @@ export function GrandmaProducts({ grandmaId }: GrandmaProductsProps) {
     data: products = [],
     isPending,
     isError,
-    refetch,
-  } = useGrandmaProducts(grandmaId, category && String(category.id), query)
+    retry,
+    pageEnd,
+  } = useGrandmaProducts(grandmaId, category && String(category.id), search.term)
 
   return (
     <section aria-label="منتجات الجدة" className="flex flex-col gap-6">
@@ -34,7 +36,10 @@ export function GrandmaProducts({ grandmaId }: GrandmaProductsProps) {
                 key={tab.id}
                 type="button"
                 aria-pressed={selected}
-                onClick={() => setCategory(String(tab.id))}
+                onClick={() => {
+                    search.submit()
+                    setCategory(String(tab.id))
+                  }}
                 className={cn(
                   "h-14 min-w-34.25 cursor-pointer rounded-lg px-8 text-xl leading-none font-normal transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-burgundy/50",
                   selected
@@ -48,7 +53,7 @@ export function GrandmaProducts({ grandmaId }: GrandmaProductsProps) {
           })}
         </div>
 
-        <SearchField value={query} onChange={setQuery} label="بحث عن منتج"
+        <SearchField value={search.value} onChange={search.setValue} onSearch={search.submit} label="بحث عن منتج"
           placeholder={productDiscoveryPlaceholder} className="flex-1 basis-60" />
       </div>
 
@@ -59,7 +64,7 @@ export function GrandmaProducts({ grandmaId }: GrandmaProductsProps) {
         ) : categories.isError || isError ? (
             <div role="alert" className="rounded-2xl border border-brand-sand bg-white/60 p-10 text-center text-brand-ink/70">
             <p>{categories.isError ? "صار خطأ أثناء تحميل التصنيفات." : "صار خطأ أثناء تحميل المنتجات."}</p>
-            <Button type="button" onClick={() => categories.isError ? categories.refetch() : refetch()} className="mt-4">
+            <Button type="button" onClick={() => categories.isError ? categories.refetch() : retry()} className="mt-4">
                 جرّب مرة ثانية
             </Button>
             </div>
@@ -69,8 +74,8 @@ export function GrandmaProducts({ grandmaId }: GrandmaProductsProps) {
             </p>
         ) : (
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {products.map((product) => (
-                <li key={product.id}>
+            {products.map((product, index) => (
+                <li key={product.id} ref={index === products.length - 1 ? pageEnd : undefined}>
                 <ProductCard product={product} />
                 </li>
             ))}

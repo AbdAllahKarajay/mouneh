@@ -5,6 +5,7 @@ import { retryTransient } from "@/shared/api/query-config"
 
 const queryClient = new QueryClient({
   defaultOptions: {
+    mutations: { retry: false },
     queries: {
       retry: retryTransient,
     },

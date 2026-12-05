@@ -9,10 +9,11 @@
  * @used-by NotificationsPage, HeaderActions
  * @spec swagger GET /me/notifications, PATCH /me/notifications/{id}
  */
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { request, type Body, type Query } from "@/api/contract"
 import { QUERY_POLICY, queryKeys, REALTIME_ENABLED } from "@/shared/api"
 import { useAuthStore } from "@/shared/auth/auth-store"
+import { refreshNotifications } from "./refresh-notifications"
 import type { Id } from "@/shared/types/api"
 
 export function listMyNotifications(params?: Query<"listMyNotifications">, signal?: AbortSignal) {
@@ -36,7 +37,7 @@ export function useNotifications(page: number, limit: number, unreadOnly: boolea
     ...QUERY_POLICY.live,
     queryKey: queryKeys.notifications.list(userId, { status, page, limit }),
     queryFn: ({ signal }) => listMyNotifications({ page, limit, status }, signal),
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, query) => query?.queryKey[1] === userId ? previous : undefined,
     enabled: loggedIn,
   })
 }
@@ -58,6 +59,6 @@ export function useMarkRead() {
   const { userId } = useKey()
   return useMutation({
     mutationFn: (ids: Id[]) => Promise.all(ids.map((id) => updateMyNotification(id, { status: "read" }))),
-    onSettled: () => client.invalidateQueries({ queryKey: queryKeys.notifications.all(userId) }),
+    onSettled: () => refreshNotifications(client, userId),
   })
 }

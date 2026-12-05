@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import type { Schemas } from "@/api/contract"
 import { useAddToCart } from "@/shared/cart"
 import { useFormatPrice } from "@/features/checkout/useFormatPrice"
+import { useProductPrefetch } from "@/features/products/useProductPrefetch"
 
 export type ProductAvailability = "available" | "preorder" | "unavailable"
 
@@ -49,6 +50,7 @@ export function ProductCard({ product, variant = "default", channel = "regular" 
     const isUnavailable = product.availability === "unavailable"
     const canAdd = Boolean(product.grandma && product.channels?.[channel])
     const { add, busy } = useAddToCart()
+    const prefetch = useProductPrefetch(product.id, product.isBox)
     const href = product.isBox ? ROUTES.box(product.id) : ROUTES.product(product.id)
 
     return (
@@ -90,6 +92,7 @@ export function ProductCard({ product, variant = "default", channel = "regular" 
             <h3 className={cn("text-2xl font-bold text-[#39251E]", isHome ? "leading-[29px] max-sm:text-right max-sm:text-sm/none max-sm:wrap-break-word max-sm:text-brand-ink" : "leading-none")}>
                 <Link
                 to={href}
+                {...prefetch}
                 className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-brand-burgundy focus-visible:after:ring-inset"
                 >
                 {product.name}
@@ -148,7 +151,7 @@ export function ProductCard({ product, variant = "default", channel = "regular" 
                     : cn("cursor-pointer", PRIMARY_BUTTON_HOVER)
             )}
             >
-            {!isUnavailable && !canAdd ? <Link to={href}>عرض التفاصيل</Link> : "أضف إلى السلة"}
+            {!isUnavailable && !canAdd ? <Link to={href} {...prefetch}>عرض التفاصيل</Link> : "أضف إلى السلة"}
             </Button>
         </div>
         </article>

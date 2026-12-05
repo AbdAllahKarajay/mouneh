@@ -10,7 +10,8 @@
  */
 import { useEffect } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { queryKeys, REALTIME_ENABLED } from "@/shared/api"
+import { REALTIME_ENABLED } from "@/shared/api"
+import { refreshNotifications } from "@/shared/notifications/refresh-notifications"
 import { useAuthStore } from "@/shared/auth/auth-store"
 import { openSocket } from "./socket"
 
@@ -21,7 +22,7 @@ export function useNotificationsSocket() {
 
   useEffect(() => {
     if (!REALTIME_ENABLED || userId === undefined || !isCustomer) return
-    const refresh = () => void client.invalidateQueries({ queryKey: queryKeys.notifications.all(userId) })
+    const refresh = () => void refreshNotifications(client, userId)
     const { socket, close } = openSocket("/notifications")
     socket.on("connect", refresh)
     socket.on("notifications.changed", refresh)

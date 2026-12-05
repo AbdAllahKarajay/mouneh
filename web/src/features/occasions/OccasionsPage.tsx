@@ -1,5 +1,4 @@
 import { useRef, useState, type MouseEvent } from "react"
-import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 import { apiErrorMessage, type Schemas } from "@/api/contract"
 import { Container } from "@/components/shared/Container"
@@ -8,7 +7,8 @@ import { useFormatPrice } from "@/features/checkout/useFormatPrice"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { ASSETS } from "@/lib/assets"
-import { listAllProducts } from "@/features/products/api"
+import { useDebouncedSearch } from "@/shared/lib/useDebouncedSearch"
+import { useProductFeed } from "@/features/products/api"
 import { useAddToCart, useCart } from "@/shared/cart"
 import { OccasionCard } from "./OccasionCard"
 
@@ -18,16 +18,17 @@ const benefits = [
   { label: "مطبوخة بحب وبركة", color: "bg-brand-burgundy" },
 ]
 
+const selectOccasionProducts = (products: Schemas["Product"][]) => products
+
 export function OccasionsPage() {
   const formatPrice = useFormatPrice()
-  const [query, setQuery] = useState("")
+  const search = useDebouncedSearch()
   const [selected, setSelected] = useState<Schemas["Product"]>()
   const [cartOpen, setCartOpen] = useState(false)
   const cartTrigger = useRef<HTMLButtonElement>(null)
   const { add } = useAddToCart()
   const { items, orderType } = useCart()
-  const q = Array.from(query.trim()).slice(0, 100).join("") || undefined
-  const products = useQuery({ queryKey: ["events-products", q], queryFn: ({ signal }) => listAllProducts({ channel: "event", q }, signal) })
+  const products = useProductFeed({ channel: "event", q: search.term || undefined }, { enabled: search.term !== null, select: selectOccasionProducts })
   const results = products.data ?? []
   const quantity = orderType === "event" ? items.find(({ productId }) => productId === String(selected?.id))?.quantity ?? 0 : 0
 
@@ -60,14 +61,14 @@ export function OccasionsPage() {
           <img src={ASSETS.occasions} alt="" width={500} height={234} className="mx-auto h-auto w-full max-w-125" />
         </section>
 
-        <SearchField value={query} onChange={setQuery} label="ابحث عن منتج أو جدة"
+        <SearchField value={search.value} onChange={search.setValue} onSearch={search.submit} label="ابحث عن منتج أو جدة"
           placeholder="دوّر على منتجك أو الجدة المفضلة..." className="mt-4" />
 
         <p role="status" className={results.length ? "sr-only" : "mt-7.5 text-brand-ink"}>
-          {products.isPending ? "جاري تحميل منتجات المناسبات…" : products.isError ? apiErrorMessage(products.error) : results.length ? `عدد النتائج: ${results.length}` : "ما لقينا منتجات مطابقة لبحثك."}
+          {products.isPending ? "جاري تحميل منتجات المناسبات…" : products.isError ? apiErrorMessage(products.error) : results.length ? `عدد النتائج: ${products.total}` : "ما لقينا منتجات مطابقة لبحثك."}
         </p>
         <div className="mt-7.5 grid gap-x-4 gap-y-7.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:px-1.5">
-          {results.map((product) => <OccasionCard key={product.id} product={product} onAdd={(event) => void addTray(event, product)} />)}
+          {results.map((product, index) => <OccasionCard key={product.id} endRef={index === results.length - 1 ? products.pageEnd : undefined} product={product} onAdd={(event) => void addTray(event, product)} />)}
         </div>
 
         <Dialog open={cartOpen} onOpenChange={setCartOpen}>

@@ -12,8 +12,8 @@
  */
 import { useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { queryKeys, retryTransient, toApiError } from "@/shared/api"
-import { getProduct } from "@/features/products/api"
+import { toApiError } from "@/shared/api"
+import { productOptions } from "@/features/products/queries"
 import type { Id } from "@/shared/types/api"
 import { useAddToCartStore } from "./add-to-cart-store"
 import { maxQuantity } from "./cart-rules"
@@ -45,12 +45,7 @@ export function useAddToCart() {
     const { quantity = 1, orderType = "regular" } = options
     const source = pressedRect() // before the request: the button may move or unmount meanwhile
     try {
-      const product = await client.fetchQuery({
-        queryKey: queryKeys.product(String(productId)),
-        queryFn: ({ signal }) => getProduct(String(productId), signal),
-        staleTime: 30_000,
-        retry: retryTransient,
-      })
+      const product = await client.fetchQuery(productOptions(String(productId)))
       const result = addItem(product, { quantity, orderType })
       if (result.status === "added") {
         flyToCart(source, product.images[0]?.image_url ?? null)

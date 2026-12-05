@@ -1,10 +1,11 @@
-import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query"
+import { skipToken, useQuery } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
 import { apiClient as http } from "@/shared/api/api-client"
-import type { operations } from "@/shared/types/api/schema"
-import { listAllProducts } from "@/features/products/api"
+import type { components, operations } from "@/shared/types/api/schema"
+import { useProductFeed } from "@/features/products/api"
+import { getGrandmaResource, grandmaOptions } from "@/features/grandmas/api"
 import { toCardData } from "@/features/products/mappers"
-import type { GrandmaDetailResponse, VoiceMessageResponse } from "./data"
+import type { VoiceMessageResponse } from "./data"
 import { toGrandmaDetail } from "./mappers"
 
 type ListProducts = operations["listProducts"]
@@ -12,18 +13,14 @@ type ListProducts = operations["listProducts"]
 export const isNotFound = (error: unknown) =>
   isAxiosError(error) && error.response?.status === 404
 
-const retryPublicResource = (count: number, error: unknown) => !isNotFound(error) && count < 2
-
 export async function getGrandma(id: string, signal?: AbortSignal) {
-  const { data } = await http.get<GrandmaDetailResponse>(`/grandmas/${encodeURIComponent(id)}`, { signal, authenticated: false })
-  return toGrandmaDetail(data)
+  return toGrandmaDetail(await getGrandmaResource(id, signal))
 }
 
 export function useGrandma(id: string) {
   return useQuery({
-    queryKey: ["grandma", id],
-    queryFn: ({ signal }) => getGrandma(id, signal),
-    retry: retryPublicResource,
+    ...grandmaOptions(id),
+    select: toGrandmaDetail,
   })
 }
 
@@ -36,29 +33,24 @@ export function useVoiceMessage(uuid?: string) {
   return useQuery({
     queryKey: ["voice-message", uuid],
     queryFn: uuid ? ({ signal }) => getVoiceMessage(uuid, signal) : skipToken,
-    retry: retryPublicResource,
   })
 }
+
+const selectCards = (products: components["schemas"]["Product"][]) => products.map(toCardData)
 
 export function useGrandmaProducts(
   grandmaId: string,
   categoryId: string | undefined,
-  query: string
+  query: string | null
 ) {
   const params = {
     grandma_id: grandmaId,
     category_id: categoryId,
-    q: Array.from(query.trim()).slice(0, 100).join("") || undefined,
-    limit: 100,
+    q: query || undefined,
   } satisfies ListProducts["parameters"]["query"]
 
-  return useQuery({
-    queryKey: ["grandma-products", params],
-    enabled: Boolean(grandmaId) && categoryId !== undefined,
-    queryFn: async ({ signal }) => {
-      const data = await listAllProducts(params, signal)
-      return data.map(toCardData)
-    },
-    placeholderData: keepPreviousData,
+  return useProductFeed(params, {
+    enabled: Boolean(grandmaId) && categoryId !== undefined && query !== null,
+    select: selectCards,
   })
 }

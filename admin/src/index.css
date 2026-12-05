@@ -363,6 +363,19 @@
   border-color: var(--brand-orange);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-orange) 25%, transparent);
 }
+/* Search: the box around the input carries the stroke and the focus ring (DataTableToolbar, website SearchField). */
+[data-slot="input"].search-bare,
+[data-slot="input"].search-bare:focus-visible {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+/* No browser clear «x» (blue in Chromium) on any search field. */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  appearance: none;
+  display: none;
+}
 [data-slot="table-header"] {
   background-color: color-mix(in oklab, var(--brand-cream) 55%, var(--brand-paper));
 }

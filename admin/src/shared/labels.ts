@@ -24,6 +24,7 @@ export const sharedLabels = {
   },
   table: {
     searchPlaceholder: "بحث…",
+    search: "بحث",
     rowActions: "الإجراءات",
     rowsPerPage: "عدد الصفوف",
     totalRows: (total: number) => `الإجمالي: ${total}`,

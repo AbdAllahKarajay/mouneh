@@ -5,7 +5,8 @@
  * @props values, fieldErrors, formError, isSubmitting, onChange, onSubmit.
  * @rules No API calls here; LoginPage owns state, validation and the login action.
  *        Out of scope and removed from the block: Google login, sign-up, forgot password.
- *        The card rises in on open (m-enter).
+ *        The card rises in on open (m-enter). Phone has no example placeholder (Farah, 2026-12-05): a hint under
+ *        the field states the rule (10 digits, or + country code and number); the error replaces it.
  * @uses Card, Field, Input, Button, Spinner
  * @used-by LoginPage
  */
@@ -20,7 +21,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { authLabels } from "@/features/auth/labels"
@@ -69,14 +70,20 @@ export function LoginForm({
                   id="phone"
                   type="tel"
                   dir="ltr"
+                  inputMode="tel"
                   autoComplete="tel"
-                  placeholder={authLabels.phonePlaceholder}
+                  maxLength={20}
+                  aria-describedby="phone-hint"
                   value={values.phone}
                   disabled={isSubmitting}
                   aria-invalid={fieldErrors.phone ? true : undefined}
                   onChange={(event) => onChange("phone", event.target.value)}
                 />
-                {fieldErrors.phone && <FieldError>{fieldErrors.phone}</FieldError>}
+                {fieldErrors.phone ? (
+                  <FieldError>{fieldErrors.phone}</FieldError>
+                ) : (
+                  <FieldDescription id="phone-hint">{authLabels.phoneHint}</FieldDescription>
+                )}
               </Field>
               <Field data-invalid={fieldErrors.password ? true : undefined}>
                 <FieldLabel htmlFor="password">{authLabels.password}</FieldLabel>

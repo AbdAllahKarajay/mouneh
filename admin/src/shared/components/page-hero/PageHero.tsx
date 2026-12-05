@@ -6,7 +6,7 @@
  *          (e.g. the order total). Same look as the home WelcomeBanner.
  * @props eyebrow?, title, media? (avatar / icon before the title), badges?, aside?, children? (extra rows).
  * @rules Presentational only; values come already formatted from the page.
- * @used-by OrderDetailsPage, CustomerProfilePage
+ * @used-by OrderDetailsPage, CustomerProfilePage, ProductDetailsPage
  */
 import type { ReactNode } from "react"
 

@@ -5,16 +5,18 @@
  *          filters by admin and date range; server-side paging.
  * @data useActivityLog (URL state, GET /super-admin/activity-logs, admin names).
  * @rules Read-only: no create / edit / delete, no local or fake records. Super Admin only.
- * @uses DataTable, DataTableFilterSelect, Input, Button
+ * @look The action shows an Arabic verb chip (إضافة / تعديل / حذف) beside the raw action code.
+ * @uses DataTable, DataTableFilterSelect, Input, Button, Badge
  * @used-by part-b-routes.tsx (/admin/activity-log)
  * @spec concept.md §25 · swagger GET /super-admin/activity-logs
  */
 import { FilterXIcon, HistoryIcon, SearchXIcon } from "lucide-react"
 import { useMemo } from "react"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { activityLogLabels as L, entityTypeLabel, type ActivityLogEntry } from "@/features/admins/activity-log/activity-log"
+import { actionVerb, activityLogLabels as L, entityTypeLabel, type ActivityLogEntry } from "@/features/admins/activity-log/activity-log"
 import { useActivityLog } from "@/features/admins/activity-log/useActivityLog"
 import { DataTable } from "@/shared/components/data-table/DataTable"
 import { DataTableFilterSelect } from "@/shared/components/data-table/DataTableFilterSelect"
@@ -22,6 +24,7 @@ import { createDataTableColumnHelper } from "@/shared/components/data-table/data
 import { useAuth } from "@/shared/hooks/useAuth"
 import { PAGE_SIZES } from "@/shared/hooks/useListParams"
 import { formatDateTime } from "@/shared/lib/format/date"
+import { cn } from "@/lib/utils"
 
 const c = L.columns
 const col = createDataTableColumnHelper<ActivityLogEntry>()
@@ -52,7 +55,31 @@ export function ActivityLogPage() {
           enableSorting: false,
           cell: ({ getValue }) => adminNames.get(getValue()) ?? L.unknownAdmin(getValue()),
         }),
-        col.accessor("action", { header: c.action, enableSorting: false }),
+        col.accessor("action", {
+          header: c.action,
+          enableSorting: false,
+          cell: ({ getValue }) => {
+            const verb = actionVerb(getValue())
+            return (
+              <span className="flex flex-wrap items-center gap-2">
+                {verb && (
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      verb.tone === "add" && "border-success/40 text-success",
+                      verb.tone === "remove" && "border-destructive/40 text-destructive"
+                    )}
+                  >
+                    {verb.label}
+                  </Badge>
+                )}
+                <code dir="ltr" className="text-xs text-muted-foreground">
+                  {getValue()}
+                </code>
+              </span>
+            )
+          },
+        }),
         col.display({
           id: "entity",
           header: c.entity,

@@ -74,6 +74,7 @@ Foundation الموقع، Layout، Header/Footer، ProductCard، الصفحة ا
 | E7 | `src/index.css` | نقل متغيرات `b-tokens.css` إلى `:root`/`@theme` | توكنات Figma الناقصة (ف6) | ⬜ اقتراح — يحتاج موافقة Farah/A |
 | E5 | `src/components/ui/` | إضافة مكونات shadcn لازمة فقط (مثل `label`, `checkbox`) عبر CLI إن احتاجها Figma | عناصر الفورم | ⬜ يُحدَّد بعد Figma |
 | E6 | `src/layouts/Navbar.tsx` | `<HeaderActions />` مكان زر السلة + سطر import، وحذف import `ShoppingCart` | عقد #3، طلب Farah | ✅ 2026-12-03 |
+| E8 | `index.html` | سكربت صغير بالـ head: بأول فتحة بالتاب يلوّن خلفية الصفحة `brand-sand` (#EFE3CF) قبل وصول الـ JS، والسبلاش يشيله | ما تطلع الصفحة بيضا قبل سبلاش الشعار المتحرك، طلب Farah | ✅ 2026-12-06 |
 
 **لا أعدّل:** `src/api/client.ts` و`src/api/schema.d.ts` (تبقى لـ A؛ client B منفصل في `src/shared/`)، `components.json`، `index.css`، `web/docs/swagger.yaml` القديم (v3.0.0 — يُبلَّغ A أنه قديم).
 

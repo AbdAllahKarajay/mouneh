@@ -8,7 +8,8 @@
  *        - Vertical moves only, so RTL and LTR behave the same; horizontal fills use an inline-start origin.
  *        - Entrances fill backwards only: nothing stays transformed after them (no containing block for fixed children).
  *        - prefers-reduced-motion: every class below stops moving (last block), the end state shows at once.
- * @used-by DashboardLayout, DataTable, StatusBadge, SectionCards, dashboard home, login
+ *        - Shared blocks (buttons, fields, sidebar items, table rows, cards) get their motion here by data-slot.
+ * @used-by DashboardLayout, DataTable, StatusBadge, SectionCards, dashboard home, login, every page via data-slot
  */
 :root {
   --m-fast: 150ms;
@@ -94,12 +95,45 @@
 .m-press { transition: transform var(--m-fast) var(--m-ease-out), translate var(--m-base) var(--m-ease-out), opacity var(--m-fast), box-shadow var(--m-base) var(--m-ease-out), background-color var(--m-base), color var(--m-base), border-color var(--m-base); }
 .m-press:active { transform: scale(0.98); }
 
+/* Everywhere in the dashboard (2026-12-05): the shadcn blocks move without touching components/ui. ----- */
+/* Buttons and fields cross-fade their colors; a button presses in. */
+[data-slot="button"] {
+  transition: transform var(--m-fast) var(--m-ease-out), background-color var(--m-base), color var(--m-base),
+    border-color var(--m-base), box-shadow var(--m-base), opacity var(--m-fast);
+}
+[data-slot="button"]:not(:disabled):active { transform: scale(0.97); }
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+  transition: border-color var(--m-base), box-shadow var(--m-base), background-color var(--m-base);
+}
+/* Sidebar items: the color glides and the icon nudges up on hover. */
+[data-sidebar="menu-button"], [data-sidebar="menu-sub-button"] {
+  transition: background-color var(--m-base), color var(--m-base);
+}
+:is([data-sidebar="menu-button"], [data-sidebar="menu-sub-button"]) > svg { transition: transform var(--m-base) var(--m-ease-out); }
+:is([data-sidebar="menu-button"], [data-sidebar="menu-sub-button"]):hover > svg { transform: translateY(-1px) scale(1.06); }
+/* Table rows fade up one after the other when a page of rows arrives (first eight, 30ms apart). */
+[data-slot="table-body"] > [data-slot="table-row"] { animation: m-rise var(--m-panel) var(--m-ease-out) backwards; }
+[data-slot="table-body"] > [data-slot="table-row"]:nth-child(2) { animation-delay: 30ms; }
+[data-slot="table-body"] > [data-slot="table-row"]:nth-child(3) { animation-delay: 60ms; }
+[data-slot="table-body"] > [data-slot="table-row"]:nth-child(4) { animation-delay: 90ms; }
+[data-slot="table-body"] > [data-slot="table-row"]:nth-child(5) { animation-delay: 120ms; }
+[data-slot="table-body"] > [data-slot="table-row"]:nth-child(6) { animation-delay: 150ms; }
+[data-slot="table-body"] > [data-slot="table-row"]:nth-child(7) { animation-delay: 180ms; }
+[data-slot="table-body"] > [data-slot="table-row"]:nth-child(n + 8) { animation-delay: 210ms; }
+/* Cards and badges appear softly; link cards lift a little on hover (.m-lift). */
+[data-slot="card"] { animation: m-rise var(--m-panel) var(--m-ease-out) backwards; }
+.m-lift { transition: transform var(--m-fast) var(--m-ease-out), translate var(--m-base) var(--m-ease-out), box-shadow var(--m-base), border-color var(--m-base), background-color var(--m-base); }
+.m-lift:hover { translate: 0 -2px; }
+
 /* Reduced motion: no movement, the final state at once -------------------- */
 @media (prefers-reduced-motion: reduce) {
   .m-enter, .m-enter-down, .m-fade, .m-stagger > *, .m-overlay, .m-dialog, .m-pop, .m-pop-in, .m-swing, .m-hop,
   .m-flash, .m-glow, .m-ping-twice, .m-tick-up, .m-tick-down, .m-fill-x, .m-draw :is(path, polyline) {
     animation: none !important;
   }
+  [data-slot="table-body"] > [data-slot="table-row"], [data-slot="card"] { animation: none !important; }
+  [data-slot="button"]:active, .m-lift:hover,
+  :is([data-sidebar="menu-button"], [data-sidebar="menu-sub-button"]):hover > svg { transform: none; translate: none; }
   .m-exit { animation-duration: 1ms !important; }
   .m-press, .m-press:active { transition-duration: 0s; transform: none; }
 }

@@ -77,6 +77,16 @@ export const ordersLabels = {
     reset: "مسح الفلاتر",
     customerFilter: "طلبات عميل محدد",
     clearCustomer: "إلغاء فلتر العميل",
+    more: "فلاتر",
+    panelTitle: "فلاتر الطلبات",
+    panelHint: "كل فلتر بينطبق فوراً، وفيك تجمعهن مع بعض.",
+    showResults: "عرض النتائج",
+    clearAdvanced: "مسح هالفلاتر",
+    active: "الفلاتر المطبّقة",
+    removeChip: (name: string) => `إزالة فلتر ${name}`,
+    created: "تاريخ الإنشاء",
+    yesValue: (name: string) => name,
+    noValue: (name: string) => `بلا ${name}`,
   },
 
   views: {
@@ -90,6 +100,8 @@ export const ordersLabels = {
 
   details: {
     back: "العودة إلى الطلبات",
+    heroTitle: (id: string) => `طلب #${id}`,
+    timelineEmpty: "ما في تغييرات على الحالة لسا.",
     notFoundTitle: "الطلب غير موجود",
     notFoundDescription: "ربما أن الرابط غير صحيح.",
     sections: {

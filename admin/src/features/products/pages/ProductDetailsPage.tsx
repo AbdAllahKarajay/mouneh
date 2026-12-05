@@ -14,6 +14,7 @@ import type { ProductStatus } from "@/features/products/types/product.types"
 import { DescriptionList } from "@/shared/components/description-list/DescriptionList"
 import { ErrorState } from "@/shared/components/error-state/ErrorState"
 import { LoadingState } from "@/shared/components/loading-state/LoadingState"
+import { PageHero } from "@/shared/components/page-hero/PageHero"
 import { formatAmount } from "@/shared/lib/format/number"
 import { parseId } from "@/shared/lib/url/param-parsers"
 
@@ -33,25 +34,27 @@ function ProductDetails({ id }: { id: string }) {
 
   return (
     <>
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-2">
-          <h1 className="text-xl font-semibold wrap-break-word md:text-2xl">{product.name}</h1>
-          <div className="flex flex-wrap gap-2">
+      <PageHero
+        title={product.name}
+        badges={
+          <>
             <ProductStatusBadge status={product.status} />
             <ProductAvailabilityBadge availability={product.availability} />
+          </>
+        }
+        aside={
+          <div className="flex flex-wrap gap-2">
+            {canPublish && (
+              <Button variant="outline" onClick={() => setConfirmStatus(statusAction)}>{statusActions[statusAction]}</Button>
+            )}
+            {canEdit && (
+              <Button asChild>
+                <Link to={{ pathname: productEditPath(product.id), search }}><PencilIcon />{L.edit}</Link>
+              </Button>
+            )}
           </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {canPublish && (
-            <Button variant="outline" onClick={() => setConfirmStatus(statusAction)}>{statusActions[statusAction]}</Button>
-          )}
-          {canEdit && (
-            <Button asChild>
-              <Link to={{ pathname: productEditPath(product.id), search }}><PencilIcon />{L.edit}</Link>
-            </Button>
-          )}
-        </div>
-      </header>
+        }
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

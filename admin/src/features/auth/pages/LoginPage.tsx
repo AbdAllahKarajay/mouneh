@@ -7,15 +7,18 @@
  *        - Shows the Backend/API error as returned; never simulates success.
  *        - Already signed in → redirected to the requested page or /admin.
  *        - No customer registration in the dashboard.
+ * @layout Same two panes as the website sign-in (web AuthShell): the form on paper, and a burgundy panel with
+ *         the brand pattern and vertical logo from lg up. Below lg the logo sits above the form.
  * @uses BrandLogo, LoginForm, useAuth, validateLogin, LoadingState
  * @used-by router.tsx
  * @spec IMPLEMENTATION_PLAN §7
  */
+import patternUrl from "@/assets/brand/pattern.png"
+import verticalLogoUrl from "@/assets/brand/logo-vertical.png"
 import { useState } from "react"
 import { Navigate, useLocation, useNavigate, type Location } from "react-router-dom"
 
 import { BrandLogo } from "@/app/components/BrandLogo"
-import { appLabels } from "@/app/labels"
 import { ROUTES } from "@/app/router/paths"
 import { LoginForm } from "@/components/login-form"
 import { authLabels } from "@/features/auth/labels"
@@ -80,25 +83,34 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-svh w-full items-center justify-center bg-background p-6 md:p-10">
-      <div className="flex w-full max-w-sm flex-col gap-6">
-        <div className="flex flex-col items-center gap-2 self-center">
-          <BrandLogo size="lg" />
-          <span className="text-lg font-semibold">{appLabels.brandName}</span>
+    <main className="grid min-h-svh bg-background lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="flex items-center justify-center p-6 md:p-10">
+        <div className="flex w-full max-w-sm flex-col gap-6">
+          <div className="flex flex-col items-center gap-2 self-center lg:hidden">
+            <BrandLogo size="lg" />
+          </div>
+          {status === "loading" ? (
+            <LoadingState label={authLabels.checkingSession} />
+          ) : (
+            <LoginForm
+              values={values}
+              fieldErrors={fieldErrors}
+              formError={formError ?? sessionError?.message ?? null}
+              isSubmitting={isSubmitting}
+              onChange={handleChange}
+              onSubmit={handleSubmit}
+            />
+          )}
         </div>
-        {status === "loading" ? (
-          <LoadingState label={authLabels.checkingSession} />
-        ) : (
-          <LoginForm
-            values={values}
-            fieldErrors={fieldErrors}
-            formError={formError ?? sessionError?.message ?? null}
-            isSubmitting={isSubmitting}
-            onChange={handleChange}
-            onSubmit={handleSubmit}
-          />
-        )}
       </div>
-    </div>
+      {/* The website sign-in panel: burgundy with the brand pattern and the vertical logo (desktop only). */}
+      <aside
+        aria-hidden="true"
+        className="hidden items-center justify-center bg-primary bg-repeat lg:flex"
+        style={{ backgroundImage: `url(${patternUrl})` }}
+      >
+        <img src={verticalLogoUrl} alt="" width={181} height={236} />
+      </aside>
+    </main>
   )
 }

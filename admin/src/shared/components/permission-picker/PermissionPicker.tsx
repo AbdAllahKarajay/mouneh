@@ -7,6 +7,8 @@
  * @rules - Generic: the catalog is passed in (app/config/permission-catalog.ts); no keys here.
  *        - Dependencies come from the catalog (`implies`): checking a key also checks the view key
  *          it requires (named under it), and unchecking a view key unchecks the keys that require it (concept §12).
+ * @look Website cards: paper sections with the stroke border, a cream tint and burgundy edge once a
+ *       section has a selection, a count pill per section and a thin progress bar for the total.
  * @uses Checkbox, Label, Button, Badge
  * @used-by AdminFormDialog, EditPermissionsDialog, admin details
  */
@@ -63,12 +65,13 @@ export function PermissionPicker({
   }
 
   const allKeys = catalog.flatMap((group) => group.permissions.map((p) => p.key))
+  const selectedCount = value.filter((key) => allKeys.includes(key)).length
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={selected.size ? "default" : "secondary"} aria-live="polite">
-          {labels.selected(value.filter((key) => allKeys.includes(key)).length, total)}
+          {labels.selected(selectedCount, total)}
         </Badge>
         {!readOnly && (
           <>
@@ -80,6 +83,12 @@ export function PermissionPicker({
             </Button>
           </>
         )}
+        <span aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--brand-cream)]">
+          <span
+            className="block h-full rounded-full bg-primary transition-[width] duration-300"
+            style={{ width: `${total ? (selectedCount / total) * 100 : 0}%` }}
+          />
+        </span>
       </div>
 
       {catalog.map((group, groupIndex) => {
@@ -90,10 +99,13 @@ export function PermissionPicker({
         return (
           <fieldset
             key={group.id}
-            className={cn("rounded-lg border p-3", count > 0 && "border-primary/40 bg-primary/5")}
+            className={cn(
+              "rounded-2xl border border-[var(--brand-stroke)] bg-[var(--brand-paper)] p-3 transition-colors",
+              count > 0 && "border-primary/35 bg-[color-mix(in_oklab,var(--brand-cream)_45%,var(--brand-paper))]"
+            )}
           >
             <legend className="sr-only">{group.label}</legend>
-            <div className="mb-2 flex items-center gap-2 border-b pb-2">
+            <div className="mb-2 flex items-center gap-2 border-b border-dashed border-[var(--brand-stroke)] pb-2">
               {!readOnly && (
                 <Checkbox
                   id={groupId}
@@ -102,10 +114,15 @@ export function PermissionPicker({
                   aria-label={`${count === keys.length ? labels.clearGroup : labels.selectGroup} — ${group.label}`}
                 />
               )}
-              <Label htmlFor={readOnly ? undefined : groupId} className="font-semibold">
+              <Label htmlFor={readOnly ? undefined : groupId} className="font-bold">
                 {group.label}
               </Label>
-              <span className="ms-auto text-xs text-muted-foreground tabular-nums">
+              <span
+                className={cn(
+                  "ms-auto rounded-full px-2 py-0.5 text-xs tabular-nums",
+                  count > 0 ? "bg-primary text-primary-foreground" : "bg-[var(--brand-cream)] text-muted-foreground"
+                )}
+              >
                 {labels.groupCount(count, keys.length)}
               </span>
             </div>

@@ -5,14 +5,15 @@
  *          (concept §15 filtered views).
  * @props query (current filters), onSelect(update): applies the view filters + sort.
  * @rules Buttons, not routes: the views are filters on one table (ORDER_QUICK_VIEWS).
- * @uses ORDER_QUICK_VIEWS, currentQuickView
+ *        Shared FilterBar look (website FilterTabs), the same bar as every other one in the dashboard.
+ * @uses ORDER_QUICK_VIEWS, currentQuickView, FilterBar
  * @used-by OrdersPage
  */
 import { ordersLabels } from "@/features/orders/labels"
 import type { OrdersFilterUpdate } from "@/features/orders/hooks/useOrdersQueryParams"
 import { ORDER_QUICK_VIEWS, currentQuickView } from "@/features/orders/lib/quick-views"
 import type { OrdersQuery } from "@/features/orders/types/order-api.types"
-import { cn } from "@/lib/utils"
+import { FilterBar } from "@/shared/components/filter-bar/FilterBar"
 
 export function OrdersViewsNav({
   query,
@@ -24,24 +25,14 @@ export function OrdersViewsNav({
   const current = currentQuickView(query)
 
   return (
-    <nav aria-label={ordersLabels.views.nav} className="-mx-1 overflow-x-auto pb-1">
-      <ul className="flex w-max gap-1 rounded-lg bg-muted p-1">
-        {ORDER_QUICK_VIEWS.map((view) => (
-          <li key={view.id}>
-            <button
-              type="button"
-              aria-pressed={view.id === current}
-              onClick={() => onSelect({ ...view.filters, sort: view.sort ?? "created_at_desc" })}
-              className={cn(
-                "inline-flex h-8 items-center rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground",
-                view.id === current && "bg-background text-foreground shadow-sm"
-              )}
-            >
-              {ordersLabels.views[view.id]}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <FilterBar
+      label={ordersLabels.views.nav}
+      items={ORDER_QUICK_VIEWS.map((view) => ({ id: view.id, label: ordersLabels.views[view.id] }))}
+      value={current ?? undefined}
+      onChange={(id) => {
+        const view = ORDER_QUICK_VIEWS.find((v) => v.id === id)
+        if (view) onSelect({ ...view.filters, sort: view.sort ?? "created_at_desc" })
+      }}
+    />
   )
 }

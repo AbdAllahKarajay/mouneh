@@ -7,7 +7,6 @@ export const authLabels = {
   title: "تسجيل الدخول",
   subtitle: "أدخل بياناتك للدخول إلى لوحة الإدارة",
   phone: "رقم الهاتف",
-  phonePlaceholder: "+963900000000",
   password: "كلمة المرور",
   showPassword: "إظهار كلمة المرور",
   hidePassword: "إخفاء كلمة المرور",
@@ -16,7 +15,7 @@ export const authLabels = {
   checkingSession: "جارٍ التحقق من الجلسة…",
   validation: {
     phoneRequired: "أدخل رقم الهاتف.",
-    phoneInvalid: "رقم الهاتف يجب أن يكون بين 6 و20 خانة.",
+    phoneInvalid: "رقم الهاتف غير صحيح. اكتبه 10 أرقام، أو ابدأ بـ + ورمز الدولة ثم الرقم.",
     passwordRequired: "أدخل كلمة المرور.",
   },
   invalidCredentials: "رقم الهاتف أو كلمة المرور غير صحيحة.",

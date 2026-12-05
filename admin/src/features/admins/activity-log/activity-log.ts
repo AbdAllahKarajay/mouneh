@@ -40,6 +40,17 @@ export function entityTypeLabel(value: string | null | undefined): string | null
   return entityTypeLabels[value] ?? value
 }
 
+/** Arabic verb for the last part of an action code (e.g. "order.status.update" → تعديل); others: null. */
+const actionVerbs: Record<string, { label: string; tone: "add" | "edit" | "remove" }> = {
+  create: { label: "إضافة", tone: "add" },
+  update: { label: "تعديل", tone: "edit" },
+  delete: { label: "حذف", tone: "remove" },
+}
+
+export function actionVerb(action: string) {
+  return actionVerbs[action.split(".").at(-1) ?? ""] ?? null
+}
+
 export const activityLogLabels = {
   empty: "لا توجد نشاطات مسجلة",
   emptyFiltered: "لا توجد نشاطات مطابقة",

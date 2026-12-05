@@ -5,7 +5,8 @@
  * @props values, fieldErrors, formError, isSubmitting, onChange, onSubmit.
  * @rules No API calls here; LoginPage owns state, validation and the login action.
  *        Out of scope and removed from the block: Google login, sign-up, forgot password.
- *        The card rises in on open (m-enter).
+ *        The card rises in on open (m-enter). Phone has no placeholder and no hint (Farah, 2026-12-05): the rule
+ *        (10 digits, or + country code and number) is checked on submit and only the error explains it.
  * @uses Card, Field, Input, Button, Spinner
  * @used-by LoginPage
  */
@@ -57,7 +58,7 @@ export function LoginForm({
     <div className={cn("m-enter flex flex-col gap-6", className)}>
       <Card>
         <CardHeader>
-          <CardTitle>{authLabels.title}</CardTitle>
+          <CardTitle className="text-2xl font-bold text-primary">{authLabels.title}</CardTitle>
           <CardDescription>{authLabels.subtitle}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -69,8 +70,9 @@ export function LoginForm({
                   id="phone"
                   type="tel"
                   dir="ltr"
+                  inputMode="tel"
                   autoComplete="tel"
-                  placeholder={authLabels.phonePlaceholder}
+                  maxLength={20}
                   value={values.phone}
                   disabled={isSubmitting}
                   aria-invalid={fieldErrors.phone ? true : undefined}
@@ -107,7 +109,7 @@ export function LoginForm({
                 {fieldErrors.password && <FieldError>{fieldErrors.password}</FieldError>}
               </Field>
               {formError && (
-                <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                <p role="alert" className="rounded-[12px] bg-destructive/10 px-3 py-2 text-sm text-destructive">
                   {formError}
                 </p>
               )}

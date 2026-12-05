@@ -1,4 +1,11 @@
-import { EyeIcon, PencilIcon, PlusIcon, SearchXIcon, StarIcon, UsersRoundIcon } from "lucide-react"
+/**
+ * @page GrandmasPage
+ * @feature grandmas
+ * @purpose Grandmas list (search, status, paging) with add / edit / details, status changes and grandma of
+ *          the month. Each grandma has a «الأصوات» button for her voice recordings (moved here from boxes,
+ *          Farah 2026-12-05; GrandmaVoicesDialog in shared/voice-messages).
+ */
+import { EyeIcon, MicIcon, PencilIcon, PlusIcon, SearchXIcon, StarIcon, UsersRoundIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { PERMISSIONS } from "@/app/config/permissions-config"
@@ -17,6 +24,8 @@ import { createDataTableColumnHelper } from "@/shared/components/data-table/data
 import { PAGE_SIZES } from "@/shared/hooks/useListParams"
 import { usePermission } from "@/shared/hooks/usePermission"
 import { formatAmount } from "@/shared/lib/format/number"
+import { GrandmaVoicesDialog } from "@/shared/voice-messages/GrandmaVoicesDialog"
+import { voiceLabels } from "@/shared/voice-messages/voice-messages"
 
 const column = createDataTableColumnHelper<Grandma>()
 
@@ -24,7 +33,11 @@ type Confirmation =
   | { kind: "status"; grandma: Grandma; status: GrandmaStatus }
   | { kind: "month"; grandma: Grandma }
 
-type DialogState = { kind: "add" } | { kind: "details" | "edit"; id: string } | Confirmation
+type DialogState =
+  | { kind: "add" }
+  | { kind: "details" | "edit"; id: string }
+  | { kind: "voices"; grandma: Grandma }
+  | Confirmation
 
 export function GrandmasPage() {
   const { can } = usePermission()
@@ -74,11 +87,22 @@ export function GrandmasPage() {
       cell: ({ getValue }) => getValue() ? <GrandmaOfMonthBadge /> : <span className="text-muted-foreground">—</span>,
     }),
     column.display({
+      id: "voices",
+      header: voiceLabels.column,
+      cell: ({ row: { original: grandma } }) => (
+        <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "voices", grandma })}>
+          <MicIcon />
+          {voiceLabels.open}
+        </Button>
+      ),
+    }),
+    column.display({
       id: "actions",
       header: () => <span className="sr-only">الإجراءات</span>,
       cell: ({ row: { original: grandma } }) => {
         const rowActions: RowAction[] = [
           { label: L.details, icon: EyeIcon, onSelect: () => setDialog({ kind: "details", id: grandma.id }) },
+          { label: voiceLabels.open, icon: MicIcon, onSelect: () => setDialog({ kind: "voices", grandma }) },
         ]
         if (canEdit) {
           rowActions.push({ label: L.edit, icon: PencilIcon, onSelect: () => setDialog({ kind: "edit", id: grandma.id }) })
@@ -156,6 +180,13 @@ export function GrandmasPage() {
       )}
       {(dialog?.kind === "details" || (dialog?.kind === "edit" && canEdit)) && (
         <GrandmaRecordDialog id={dialog.id} edit={dialog.kind === "edit"} canChangeStatus={canChangeStatus} onClose={closeDialog} />
+      )}
+      {dialog?.kind === "voices" && (
+        <GrandmaVoicesDialog
+          grandma={{ id: dialog.grandma.id, name: dialog.grandma.name }}
+          canEdit={canEdit}
+          onClose={closeDialog}
+        />
       )}
       {dialog?.kind === "status" && canChangeStatus && (
         <ConfirmDialog

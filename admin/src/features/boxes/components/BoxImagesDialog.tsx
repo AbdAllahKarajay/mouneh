@@ -15,7 +15,7 @@ import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { FileUploadButton } from "@/features/boxes/components/FileUploadButton"
+import { FileUploadButton } from "@/shared/components/file-upload/FileUploadButton"
 import { useBox, useBoxImages } from "@/features/boxes/hooks/useBoxes"
 import { boxesLabels } from "@/features/boxes/labels"
 import { ErrorState } from "@/shared/components/error-state/ErrorState"

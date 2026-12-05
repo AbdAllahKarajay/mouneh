@@ -12,17 +12,18 @@
  *          products.view, subscriptions.view). Part A pages are linked without filters.
  *        - No local aggregation: every number comes from the Backend.
  *        - Does not import other features; order display comes from shared/order-display.
- * @rules-motion Stat cards and the attention / upcoming cards rise one after the other (m-stagger).
- * @uses SectionCards (dashboard-01 block), DataTable, order display badges, usePermission,
- *       LoadingState, ErrorState, EmptyState
+ * @layout Website-inspired composition (docs/DESIGN_DIRECTION.md §3): WelcomeBanner (like the website
+ *         shipping hero, with the dashboard illustration and colored pills carrying the real counts) → PulseStrip (sand band like the website FeaturesStrip) → AttentionBoard «بدها منك هلق» beside
+ *         UpcomingTimeline → latest orders (first 6; the board already holds the open ones). Section titles use
+ *         SectionHead (website section title + light «عرض الكل» link). Blocks rise in one after the other.
+ * @uses WelcomeBanner, PulseStrip, SectionHead, AttentionBoard, UpcomingTimeline, DataTable, order display badges,
+ *       usePermission, useAuth, LoadingState, ErrorState, EmptyState
  * @used-by router.tsx (/admin)
  * @spec concept.md §14 · swagger GET /admin/dashboard
  */
 import {
-  CalendarClockIcon,
-  CalendarDaysIcon,
   ChefHatIcon,
-  ClockIcon,
+  ListIcon,
   PackageXIcon,
   RepeatIcon,
   ShoppingBagIcon,
@@ -30,29 +31,34 @@ import {
   TriangleAlertIcon,
   TruckIcon,
 } from "lucide-react"
-import { useMemo, type ReactNode } from "react"
+import { useMemo } from "react"
 import { Link } from "react-router-dom"
 
 import { PERMISSIONS } from "@/app/config/permissions-config"
 import { orderDetailsPath, ROUTES } from "@/app/router/paths"
-import { SectionCards, type SectionCardItem } from "@/components/section-cards"
-import { Button } from "@/components/ui/button"
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { AttentionBoard } from "@/features/dashboard-home/components/AttentionBoard"
+import { PulseStrip, type PulseItem } from "@/features/dashboard-home/components/PulseStrip"
+import { SectionHead } from "@/features/dashboard-home/components/SectionHead"
+import { UpcomingTimeline } from "@/features/dashboard-home/components/UpcomingTimeline"
+import { WelcomeBanner, type Shortcut } from "@/features/dashboard-home/components/WelcomeBanner"
 import { useDashboardSummary } from "@/features/dashboard-home/hooks/useDashboardSummary"
 import { dashboardHomeLabels as L } from "@/features/dashboard-home/labels"
-import type { DashboardOrder, DashboardStats, DashboardSummary } from "@/features/dashboard-home/types/dashboard.types"
+import type { DashboardOrder, DashboardStats } from "@/features/dashboard-home/types/dashboard.types"
+import { cn } from "@/lib/utils"
 import { DataTable } from "@/shared/components/data-table/DataTable"
 import { createDataTableColumnHelper } from "@/shared/components/data-table/data-table-features"
 import { EmptyState } from "@/shared/components/empty-state/EmptyState"
 import { ErrorState } from "@/shared/components/error-state/ErrorState"
 import { LoadingState } from "@/shared/components/loading-state/LoadingState"
+import { useAuth } from "@/shared/hooks/useAuth"
 import { usePermission } from "@/shared/hooks/usePermission"
-import { displayValue, formatDate, formatDateTime } from "@/shared/lib/format/date"
-import { orderTypeLabels } from "@/shared/order-display/order-labels"
+import { displayValue, formatDateTime } from "@/shared/lib/format/date"
 import { OrderStatusBadge, PaymentStatusBadge } from "@/shared/order-display/OrderStatusBadges"
 import { GiftIndicator, OrderTypeBadge, ScheduledIndicator } from "@/shared/order-display/OrderTypeIndicators"
 
 const col = createDataTableColumnHelper<DashboardOrder>()
+/** The board above already lists the open orders; the latest list stays short (display only). */
+const LATEST_ROWS = 6
 
 type Access = { orders: boolean; products: boolean; subscriptions: boolean }
 
@@ -66,114 +72,47 @@ function OrderRef({ id, canOpen }: { id: string; canOpen: boolean }) {
   )
 }
 
-function statCards(s: DashboardStats, access: Access): SectionCardItem[] {
+function pulseItems(s: DashboardStats, access: Access): PulseItem[] {
   const ordersLink = (query: string) => (access.orders ? `${ROUTES.orders}${query}` : undefined)
   return [
     { label: L.stats.pendingOrders, value: s.pending_orders, icon: SparklesIcon, href: ordersLink("?status=pending") },
     { label: L.stats.preparingOrders, value: s.preparing_orders, icon: ChefHatIcon, href: ordersLink("?status=preparing") },
-    { label: L.stats.upcomingDeliveries, value: s.upcoming_deliveries, icon: TruckIcon, href: ordersLink("?sort=delivery_date") },
     {
-      label: L.stats.activeSubscriptions,
-      value: s.active_subscriptions,
-      icon: RepeatIcon,
-      href: access.subscriptions ? ROUTES.subscriptions : undefined,
+      label: L.stats.upcomingDeliveries,
+      hint: L.stats.upcomingHint,
+      value: s.upcoming_deliveries,
+      icon: TruckIcon,
+      href: ordersLink("?sort=delivery_date"),
     },
+    { label: L.stats.activeSubscriptions, value: s.active_subscriptions, icon: RepeatIcon, href: access.subscriptions ? ROUTES.subscriptions : undefined },
     {
       label: L.stats.unavailableProducts,
       value: s.unavailable_products,
       icon: PackageXIcon,
       href: access.products ? ROUTES.products : undefined,
+      alert: s.unavailable_products > 0,
     },
   ]
 }
 
-function TitledCard({ icon, title, action, children }: { icon: ReactNode; title: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          {icon}
-          {title}
-        </CardTitle>
-        {action && <CardAction>{action}</CardAction>}
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
-  )
-}
-
-type Attention = NonNullable<DashboardSummary["attention"]>
-
-function AttentionCard({ attention, canOpen }: { attention: Attention; canOpen: boolean }) {
-  const groups = [
-    { label: L.attention.pendingReview, icon: ClockIcon, orders: attention.pending_review },
-    { label: L.attention.deliveringToday, icon: CalendarDaysIcon, orders: attention.delivering_today },
-    { label: L.attention.preparationStartingSoon, icon: CalendarClockIcon, orders: attention.preparation_starting_soon },
-  ]
-  return (
-    <TitledCard icon={<TriangleAlertIcon className="size-4 text-warning" aria-hidden="true" />} title={L.attention.title}>
-      <div className="flex flex-col gap-4">
-        {groups.map(({ label, icon: Icon, orders }) => (
-          <section key={label} className="flex flex-col gap-1.5">
-            <h3 className="flex items-center gap-2 text-sm font-medium">
-              <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-              {label}
-              <span className="ms-auto tabular-nums text-muted-foreground">{orders.length}</span>
-            </h3>
-            {orders.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{L.attention.empty}</p>
-            ) : (
-              <ul className="divide-y rounded-md border">
-                {orders.map((order) => (
-                  <li key={order.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
-                    <OrderRef id={order.id} canOpen={canOpen} />
-                    <span className="text-muted-foreground">{orderTypeLabels[order.order_type]}</span>
-                    <span className="text-muted-foreground">{order.grandma_name}</span>
-                    <span className="ms-auto flex items-center gap-2">
-                      <PaymentStatusBadge status={order.payment_status} />
-                      {order.delivery_date && <span className="whitespace-nowrap">{formatDate(order.delivery_date)}</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ))}
-      </div>
-    </TitledCard>
-  )
-}
-
-type Upcoming = NonNullable<DashboardSummary["upcoming"]>
-
-function UpcomingCard({ upcoming, canOpen }: { upcoming: Upcoming; canOpen: boolean }) {
-  return (
-    <TitledCard icon={<CalendarDaysIcon className="size-4 text-primary" aria-hidden="true" />} title={L.upcoming.title}>
-      {upcoming.length === 0 ? (
-        <EmptyState bordered={false} icon={CalendarDaysIcon} title={L.upcoming.empty} className="p-4" />
-      ) : (
-        <ul className="divide-y">
-          {upcoming.map((item) => (
-            <li
-              key={item.kind === "order" ? `o:${item.order.id}` : `s:${item.deliveryId}`}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm"
-            >
-              {item.kind === "order" ? (
-                <>
-                  <OrderRef id={item.order.id} canOpen={canOpen} />
-                  <span className="text-muted-foreground">{orderTypeLabels[item.order.order_type]}</span>
-                  <span className="text-muted-foreground">{displayValue(item.order.customer_name)}</span>
-                </>
-              ) : (
-                <span className="font-medium">{L.upcoming.subscription(item.subscriptionId)}</span>
-              )}
-              <span className="ms-auto whitespace-nowrap">{formatDate(item.date)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </TitledCard>
-  )
+function shortcuts(access: Access, pending: number | null, today: number | null): Shortcut[] {
+  const list: Shortcut[] = []
+  if (access.orders) {
+    list.push({
+      label: pending === null ? L.welcome.reviewOrders : L.welcome.pendingPill(pending),
+      to: `${ROUTES.orders}?status=pending`,
+      icon: SparklesIcon,
+      tone: "orange",
+    })
+    list.push({
+      label: today === null ? L.welcome.upcoming : L.welcome.todayPill(today),
+      to: `${ROUTES.orders}?sort=delivery_date`,
+      icon: TruckIcon,
+      tone: "olive",
+    })
+    list.push({ label: L.welcome.allOrders, to: ROUTES.orders, icon: ListIcon, tone: "burgundy" })
+  }
+  return list
 }
 
 export function DashboardHomePage() {
@@ -188,6 +127,7 @@ export function DashboardHomePage() {
     products: can(PERMISSIONS.productsView),
     subscriptions: can(PERMISSIONS.subscriptionsView),
   }
+  const { user } = useAuth()
   const { data, error, isLoading, isRetrying, refetch } = useDashboardSummary()
 
   const recentColumns = useMemo(
@@ -246,37 +186,49 @@ export function DashboardHomePage() {
   } else if (error) {
     content = <ErrorState kind={error.kind} description={error.message} onRetry={refetch} isRetrying={isRetrying} />
   } else if (data) {
+    const pending = data.attention ? data.attention.pending_review.length : (data.stats?.pending_orders ?? null)
+    const today = data.attention ? data.attention.delivering_today.length : null
     content = (
       <>
-        {data.stats && <SectionCards items={statCards(data.stats, access)} />}
+        <WelcomeBanner
+          name={user?.name ?? ""}
+          pending={pending}
+          today={today}
+          shortcuts={shortcuts(access, pending, today)}
+        />
+        {data.stats && <PulseStrip items={pulseItems(data.stats, access)} />}
         {(data.attention || data.upcoming) && (
-          <div className="m-stagger grid gap-4 lg:grid-cols-2">
-            {data.attention && <AttentionCard attention={data.attention} canOpen={access.orders} />}
-            {data.upcoming && <UpcomingCard upcoming={data.upcoming} canOpen={access.orders} />}
+          <div className="grid gap-4 md:gap-5 xl:auto-rows-[minmax(420px,auto)] xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+            {data.attention && <AttentionBoard attention={data.attention} canOpen={access.orders} />}
+            {data.upcoming && (
+              <UpcomingTimeline
+                upcoming={data.upcoming}
+                canOpen={access.orders}
+                // Beside the board (xl) the agenda takes the board's height and scrolls inside; alone it sizes itself.
+                className={cn(data.attention ? "max-xl:max-h-[480px] xl:h-0 xl:min-h-full" : "max-h-[480px]")}
+              />
+            )}
           </div>
         )}
-        {data.latest_orders && <TitledCard
-          icon={<ShoppingBagIcon className="size-4 text-primary" aria-hidden="true" />}
-          title={L.recent.title}
-          action={
-            access.orders ? (
-              <Button asChild variant="outline" size="sm">
-                <Link to={ROUTES.orders}>{L.recent.viewAll}</Link>
-              </Button>
-            ) : undefined
-          }
-        >
-          <DataTable
-            columns={recentColumns}
-            data={data.latest_orders}
-            getRowId={(order) => order.id}
-            emptyIcon={ShoppingBagIcon}
-            emptyTitle={L.recent.empty}
-          />
-        </TitledCard>}
+        {data.latest_orders && (
+          <section aria-labelledby="home-latest" className="flex flex-col gap-4">
+            <SectionHead
+              id="home-latest"
+              title={L.recent.title}
+              link={access.orders ? { to: ROUTES.orders, label: L.recent.viewAll } : undefined}
+            />
+            <DataTable
+              columns={recentColumns}
+              data={data.latest_orders.slice(0, LATEST_ROWS)}
+              getRowId={(order) => order.id}
+              emptyIcon={ShoppingBagIcon}
+              emptyTitle={L.recent.empty}
+            />
+          </section>
+        )}
       </>
     )
   }
 
-  return <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">{content}</div>
+  return <div className="m-stagger flex flex-1 flex-col gap-5 p-4 md:gap-7 md:p-6 lg:p-8">{content}</div>
 }

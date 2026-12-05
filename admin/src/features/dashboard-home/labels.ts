@@ -7,12 +7,42 @@
 export const dashboardHomeLabels = {
   title: "الرئيسية",
   noAccess: "لا تملك صلاحية عرض أي جزء من الصفحة الرئيسية.",
+  welcome: {
+    morning: (name: string) => `صباح الخير، ${name}`,
+    evening: (name: string) => `مساء الخير، ${name}`,
+    summary: (pending: number, today: number) =>
+      pending === 0 && today === 0
+        ? "ما في شي مستعجل هلق. يومك هادي."
+        : `عندك ${pending} ${pending === 1 ? "طلب" : "طلبات"} بانتظار المراجعة و${today} ${today === 1 ? "تسليم" : "تسليمات"} اليوم.`,
+    quick: "اختصارات",
+    reviewOrders: "راجع الطلبات الجديدة",
+    pendingPill: (n: number) => (n === 0 ? "لا طلبات جديدة" : `${n} ${n === 1 ? "طلب جديد" : "طلبات جديدة"}`),
+    todayPill: (n: number) => (n === 0 ? "لا تسليمات اليوم" : `${n} ${n === 1 ? "تسليم" : "تسليمات"} اليوم`),
+    upcoming: "التسليمات القادمة",
+    allOrders: "كل الطلبات",
+  },
+  pulse: { title: "نبض المنصة" },
+  board: {
+    title: "بدها منك هلق",
+    open: "افتح",
+    allClear: "ولا شي هون، تمام.",
+    allPending: "كل الطلبات الجديدة",
+    more: (n: number) => `و${n} غيرها`,
+  },
+  timeline: {
+    today: "اليوم",
+    tomorrow: "بكرا",
+    more: (n: number) => `+${n} كمان`,
+    overdue: "متأخر",
+  },
   stats: {
-    pendingOrders: "الطلبات الجديدة",
+    pendingOrders: "طلبات جديدة",
     preparingOrders: "قيد التجهيز",
-    upcomingDeliveries: "تسليمات قادمة أو مستحقة اليوم",
-    activeSubscriptions: "الاشتراكات النشطة",
+    upcomingDeliveries: "تسليمات قادمة",
+    upcomingHint: "مع المستحقة اليوم",
+    activeSubscriptions: "اشتراكات نشطة",
     unavailableProducts: "منتجات غير متوفرة",
+    open: "عرض",
   },
   attention: {
     title: "طلبات تحتاج إجراء",
@@ -23,7 +53,7 @@ export const dashboardHomeLabels = {
   },
   recent: {
     title: "أحدث الطلبات",
-    viewAll: "كل الطلبات",
+    viewAll: "عرض الكل",
     orderNumber: "رقم الطلب",
     customer: "العميل",
     grandma: "الجدة",
@@ -37,7 +67,9 @@ export const dashboardHomeLabels = {
   upcoming: {
     title: "التسليمات القادمة",
     empty: "لا توجد تسليمات قادمة",
+    all: "كل التسليمات",
     subscription: (id: string) => `تسليم اشتراك #${id}`,
     order: (id: string) => `طلب #${id}`,
+    count: (n: number) => (n === 1 ? "تسليم واحد" : `${n} تسليمات`),
   },
 } as const

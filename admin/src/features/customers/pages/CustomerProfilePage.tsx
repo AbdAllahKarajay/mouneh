@@ -8,19 +8,19 @@
  * @rules - The page and the addresses need customers.view (route). Orders ← orders.view and
  *          subscriptions ← subscriptions.view; a section without its key is not rendered (24 keys, 2026-12-05).
  *        - View only.
- * @uses DescriptionList, AccountStatusBadge, CustomerOrdersSection, CustomerSubscriptionsSection,
+ * @layout PageHero (initial, name, since, status, phone) → two columns from xl: history (orders,
+ *         subscriptions) and the addresses card. One column below xl.
+ * @uses PageHero, SectionCard, DescriptionList, AccountStatusBadge, CustomerOrdersSection, CustomerSubscriptionsSection,
  *       LoadingState, ErrorState, EmptyState
  * @used-by part-b-routes.tsx (/admin/customers/:customerId)
  * @spec concept.md §21 · swagger GET /admin/customers/{customerId}
  */
-import { ArrowRightIcon, MapPinIcon, SearchXIcon, UserIcon } from "lucide-react"
-import type { ReactNode } from "react"
+import { ArrowRightIcon, MapPinIcon, PhoneIcon, SearchXIcon } from "lucide-react"
 import { Link, useParams } from "react-router-dom"
 
 import { ROUTES } from "@/app/router/paths"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { AccountStatusBadge } from "@/features/customers/components/AccountStatusBadge"
 import {
   CustomerOrdersSection,
@@ -38,22 +38,20 @@ import { DescriptionList } from "@/shared/components/description-list/Descriptio
 import { EmptyState } from "@/shared/components/empty-state/EmptyState"
 import { ErrorState } from "@/shared/components/error-state/ErrorState"
 import { LoadingState } from "@/shared/components/loading-state/LoadingState"
-import { displayValue, formatDateTime } from "@/shared/lib/format/date"
+import { PageHero } from "@/shared/components/page-hero/PageHero"
+import { SectionCard } from "@/shared/components/section-card/SectionCard"
+import { displayValue, formatDate } from "@/shared/lib/format/date"
 
 const P = customersLabels.profile
-const L = customersLabels.list
 
-function InfoCard({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
+function Initial({ name }: { name: string }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          {icon}
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <span
+      aria-hidden="true"
+      className="grid size-16 shrink-0 place-items-center rounded-full border border-[var(--brand-stroke)] bg-[var(--brand-paper)] text-2xl font-bold text-primary sm:size-20 sm:text-3xl"
+    >
+      {name.trim().charAt(0) || "؟"}
+    </span>
   )
 }
 
@@ -61,46 +59,56 @@ function ProfileContent({ customer }: { customer: CustomerProfile }) {
   const history = useCustomerHistoryAccess()
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <InfoCard title={P.info} icon={<UserIcon className="size-4 text-primary" aria-hidden="true" />}>
-        <DescriptionList
-          items={[
-            { label: L.name, value: customer.name },
-            { label: L.phone, value: <span dir="ltr">{customer.phone}</span> },
-            { label: L.createdAt, value: formatDateTime(customer.created_at) },
-            { label: L.status, value: <AccountStatusBadge status={customer.status} /> },
-          ]}
-        />
-      </InfoCard>
+    <div className="flex flex-col gap-4 md:gap-5">
+      <PageHero
+        media={<Initial name={customer.name} />}
+        eyebrow={P.since(formatDate(customer.created_at))}
+        title={customer.name}
+        badges={
+          <>
+            <AccountStatusBadge status={customer.status} />
+            <span className="inline-flex items-center gap-1.5 text-[var(--brand-text-soft)]">
+              <PhoneIcon className="size-4 text-primary" aria-hidden="true" />
+              <span dir="ltr" className="tabular-nums">
+                {customer.phone}
+              </span>
+            </span>
+          </>
+        }
+      />
 
-      <InfoCard title={P.addresses} icon={<MapPinIcon className="size-4 text-primary" aria-hidden="true" />}>
-        {customer.addresses.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{P.noAddresses}</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {customer.addresses.map((address) => (
-              <li key={address.id} className="rounded-md border p-3">
-                {address.is_default && (
-                  <Badge variant="secondary" className="mb-2">
-                    {P.defaultAddress}
-                  </Badge>
-                )}
-                <DescriptionList
-                  items={[
-                    { label: P.zone, value: displayValue(address.zone_name) },
-                    { label: P.address, value: `${address.city}، ${address.street}` },
-                    { label: P.accessDetails, value: address.access_details, hidden: !address.access_details },
-                    { label: P.addressPhone, value: <span dir="ltr">{address.phone}</span> },
-                  ]}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </InfoCard>
+      <div className="grid items-start gap-4 md:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
+        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
+          {history.orders && <CustomerOrdersSection customerId={customer.id} />}
+          {history.subscriptions && <CustomerSubscriptionsSection customerId={customer.id} />}
+        </div>
 
-      {history.orders && <CustomerOrdersSection customerId={customer.id} />}
-      {history.subscriptions && <CustomerSubscriptionsSection customerId={customer.id} />}
+        <SectionCard title={P.addresses} icon={MapPinIcon} className="min-w-0">
+          {customer.addresses.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{P.noAddresses}</p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {customer.addresses.map((address) => (
+                <li key={address.id} className="rounded-xl border border-[var(--brand-stroke)] bg-[var(--brand-paper)] p-3">
+                  {address.is_default && (
+                    <Badge variant="secondary" className="mb-2">
+                      {P.defaultAddress}
+                    </Badge>
+                  )}
+                  <DescriptionList
+                    items={[
+                      { label: P.zone, value: displayValue(address.zone_name) },
+                      { label: P.address, value: `${address.city}، ${address.street}` },
+                      { label: P.accessDetails, value: address.access_details, hidden: !address.access_details },
+                      { label: P.addressPhone, value: <span dir="ltr">{address.phone}</span> },
+                    ]}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+      </div>
     </div>
   )
 }

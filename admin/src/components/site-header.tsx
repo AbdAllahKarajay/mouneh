@@ -5,6 +5,7 @@
  * @data Title is read from the deepest matched route `handle.title`, falling back to the
  *       matching sidebar item label (e.g. routes still under construction).
  * @rules No hardcoded page titles here; routes and sidebar config declare them.
+ *        Website look: sticky paper bar with a sand stroke, the page title bold (the site's heading weight).
  * @uses SidebarTrigger, Separator, useMatches, sidebarItems
  * @used-by DashboardLayout
  */
@@ -31,14 +32,14 @@ export function SiteHeader() {
   const title = usePageTitle()
 
   return (
-    <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
+    <header className="sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center gap-2 rounded-t-[inherit] border-b border-[var(--brand-stroke)] bg-background/90 backdrop-blur transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
       <div className="flex w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
         <SidebarTrigger className="-ms-1" />
         <Separator
           orientation="vertical"
           className="mx-2 data-[orientation=vertical]:h-4"
         />
-        {title && <h1 className="text-base font-medium">{title}</h1>}
+        {title && <h1 className="truncate text-lg font-bold">{title}</h1>}
       </div>
     </header>
   )

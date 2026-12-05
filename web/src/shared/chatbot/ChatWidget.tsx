@@ -5,7 +5,7 @@
  * @rules - Pages (Figma «وين في تشات»): home, products, product details, grandmas, boxes, subscriptions (not their checkout
  *          / payment), shipping and occasions, cart, profile (/account). Elsewhere the button is not there and an open
  *          panel closes. The socket opens on the first open only (chat-store). The pill «كيف بقدر ساعدك؟» stays above
- *          the closed button (Figma); its X hides it for this tab.
+ *          the closed button (Figma), 1.2s after the opening splash is gone; its X hides it for this tab.
  *        - Panel 380×560 (white, radius 20) above the 62px button on tablets and up, a full screen sheet on phones.
  *          Header burgundy with Mouna's face, «مساعد مونة» and «يساعدك تستخدم الموقع»; a status dot on the face.
  *        - Thread: questions in burgundy on the start side, replies in sand on the end side (radius 16, 4 at the tail).
@@ -31,6 +31,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Clock, Info, MessageCircleText, RefreshCw, RotateCcw, Send, X } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import { cn } from "@/lib/utils"
+import { useSplashDone } from "@/shared/splash/splash-state"
 import { ChatMessageText } from "./ChatMessageText"
 import { MAX_MESSAGE_LENGTH, useChatStore, type ChatMessage, type ChatStatus } from "./chat-store"
 import { CHAT_LABELS as L } from "./labels"
@@ -657,15 +658,17 @@ function useUnseenReply(open: boolean) {
   return !open && count > seen
 }
 
-/** «كيف بقدر ساعدك؟» stays above the closed button (Figma), shortly after the page arrives. Its X hides it for this
- *  tab (sessionStorage); opening the chat hides it while the panel is open. */
+/** «كيف بقدر ساعدك؟» stays above the closed button (Figma), shortly after the page arrives (after the opening splash,
+ *  when it plays). Its X hides it for this tab (sessionStorage); opening the chat hides it while the panel is open. */
 function useTeaser(open: boolean) {
+  const splashDone = useSplashDone()
   const [ready, setReady] = useState(false)
   const [dismissed, setDismissed] = useState(teaserDismissed)
   useEffect(() => {
+    if (!splashDone) return
     const show = window.setTimeout(() => setReady(true), 1200)
     return () => window.clearTimeout(show)
-  }, [])
+  }, [splashDone])
   const dismiss = () => {
     setDismissed(true)
     try {

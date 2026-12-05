@@ -4,7 +4,7 @@
  * @purpose Contract #3: header buttons — profile, notifications (unread count), cart (line count), in Figma order.
  * @rules The icon of the current page is burgundy (Figma). /account* and /notifications show GuestPage to a visitor.
  *        On phones, the profile link is in the navigation drawer.
- *        Also mounts what every page needs: CartFeedback, the session cache guard, the notifications socket (customers)
+ *        Also mounts what every page needs: the opening Splash (shared/splash), CartFeedback, the session cache guard, the notifications socket (customers)
  *        the «مساعد مونة» chat (shared/chatbot, lazy: its own chunk, socket opened on first use) and (dev only) the query devtools
  *        (bottom right, away from the chat button at the bottom left).
  * @rules Motion: a badge pops in, and pops again when its number changes; the bell rings left and right for 1s and the cart hops only
@@ -25,6 +25,7 @@ import { useCart } from "@/shared/cart"
 import { CartFeedback } from "@/shared/cart/CartFeedback"
 import { useUnreadCount } from "@/shared/notifications/notifications"
 import { useBump } from "@/shared/lib/useBump"
+import { Splash } from "@/shared/splash/Splash"
 
 const ChatWidget = lazy(() => import("@/shared/chatbot/ChatWidget"))
 
@@ -46,6 +47,7 @@ export function HeaderActions() {
       <Action to="/account" label="حسابي" icon={User} active={pathname.startsWith("/account")} className="max-sm:hidden" />
       <Action to="/notifications" label="الإشعارات" icon={Bell} count={unread} active={onNotifications} className={compactAction} motion="m-swing" />
       <Action to="/cart" label="سلة التسوق" icon={ShoppingCart} count={cartCount} active={pathname === "/cart"} className={compactAction} motion="m-hop" cartTarget />
+      <Splash />
       <CartFeedback />
       <Suspense>
         <ChatWidget />

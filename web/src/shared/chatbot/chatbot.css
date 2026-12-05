@@ -1,0 +1,64 @@
+/**
+ * @module shared/chatbot/chatbot.css
+ * @purpose The motion of the «اسأل مونة» chat, on the motion.css tokens (--m-*): the launcher arrives, the panel grows out of
+ *          it, messages rise in from their own side, the typing dots, the streaming caret and the countdown ring.
+ * @rules - transform / opacity only (the countdown ring draws its stroke, like m-draw).
+ *        - The panel grows from the launcher's corner: bottom-start (bottom right in RTL). On phones it is a full screen sheet
+ *          that slides up.
+ *        - prefers-reduced-motion: no movement, the end state at once (last block); the dots and caret stay still.
+ * @used-by shared/chatbot/ChatWidget
+ */
+@keyframes chat-launch { 0% { opacity: 0; transform: translateY(16px) scale(0.6); } 70% { opacity: 1; transform: translateY(-2px) scale(1.06); } 100% { transform: none; } }
+@keyframes chat-icon-in { from { opacity: 0; transform: rotate(-90deg) scale(0.5); } }
+@keyframes chat-panel-in { from { opacity: 0; transform: translateY(14px) scale(0.92); } }
+@keyframes chat-panel-out { to { opacity: 0; transform: translateY(10px) scale(0.94); } }
+@keyframes chat-sheet-in { from { transform: translateY(100%); } }
+@keyframes chat-sheet-out { to { transform: translateY(100%); } }
+@keyframes chat-bubble-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
+@keyframes chat-teaser-in { 0% { opacity: 0; transform: translateY(8px) scale(0.9); } 70% { opacity: 1; transform: translateY(-2px) scale(1.02); } 100% { transform: none; } }
+@keyframes chat-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45; } 30% { transform: translateY(-5px); opacity: 1; } }
+@keyframes chat-caret { 50% { opacity: 0; } }
+@keyframes chat-ring { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1; } }
+@keyframes chat-wave { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(3deg); } }
+@keyframes chat-breathe { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(1.7); opacity: 0; } }
+
+/* The launcher arrives a moment after the page, so it does not compete with the page's own entrance. */
+.chat-launcher { animation: chat-launch 520ms var(--m-ease-out) 900ms backwards; }
+.chat-launcher-icon { animation: chat-icon-in var(--m-base) var(--m-ease-out); }
+/* Two soft rings call attention together with the teaser, then it stays still. */
+.chat-breathe { animation: chat-breathe 1.4s var(--m-ease-out) 2 both; }
+.chat-teaser { transform-origin: bottom right; animation: chat-teaser-in 420ms var(--m-ease-out) backwards; }
+.chat-wave { display: inline-block; transform-origin: 70% 80%; animation: chat-wave 1.2s var(--m-ease-soft) 300ms; }
+
+.chat-panel { transform-origin: bottom right; animation: chat-panel-in var(--m-panel) var(--m-ease-out); }
+.chat-panel[data-leaving] { animation: chat-panel-out var(--m-exit) var(--m-ease-in) forwards; pointer-events: none; }
+:where([dir="ltr"]) .chat-panel, :where([dir="ltr"]) .chat-teaser { transform-origin: bottom left; }
+@media (max-width: 639px) {
+  .chat-panel { animation: chat-sheet-in var(--m-page) var(--m-ease-out); }
+  .chat-panel[data-leaving] { animation: chat-sheet-out var(--m-exit) var(--m-ease-in) forwards; }
+}
+
+/* A question rises from the visitor's side (end), a reply from Mouna's side (start). */
+.chat-bubble { animation: chat-bubble-in var(--m-base) var(--m-ease-out) backwards; }
+.chat-bubble[data-role="user"] { transform-origin: bottom left; }
+.chat-bubble[data-role="bot"] { transform-origin: bottom right; }
+:where([dir="ltr"]) .chat-bubble[data-role="user"] { transform-origin: bottom right; }
+:where([dir="ltr"]) .chat-bubble[data-role="bot"] { transform-origin: bottom left; }
+
+.chat-dots > span { animation: chat-dot 1.1s var(--m-ease-soft) infinite; }
+.chat-dots > span:nth-child(2) { animation-delay: 150ms; }
+.chat-dots > span:nth-child(3) { animation-delay: 300ms; }
+.chat-caret::after {
+  content: ""; display: inline-block; inline-size: 2px; block-size: 1em; margin-inline-start: 2px; vertical-align: -0.15em;
+  background: currentColor; animation: chat-caret 900ms steps(1) infinite;
+}
+/* The countdown ring empties over --chat-wait seconds (pathLength="1"). */
+.chat-ring { stroke-dasharray: 1; animation: chat-ring var(--chat-wait, 30s) linear forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-launcher, .chat-launcher-icon, .chat-breathe, .chat-teaser, .chat-wave, .chat-panel, .chat-bubble, .chat-dots > span, .chat-caret::after {
+    animation: none !important;
+  }
+  .chat-breathe { display: none; }
+  .chat-panel[data-leaving] { animation-duration: 1ms !important; }
+}

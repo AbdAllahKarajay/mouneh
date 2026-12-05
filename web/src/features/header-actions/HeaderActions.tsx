@@ -5,7 +5,7 @@
  * @rules The icon of the current page is burgundy (Figma). /account* and /notifications show GuestPage to a visitor.
  *        On phones, the profile link is in the navigation drawer.
  *        Also mounts what every page needs: CartFeedback, the session cache guard, the notifications socket (customers)
- *        and (dev only) the query devtools.
+ *        the «اسأل مونة» chat (shared/chatbot, lazy: its own chunk, socket opened on first use) and (dev only) the query devtools.
  * @rules Motion: a badge pops in, and pops again when its number changes; the bell rings left and right for 1s and the cart hops only
  *        when their count goes up (a real new notification / product), never on first paint or a refetch.
  *        The cart link is the landing spot (data-cart-target) of the product that flies in after «أضف للسلة».
@@ -24,6 +24,8 @@ import { useCart } from "@/shared/cart"
 import { CartFeedback } from "@/shared/cart/CartFeedback"
 import { useUnreadCount } from "@/shared/notifications/notifications"
 import { useBump } from "@/shared/lib/useBump"
+
+const ChatWidget = lazy(() => import("@/shared/chatbot/ChatWidget"))
 
 const Devtools = import.meta.env.DEV
   ? lazy(() => import("@tanstack/react-query-devtools").then((m) => ({ default: m.ReactQueryDevtools })))
@@ -44,6 +46,9 @@ export function HeaderActions() {
       <Action to="/notifications" label="الإشعارات" icon={Bell} count={unread} active={onNotifications} className={compactAction} motion="m-swing" />
       <Action to="/cart" label="سلة التسوق" icon={ShoppingCart} count={cartCount} active={pathname === "/cart"} className={compactAction} motion="m-hop" cartTarget />
       <CartFeedback />
+      <Suspense>
+        <ChatWidget />
+      </Suspense>
       {Devtools && (
         <Suspense>
           <Devtools buttonPosition="bottom-left" />

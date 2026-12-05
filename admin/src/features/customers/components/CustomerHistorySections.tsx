@@ -10,17 +10,16 @@
  *          Backend requires them for these lists). A 403 is shown as the section's error state.
  *        - Order rows link to the order only when the admin has orders.view; the "all" links
  *          need orders.view / subscriptions.view too.
- * @uses DataTable, order display badges, SubscriptionStatusBadge, usePermission, Card
+ * @uses DataTable, order display badges, SubscriptionStatusBadge, usePermission, SectionCard
  * @used-by CustomerProfilePage
  */
 import { RepeatIcon, ShoppingBagIcon } from "lucide-react"
-import { useMemo, type ReactNode } from "react"
+import { useMemo } from "react"
 import { Link } from "react-router-dom"
 
 import { PERMISSIONS } from "@/app/config/permissions-config"
 import { customerOrdersPath, customerSubscriptionsPath, orderDetailsPath } from "@/app/router/paths"
 import { Button } from "@/components/ui/button"
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { SubscriptionStatusBadge } from "@/features/customers/components/AccountStatusBadge"
 import {
   PROFILE_LIST_PAGE_SIZE,
@@ -31,6 +30,7 @@ import { customersLabels } from "@/features/customers/labels"
 import type { CustomerOrder, CustomerSubscription } from "@/features/customers/types/customer.types"
 import { DataTable } from "@/shared/components/data-table/DataTable"
 import { createDataTableColumnHelper } from "@/shared/components/data-table/data-table-features"
+import { SectionCard } from "@/shared/components/section-card/SectionCard"
 import { usePermission } from "@/shared/hooks/usePermission"
 import { displayValue, formatDate, formatDateTime } from "@/shared/lib/format/date"
 import { formatAmount } from "@/shared/lib/format/number"
@@ -42,20 +42,6 @@ const C = customersLabels.columns
 const orderCol = createDataTableColumnHelper<CustomerOrder>()
 const subCol = createDataTableColumnHelper<CustomerSubscription>()
 
-function SectionCard({ title, icon, action, children }: { title: string; icon: ReactNode; action?: ReactNode; children: ReactNode }) {
-  return (
-    <Card className="lg:col-span-2">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          {icon}
-          {title}
-        </CardTitle>
-        {action && <CardAction>{action}</CardAction>}
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
-  )
-}
 
 export function CustomerOrdersSection({ customerId }: { customerId: string }) {
   const { can } = usePermission()
@@ -110,7 +96,7 @@ export function CustomerOrdersSection({ customerId }: { customerId: string }) {
   return (
     <SectionCard
       title={P.orders}
-      icon={<ShoppingBagIcon className="size-4 text-primary" aria-hidden="true" />}
+      icon={ShoppingBagIcon}
       action={
         canOpen ? (
           <Button asChild variant="outline" size="sm">
@@ -181,7 +167,7 @@ export function CustomerSubscriptionsSection({ customerId }: { customerId: strin
   return (
     <SectionCard
       title={P.subscriptions}
-      icon={<RepeatIcon className="size-4 text-primary" aria-hidden="true" />}
+      icon={RepeatIcon}
       action={
         canOpenAll ? (
           <Button asChild variant="outline" size="sm">

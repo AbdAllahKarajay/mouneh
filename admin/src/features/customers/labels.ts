@@ -35,6 +35,7 @@ export const customersLabels = {
     notFoundTitle: "العميل غير موجود",
     notFoundDescription: "ربما أن الرابط غير صحيح.",
     info: "بيانات العميل",
+    since: (date: string) => `عميل من ${date}`,
     addresses: "العناوين",
     noAddresses: "لا توجد عناوين نشطة",
     defaultAddress: "افتراضي",

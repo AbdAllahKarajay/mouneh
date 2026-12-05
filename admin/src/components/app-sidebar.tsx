@@ -54,7 +54,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               <Link to={ROUTES.root}>
                 <BrandLogo size="sm" />
                 <div className="grid flex-1 text-start leading-tight">
-                  <span className="truncate text-base font-semibold">
+                  <span className="truncate text-base font-bold text-primary">
                     {appLabels.brandName}
                   </span>
                   <span className="truncate text-xs text-muted-foreground">

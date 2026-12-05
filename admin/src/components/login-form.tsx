@@ -57,7 +57,7 @@ export function LoginForm({
     <div className={cn("m-enter flex flex-col gap-6", className)}>
       <Card>
         <CardHeader>
-          <CardTitle>{authLabels.title}</CardTitle>
+          <CardTitle className="text-2xl font-bold text-primary">{authLabels.title}</CardTitle>
           <CardDescription>{authLabels.subtitle}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -107,7 +107,7 @@ export function LoginForm({
                 {fieldErrors.password && <FieldError>{fieldErrors.password}</FieldError>}
               </Field>
               {formError && (
-                <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                <p role="alert" className="rounded-[12px] bg-destructive/10 px-3 py-2 text-sm text-destructive">
                   {formError}
                 </p>
               )}

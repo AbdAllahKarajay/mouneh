@@ -77,6 +77,16 @@ export const ordersLabels = {
     reset: "مسح الفلاتر",
     customerFilter: "طلبات عميل محدد",
     clearCustomer: "إلغاء فلتر العميل",
+    more: "فلاتر",
+    panelTitle: "فلاتر الطلبات",
+    panelHint: "كل فلتر بينطبق فوراً، وفيك تجمعهن مع بعض.",
+    showResults: "عرض النتائج",
+    clearAdvanced: "مسح هالفلاتر",
+    active: "الفلاتر المطبّقة",
+    removeChip: (name: string) => `إزالة فلتر ${name}`,
+    created: "تاريخ الإنشاء",
+    yesValue: (name: string) => name,
+    noValue: (name: string) => `بلا ${name}`,
   },
 
   views: {

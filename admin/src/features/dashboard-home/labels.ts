@@ -7,6 +7,30 @@
 export const dashboardHomeLabels = {
   title: "الرئيسية",
   noAccess: "لا تملك صلاحية عرض أي جزء من الصفحة الرئيسية.",
+  welcome: {
+    morning: (name: string) => `صباح الخير، ${name}`,
+    evening: (name: string) => `مساء الخير، ${name}`,
+    summary: (pending: number, today: number) =>
+      pending === 0 && today === 0
+        ? "ما في شي مستعجل هلق. يومك هادي."
+        : `عندك ${pending} ${pending === 1 ? "طلب" : "طلبات"} بانتظار المراجعة و${today} ${today === 1 ? "تسليم" : "تسليمات"} اليوم.`,
+    quick: "اختصارات",
+    reviewOrders: "راجع الطلبات الجديدة",
+    allOrders: "كل الطلبات",
+    boxes: "الصناديق",
+    customers: "العملاء",
+  },
+  pulse: { title: "نبض المنصة" },
+  board: {
+    title: "بدها منك هلق",
+    open: "افتح",
+    allClear: "ولا شي هون، تمام.",
+  },
+  timeline: {
+    today: "اليوم",
+    tomorrow: "بكرا",
+    more: (n: number) => `+${n} كمان`,
+  },
   stats: {
     pendingOrders: "الطلبات الجديدة",
     preparingOrders: "قيد التجهيز",

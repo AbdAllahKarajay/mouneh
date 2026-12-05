@@ -124,6 +124,8 @@
     --brand-stroke: #DFCEB2;
     --brand-text-soft: #5C473E;
     --brand-text-subtle: #766357;
+    --brand-notice: #F8E1C3;
+    --brand-notice-text: #7A5520;
 
     /* Like the website: paper page, cream (ivory) cards with a sand stroke, sand for quiet fills. */
     --background: var(--brand-paper);
@@ -329,6 +331,93 @@
   block-size: auto;
   min-block-size: var(--header-height);
   padding-block: 0.25rem;
+}
+
+/* Website look for the shadcn building blocks (docs/DESIGN_DIRECTION.md §2). Unlayered, so they win over the
+   utility classes inside components/ui without editing those files. Behavior is untouched. */
+[data-slot="card"] {
+  border-color: var(--brand-stroke);
+  border-radius: 20px;
+  box-shadow: none;
+}
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"] {
+  background-color: var(--brand-paper);
+  border-color: var(--brand-stroke);
+  border-radius: 12px;
+  box-shadow: none;
+}
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):focus-visible {
+  border-color: var(--brand-orange);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-orange) 25%, transparent);
+}
+[data-slot="table-header"] {
+  background-color: color-mix(in oklab, var(--brand-cream) 55%, var(--brand-paper));
+}
+[data-slot="table-head"] {
+  color: var(--brand-text-soft);
+  font-size: 13px;
+  block-size: 2.75rem;
+}
+[data-slot="table-row"] {
+  border-color: color-mix(in oklab, var(--brand-stroke) 60%, var(--brand-paper));
+  transition: background-color 150ms;
+}
+[data-slot="table-body"] [data-slot="table-row"]:hover {
+  background-color: color-mix(in oklab, var(--brand-cream) 40%, var(--brand-paper));
+}
+[data-slot="table-cell"] {
+  padding-block: 0.8rem;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"]) {
+  background-color: var(--brand-paper);
+  border-color: var(--brand-stroke);
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  border-radius: 22px;
+}
+:is([data-slot="dialog-title"], [data-slot="alert-dialog-title"], [data-slot="sheet-title"]) {
+  color: var(--primary);
+  font-weight: var(--type-weight-bold);
+}
+:is([data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"]) {
+  border-color: var(--brand-stroke);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px -16px rgb(43 26 20 / 0.35);
+}
+[data-slot="button"] {
+  border-radius: 12px;
+}
+[data-slot="button"][data-variant="outline"] {
+  border-color: var(--brand-stroke);
+  background-color: var(--brand-paper);
+}
+[data-slot="button"][data-variant="outline"]:hover {
+  background-color: var(--brand-cream);
+}
+[data-slot="badge"] {
+  border-radius: 999px;
+}
+[data-slot="checkbox"] {
+  border-color: var(--brand-stroke);
+}
+[data-slot="tabs-list"] {
+  background-color: var(--brand-ivory);
+  border: 1px solid var(--brand-stroke);
+  border-radius: 14px;
+  padding: 4px;
+}
+[data-slot="tabs-trigger"] {
+  border-radius: 10px;
+}
+[data-slot="tabs-trigger"][data-state="active"] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
+}
+[data-slot="skeleton"] {
+  background-color: var(--brand-cream);
 }
 
 /* Sonner supplies its own unlayered typography rules. */

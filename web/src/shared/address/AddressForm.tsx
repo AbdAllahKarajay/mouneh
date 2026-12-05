@@ -53,7 +53,7 @@ export function AddressForm({ zones, address, submitLabel, cancelLabel, onCancel
     },
   })
   const { register, handleSubmit, setError, control, formState } = form
-  const forgetDraft = useFormDraft(address ? `address.${address.id}` : "address.new", form)
+  const forgetDraft = useFormDraft(address ? `address.${address.id}` : "address.new", form, { fields: ["delivery_zone_id", "is_default"] })
   const { errors, isSubmitting } = formState
   const zoneId = useWatch({ control, name: "delivery_zone_id" })
   const zone = zones.find((z) => String(z.id) === zoneId)

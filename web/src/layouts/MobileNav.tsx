@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Link, NavLink } from "react-router-dom"
+import { Link, NavLink, useLocation } from "react-router-dom"
 import { ArrowLeft, MenuIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,10 +13,21 @@ import {
 } from "@/components/ui/sheet"
 import { ASSETS } from "@/lib/assets"
 import { cn } from "@/lib/utils"
-import { MENU_LINKS, navLinkTypography } from "./NavLinks"
+import { isSearchOnlyNavigation, MENU_LINKS, navLinkTypography } from "./NavLinks"
+
+function mobileLinkClass({ isActive }: { isActive: boolean }) {
+    return cn(
+        "block rounded-lg px-3 py-3 transition-colors",
+        navLinkTypography,
+        isActive
+            ? "bg-brand-sand font-normal text-brand-burgundy underline underline-offset-4"
+            : "font-light text-brand-ink hover:bg-brand-sand/60 hover:text-brand-burgundy",
+    )
+}
 
 export function MobileNav() {
     const [open, setOpen] = useState(false)
+    const location = useLocation()
 
     return (
         <Sheet open={open} onOpenChange={setOpen}>
@@ -24,7 +35,7 @@ export function MobileNav() {
             <Button
             variant="ghost"
             size="icon"
-            className="size-10 rounded-lg xl:hidden"
+            className="size-10 rounded-lg max-sm:col-start-1 max-sm:row-start-1 max-sm:size-8 max-sm:justify-self-start xl:hidden"
             aria-label="فتح القائمة"
             >
             <MenuIcon className="size-5" />
@@ -56,27 +67,25 @@ export function MobileNav() {
                     <NavLink
                     to={link.to}
                     end={link.end}
+                    preventScrollReset={isSearchOnlyNavigation(location, link.to)}
                     onClick={() => setOpen(false)}
-                    className={({ isActive }) =>
-                        cn(
-                        "block rounded-lg px-3 py-3 transition-colors",
-                        navLinkTypography,
-                        isActive
-                            ? "bg-brand-sand font-normal text-brand-burgundy underline underline-offset-4"
-                            : "font-light text-brand-ink hover:bg-brand-sand/60 hover:text-brand-burgundy"
-                        )
-                    }
+                    className={mobileLinkClass}
                     >
                     {link.label}
                     </NavLink>
                 </li>
                 ))}
+                <li className="sm:hidden">
+                    <NavLink to="/account" onClick={() => setOpen(false)} className={mobileLinkClass}>
+                        حسابي
+                    </NavLink>
+                </li>
             </ul>
             </nav>
 
             <div className="mt-auto p-4">
             <Button asChild className="h-11 w-full rounded-lg">
-                <Link to="/products" onClick={() => setOpen(false)}>
+                <Link to="/products" preventScrollReset={isSearchOnlyNavigation(location, "/products")} onClick={() => setOpen(false)}>
                 اطلب طبختك
                 <ArrowLeft />
                 </Link>

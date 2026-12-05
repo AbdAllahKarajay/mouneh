@@ -1,4 +1,10 @@
 import { ROUTES } from "@/lib/routes"
+import { parsePath, type Location } from "react-router-dom"
+
+export function isSearchOnlyNavigation(location: Location, to: string) {
+  const { pathname, search = "", hash } = parsePath(to)
+  return pathname === location.pathname && !hash && search !== location.search
+}
 
 export const navLinkTypography = "font-sans text-xl leading-none tracking-normal"
 

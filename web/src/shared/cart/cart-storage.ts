@@ -6,27 +6,27 @@
  * @used-by cart-store (persist merge)
  * @spec concept §5
  */
-import { z } from "zod"
+import { z } from "zod/mini"
 import type { Cart, CartItem, CartOwner } from "./cart-types"
 
 const itemSchema = z.object({
-  productId: z.string().min(1),
+  productId: z.string().check(z.minLength(1)),
   name: z.string(),
-  imageUrl: z.string().nullable(),
-  unitPrice: z.number().nonnegative(),
+  imageUrl: z.nullable(z.string()),
+  unitPrice: z.number().check(z.nonnegative()),
   saleUnit: z.string(),
-  grandma: z.object({ id: z.string().min(1), name: z.string() }),
+  grandma: z.object({ id: z.string().check(z.minLength(1)), name: z.string() }),
   isBox: z.boolean(),
   fulfillmentType: z.enum(["ready", "made_to_order"]),
   allowScheduling: z.boolean(),
-  leadTimeDays: z.number().nonnegative().nullable(),
-  quantity: z.number().positive(),
+  leadTimeDays: z.nullable(z.number().check(z.nonnegative())),
+  quantity: z.number().check(z.positive()),
 })
 const scheduleSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/)),
   period: z.looseObject({
     id: z.union([z.string(), z.number()]),
-    name: z.string().nullable().optional(),
+    name: z.optional(z.nullable(z.string())),
     start_time: z.string(),
     end_time: z.string(),
   }),

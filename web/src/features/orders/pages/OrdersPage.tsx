@@ -47,10 +47,10 @@ export function OrdersPage() {
     ...(nextPage > 1 && { page: String(nextPage) }),
     ...(limit !== PAGE_SIZE && { limit: String(limit) }),
   })
-  const show = (tab: StatusGroup, nextPage = 1) => setParams(query(tab, nextPage))
+  const show = (tab: StatusGroup, nextPage = 1) => setParams(query(tab, nextPage), { preventScrollReset: true })
 
   useEffect(() => {
-    if (lastPage !== undefined && page > Math.max(1, lastPage)) setParams(query(group, lastPage), { replace: true })
+    if (lastPage !== undefined && page > Math.max(1, lastPage)) setParams(query(group, lastPage), { replace: true, preventScrollReset: true })
   })
 
   return (

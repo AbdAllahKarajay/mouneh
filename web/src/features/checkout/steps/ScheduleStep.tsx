@@ -23,6 +23,7 @@ import { Switch } from "@/shared/ui/form"
 import { Notice } from "@/shared/ui/Notice"
 import { ContinueButton } from "../components/StepCard"
 import { CHECKOUT_LABELS, leadDays } from "../labels"
+import { availableSchedule } from "../lib/checkout-draft"
 import { longestLeadDays } from "../lib/checkout-request"
 
 const L = CHECKOUT_LABELS.schedule
@@ -36,13 +37,8 @@ type ScheduleStepProps = {
   onSubmit: (schedule: CartSchedule | null) => void
 }
 
-function stillAvailable(value: CartSchedule | null, availability: DeliveryAvailability): CartSchedule | null {
-  const day = availability.dates.find((d) => d.date === value?.date)
-  return day?.periods.some((p) => String(p.id) === String(value?.period.id)) ? value : null
-}
-
 export function ScheduleStep({ items, scheduling, value, busy, onSubmit, availability }: ScheduleStepProps) {
-  const kept = stillAvailable(value, availability)
+  const kept = availableSchedule(value, availability)
   const [scheduleSelected, setScheduleSelected] = useState(kept !== null)
   const [date, setDate] = useState<string | null>(kept?.date ?? null)
   const [periodId, setPeriodId] = useState<Id | null>(kept ? String(kept.period.id) : null)
@@ -107,7 +103,7 @@ export function ScheduleStep({ items, scheduling, value, busy, onSubmit, availab
                 key={day}
                 day={day}
                 selected={day === date}
-                disabled={!dates.some((d) => d.date === day)}
+                disabled={!dates.some((d) => d.date === day && d.periods.length > 0)}
                 onSelect={() => {
                   setDate(day)
                   setPeriodId(null)

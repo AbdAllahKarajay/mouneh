@@ -6,7 +6,7 @@
  * @data useForgotPasswordFlow (POST /auth/password/forgot → /verify-otp → /reset).
  * @rules No "phone not registered" message: the API answers the same for any phone (ف4).
  *        One password field; confirmation sent equal (ف11). Countdown 45 s (ف13).
- *        Each step is keyed, so the form rises in again (AuthShell m-enter) when the step changes.
+ *        Each step replays the AuthShell entrance as the form content changes.
  * @uses AuthShell, AuthField, PhoneInput, PasswordInput, OtpCodeInput, SubmitButton, FormAlert, PasswordChangedDialog
  * @used-by router (/forgot-password)
  * @spec concept.md §3.8 · swagger /auth/password/* · docs/figma-auth-report.md
@@ -33,90 +33,91 @@ export function ForgotPasswordPage() {
   if (step === "phone") {
     const error = phoneForm.formState.errors.phone
     return (
-      <form key="phone" onSubmit={submitPhone} noValidate>
-        <AuthShell
-          title={L.pageTitle}
-          className="lg:pt-[3px]"
-          action={<SubmitButton loading={phoneForm.formState.isSubmitting}>{L.sendCode}</SubmitButton>}
-        >
-          <div className="flex flex-col gap-[26px]">
-            <p className={description}>{L.phoneDescription}</p>
-            <AuthField label={F.phone} error={error?.message}>
-              {({ inputId, errorId }) => (
-                <PhoneInput id={inputId} errorId={errorId} invalid={!!error} {...phoneForm.register("phone")} />
-              )}
-            </AuthField>
-            {alert}
-          </div>
-        </AuthShell>
-      </form>
+      <AuthShell
+        motionKey="phone"
+        onSubmit={submitPhone}
+        noValidate
+        title={L.pageTitle}
+        className="lg:pt-[3px]"
+        action={<SubmitButton loading={phoneForm.formState.isSubmitting}>{L.sendCode}</SubmitButton>}
+      >
+        <div className="flex flex-col gap-[26px]">
+          <p className={description}>{L.phoneDescription}</p>
+          <AuthField label={F.phone} error={error?.message}>
+            {({ inputId, errorId }) => (
+              <PhoneInput id={inputId} errorId={errorId} invalid={!!error} {...phoneForm.register("phone")} />
+            )}
+          </AuthField>
+          {alert}
+        </div>
+      </AuthShell>
     )
   }
 
   if (step === "code") {
     const { remaining, label } = codeStep.countdown
     return (
-      <form
-        key="code"
+      <AuthShell
+        motionKey="code"
         onSubmit={(e) => {
           e.preventDefault()
           void codeStep.verifyCode(codeStep.code)
         }}
-      >
-        <AuthShell
-          title={L.pageTitle}
-          className="lg:pt-[24px]"
-          action={
-            <div className="flex flex-col gap-2.5">
-              <SubmitButton loading={codeStep.verifying}>{L.verify}</SubmitButton>
-              <div className="flex items-center justify-between">
-                <button
-                  type="button"
-                  className={linkButton}
-                  disabled={remaining > 0 || codeStep.resending}
-                  onClick={() => void codeStep.resendCode()}
-                >
-                  {L.resend}
-                </button>
-                <button type="button" className={linkButton} onClick={codeStep.changePhone}>
-                  {L.changePhone}
-                </button>
-              </div>
+        title={L.pageTitle}
+        className="lg:pt-[24px]"
+        action={
+          <div className="flex flex-col gap-2.5">
+            <SubmitButton loading={codeStep.verifying}>{L.verify}</SubmitButton>
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                className={linkButton}
+                disabled={remaining > 0 || codeStep.resending}
+                onClick={() => void codeStep.resendCode()}
+              >
+                {L.resend}
+              </button>
+              <button type="button" className={linkButton} onClick={codeStep.changePhone}>
+                {L.changePhone}
+              </button>
             </div>
-          }
-        >
-          <p className="text-base leading-5 font-light text-brand-ink">{L.codeDescription}</p>
-          <OtpToast
-            mode={codeStep.otp.mode}
-            sends={codeStep.otp.sends}
-            exhausted={codeStep.otp.exhausted}
-            busy={codeStep.verifying || codeStep.resending}
-            onUseCode={(value) => {
-              codeStep.setCode(value)
-              void codeStep.verifyCode(value)
-            }}
-          />
-          <div className="mt-2 flex flex-col gap-2">
-            <OtpCodeInput
-              value={codeStep.code}
-              onChange={codeStep.setCode}
-              onComplete={(value) => void codeStep.verifyCode(value)}
-              invalid={!!formError}
-            />
-            <p dir="ltr" className="min-h-[22px] text-center text-lg leading-[22px] font-light text-brand-burgundy">
-              {remaining > 0 && label}
-            </p>
-            {alert}
           </div>
-        </AuthShell>
-      </form>
+        }
+      >
+        <p className="text-base leading-5 font-light text-brand-ink">{L.codeDescription}</p>
+        <OtpToast
+          mode={codeStep.otp.mode}
+          sends={codeStep.otp.sends}
+          exhausted={codeStep.otp.exhausted}
+          busy={codeStep.verifying || codeStep.resending}
+          onUseCode={(value) => {
+            codeStep.setCode(value)
+            void codeStep.verifyCode(value)
+          }}
+        />
+        <div className="mt-2 flex flex-col gap-2">
+          <OtpCodeInput
+            value={codeStep.code}
+            onChange={codeStep.setCode}
+            onComplete={(value) => void codeStep.verifyCode(value)}
+            invalid={!!formError}
+          />
+          <p dir="ltr" className="min-h-[22px] text-center text-lg leading-[22px] font-light text-brand-burgundy">
+            {remaining > 0 && label}
+          </p>
+          {alert}
+        </div>
+      </AuthShell>
     )
   }
 
   const error = passwordForm.formState.errors.password
   return (
-    <form key="password" onSubmit={submitPassword} noValidate>
+    <>
       <AuthShell
+        motionKey="password"
+        onSubmit={submitPassword}
+        noValidate
         title={L.passwordTitle}
         className="lg:pt-[50px]"
         action={<SubmitButton loading={passwordForm.formState.isSubmitting}>{L.setPassword}</SubmitButton>}
@@ -138,6 +139,6 @@ export function ForgotPasswordPage() {
         </div>
       </AuthShell>
       <PasswordChangedDialog open={step === "done"} />
-    </form>
+    </>
   )
 }

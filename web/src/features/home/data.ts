@@ -42,6 +42,7 @@ export type CategoryItem = {
   id: string
   title: string
   description: string
+  mobileDescription?: string
   /** خلفية البطاقة ولون النص */
   className: string
   /** لون السهم داخل الدائرة البيج (نفس لون البطاقة) */
@@ -62,6 +63,7 @@ export const CATEGORIES: readonly CategoryItem[] = [
     title: "مونة",
     description:
       "اختار وجبتك لليوم، وخلي حنية إيدين جداتنا تكمل سفرتك.",
+    mobileDescription: "اختار بوكس المونة حسب الموسم واستمتع بأشهى الطعمات.",
     className: "bg-brand-olive text-brand-cream",
     arrowClassName: "text-brand-olive",
   },
@@ -136,7 +138,8 @@ export const BEST_SELLERS: readonly Product[] = [
 /* ---------- Gift CTA ---------- */
 
 export const GIFT_CTA = {
-  title: "بعيد عن البيت ؟ التيتة مابتنساك",
+  title: "بعيد عن البيت ؟",
+  titleHighlight: "التيتة مابتنساك",
   description:
     "من وين ما كنت، ابعت لإمك صينية ورق عنب يوم الجمعة. بتختار من عناوين أهلك، بتكتب رسالتك، وحدا من أهلك بسوريا بيدفع بالمحفظة، أو بيدفعوا عند الاستلام.",
   buttonLabel: "ابعت هدية لأهلك",
@@ -227,7 +230,8 @@ export const SHIPPING_BANNER = {
 } as const
 
 export const EVENTS_BANNER = {
-    badge: "المناسبات (أعياد - أعراس)",
+    badge: "المناسبات (أعياد - أفراح)",
+    desktopBadge: "المناسبات(أعياد -أفراح)",
     title: "كل فرحة، إلها سفرة جدّة",
     description:
         "صواني وضيافة وحلويات من مطابخ جدّاتنا. قلنا كم ضيف، وإحنا بنجهز الباقي بحب.",

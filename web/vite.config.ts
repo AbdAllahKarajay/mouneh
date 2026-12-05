@@ -18,6 +18,28 @@ export default defineConfig(({ command, mode, isPreview }) => {
       apply: "serve",
     },
     plugins: [react(), tailwindcss()],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              // Keep framework code cacheable across releases of the application.
+              {
+                name: "framework",
+                test: /[\\/]node_modules[\\/](?:react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+                priority: 2,
+              },
+              // Avoid a separate request for each icon shared by lazy routes.
+              {
+                name: "shared-icons",
+                test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+                minShareCount: 2,
+              },
+            ],
+          },
+        },
+      },
+    },
     resolve: {
       alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
     },

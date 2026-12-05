@@ -11,7 +11,7 @@ export function useBestSellers() {
     queryKey: ["home", "best-sellers"],
     queryFn: async ({ signal }) => {
       const { data } = await listProducts({ sort: "most_ordered", limit: 4 }, signal)
-      return data.map(toProductCard)
+      return data.slice(0, 4).map(toProductCard)
     },
   })
 }
@@ -19,7 +19,7 @@ export function useBestSellers() {
 export function useHomeGrandmas() {
   return useQuery({
     queryKey: ["home", "grandmas"],
-    queryFn: async ({ signal }) => (await listGrandmas({ limit: 4 }, signal)).data.map(toGrandmaCard),
+    queryFn: async ({ signal }) => (await listGrandmas({ limit: 4 }, signal)).data.slice(0, 4).map(toGrandmaCard),
   })
 }
 

@@ -16,12 +16,13 @@ type ReviewStepProps = {
   rows: { label: string; value: string }[]
   total: number
   busy: boolean
+  canConfirm: boolean
   notes: string
   onNotesChange: (notes: string) => void
   onConfirm: () => void
 }
 
-export function ReviewStep({ rows, total, busy, notes, onNotesChange, onConfirm }: ReviewStepProps) {
+export function ReviewStep({ rows, total, busy, canConfirm, notes, onNotesChange, onConfirm }: ReviewStepProps) {
   return (
     <form
       onSubmit={(event) => {
@@ -43,7 +44,7 @@ export function ReviewStep({ rows, total, busy, notes, onNotesChange, onConfirm 
       <Field label="ملاحظات الطلب (اختياري)" className="mt-4">
         {(ids) => <TextArea {...ids} value={notes} onChange={(event) => onNotesChange(event.target.value)} maxLength={1000} disabled={busy} />}
       </Field>
-      <SubmitButton loading={busy} className="mt-4">
+      <SubmitButton loading={busy} disabled={!canConfirm} className="mt-4">
         {L.confirm(formatMoney(total))}
       </SubmitButton>
     </form>

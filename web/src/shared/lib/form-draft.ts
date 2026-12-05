@@ -8,7 +8,8 @@
  *        - Storage errors (private mode, full) are ignored: the form just starts empty.
  * @used-by useFormDraft, checkout useCheckout, auth logout / login
  */
-const PREFIX = "mouneh.draft."
+const LEGACY_PREFIX = "mouneh.draft."
+const PREFIX = "mouneh.draft.v2."
 
 function store(): Storage | null {
   try {
@@ -28,6 +29,26 @@ export function readDraft<T>(key: string): T | null {
     return raw ? (JSON.parse(raw) as T) : null
   } catch {
     return null
+  }
+}
+
+export function draftScalars(value: unknown, fields: readonly string[]) {
+  if (!value || typeof value !== "object") return {}
+  return Object.fromEntries(Object.entries(value).filter(([name, field]) =>
+    fields.includes(name) && (typeof field === "boolean" || (typeof field === "string" && field.length <= 64 &&
+      (name !== "guests_count" || /^[1-9]\d{0,5}$/.test(field)))),
+  ))
+}
+
+// Earlier drafts could contain full address and contact objects.
+const storage = store()
+if (storage) {
+  try {
+    for (const key of Object.keys(storage)) {
+      if (key.startsWith(LEGACY_PREFIX) && !key.startsWith(PREFIX)) storage.removeItem(key)
+    }
+  } catch {
+    // Storage unavailable.
   }
 }
 

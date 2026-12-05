@@ -12,16 +12,24 @@ import "@/shared/styles/b-tokens.css"
 import { useState } from "react"
 import { Navigate } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
+import { useAuthStore } from "@/shared/auth"
 import { useCart, type CartItem } from "@/shared/cart"
 import { MergeCartDialog } from "@/shared/cart/MergeCartDialog"
 import type { Order, OrderType, PaymentMethod } from "@/shared/types/api"
 import { CheckoutFlow } from "../components/CheckoutFlow"
 import { OrderPlacedDialog } from "../components/OrderPlacedDialog"
+import { CheckoutDraftScope, checkoutCartSignature } from "../lib/checkout-draft"
 import { CHECKOUT_LABELS } from "../labels"
 
 type Placed = { order: Order; method: PaymentMethod; items: CartItem[]; orderType: OrderType }
 
 export function CheckoutPage() {
+  const owner = useAuthStore((state) => state.user?.id)
+  const sessionKey = useAuthStore((state) => state.sessionKey)
+  return owner ? <CustomerCheckout key={JSON.stringify([owner, sessionKey])} /> : null
+}
+
+function CustomerCheckout() {
   const cart = useCart()
   const [placed, setPlaced] = useState<Placed | null>(null)
   const items = placed?.items ?? cart.items
@@ -29,19 +37,22 @@ export function CheckoutPage() {
 
   if (items.length === 0 || !orderType) return <Navigate to="/cart" replace />
 
+  const cartScope = checkoutCartSignature(orderType, items)
   return (
     <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) pb-16">
       <Container className="m-enter max-w-[1384px]">
         <h1 className="pt-10 pb-8 text-[40px] leading-none font-bold text-brand-burgundy lg:pt-16">{CHECKOUT_LABELS.title}</h1>
-        <CheckoutFlow
-          key={orderType}
-          orderType={orderType}
-          items={items}
-          placed={placed !== null}
-          onPlaced={(order, draft) => {
-            if (draft.paymentMethod) setPlaced({ order, method: draft.paymentMethod, items, orderType })
-          }}
-        />
+        <CheckoutDraftScope.Provider value={cartScope}>
+          <CheckoutFlow
+            key={cartScope}
+            orderType={orderType}
+            items={items}
+            placed={placed !== null}
+            onPlaced={(order, draft) => {
+              if (draft.paymentMethod) setPlaced({ order, method: draft.paymentMethod, items, orderType })
+            }}
+          />
+        </CheckoutDraftScope.Provider>
       </Container>
       {placed ? <OrderPlacedDialog order={placed.order} method={placed.method} /> : <MergeCartDialog />}
     </div>

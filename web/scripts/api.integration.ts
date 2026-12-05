@@ -26,6 +26,13 @@ import { handlers } from "@/mocks/handlers"
 import { orders, payments } from "@/mocks/support"
 import { ProductGallery } from "@/components/shared/product-detail/ProductGallery"
 
+import { availableSchedule, checkoutCartSignature, checkoutFormName, checkoutScopeMatches, readCheckoutDraft, restoredCheckoutStep, saveCheckoutDraft } from "@/features/checkout/lib/checkout-draft"
+import { requiresPriceConsent } from "@/features/checkout/lib/checkout-pricing"
+import { EMPTY_DRAFT } from "@/features/checkout/lib/checkout-request"
+import { toCartItem } from "@/shared/cart/cart-rules"
+import { draftKey, draftScalars } from "@/shared/lib/form-draft"
+import { addDays, today } from "@/shared/lib/format"
+
 const origin = "http://moneh.test"
 Object.defineProperty(globalThis, "location", { configurable: true, value: new URL(origin) })
 
@@ -175,6 +182,49 @@ await test("client methods, authorization, payloads and response shapes through 
     await assert.rejects(account.getMyAddress(address.id), statusIs(404))
   })
 
+
+  await t.test("checkout draft is scoped to the current account, session and cart", () => {
+    const cart = checkoutCartSignature("regular", [])
+    const otherCart = checkoutCartSignature("shipping", [])
+    const scope = { owner: "1", sessionKey: "test-session", cart }
+    assert.equal(checkoutScopeMatches(scope, "1", "test-session", cart), true)
+    assert.equal(checkoutScopeMatches(scope, "2", "test-session", cart), false)
+    assert.equal(checkoutScopeMatches(scope, "1", "different-session", cart), false)
+    assert.equal(checkoutScopeMatches(scope, "1", "test-session", otherCart), false)
+    assert.notEqual(draftKey("1", checkoutFormName(cart, "gift")), draftKey("2", checkoutFormName(cart, "gift")))
+    assert.notEqual(checkoutFormName(cart, "gift"), checkoutFormName(otherCart, "gift"))
+
+    const saved = saveCheckoutDraft(cart, 5, { ...EMPTY_DRAFT, customerNotes: "Private note" }, 100)
+    assert.equal(readCheckoutDraft({ ...saved, step: 0 }, cart), null)
+    assert.equal(readCheckoutDraft({ ...saved, step: 6 }, cart), null)
+    assert.equal(readCheckoutDraft(saved, otherCart), null)
+    assert.equal(Object.hasOwn(saved, "customerNotes"), false)
+    assert.equal(restoredCheckoutStep("regular", saved, false, true, true), 1)
+    assert.equal(restoredCheckoutStep("regular", saved, true, false, true), 2)
+    assert.equal(restoredCheckoutStep("regular", { ...saved, giftSelected: true }, true, true, true), 3)
+    assert.equal(restoredCheckoutStep("regular", saved, true, true, false), 4)
+    assert.equal(restoredCheckoutStep("regular", saved, true, true, true), 5)
+    assert.equal(restoredCheckoutStep("shipping", saved, true, true, true), 1)
+    assert.equal(restoredCheckoutStep("event", saved, true, true, true), 1)
+    assert.deepEqual(draftScalars({
+      guests_count: "12", is_default: true, password: "example password",
+      contact_phone: "example phone", access_details: "example notes", payment: { token: "example" },
+    }, ["guests_count", "is_default"]), { guests_count: "12", is_default: true })
+    assert.deepEqual(draftScalars({ guests_count: "not a count" }, ["guests_count"]), {})
+  })
+
+  await t.test("restored delivery selection must still be offered by the server", () => {
+    const date = addDays(today(), 2)
+    const period = { id: "1", start_time: "09:00", end_time: "12:00" }
+    const updated = { ...period, end_time: "13:00" }
+    const saved = { date, period }
+    const availability = { min_date: date, dates: [{ date, periods: [updated] }] }
+    assert.deepEqual(availableSchedule(saved, availability), { date, period: updated })
+    assert.equal(availableSchedule(saved, { ...availability, dates: [{ date, periods: [] }] }), null)
+    assert.equal(availableSchedule(saved, { ...availability, min_date: addDays(date, 1) }), null)
+    assert.equal(availableSchedule({ ...saved, date: addDays(today(), -1) }, availability), null)
+  })
+
   await t.test("order preview and create: regular, shipping, event, updated prices, payment, timeline and review eligibility", async () => {
     const regular: Schemas["CheckoutRequest"] = { order_type: "regular", items: [{ product_id: "3", quantity: 1.5 }], address_id: "1", is_gift: false }
     const preview = await checkout.previewOrder(regular)
@@ -183,6 +233,13 @@ await test("client methods, authorization, payloads and response shapes through 
     assert.ok(previewRequest?.token?.startsWith("Bearer "))
     assert.deepEqual(await previewRequest?.body, regular)
     assert.equal(preview.total_amount, preview.subtotal + preview.fee_amount)
+    const line = toCartItem(await getProduct("3"), 1.5)
+    assert.equal(requiresPriceConsent([line], preview, preview.total_amount).required, false)
+    const feeChanged = { ...preview, fee_amount: preview.fee_amount + 100, total_amount: preview.total_amount + 100 }
+    assert.equal(requiresPriceConsent([line], feeChanged, preview.total_amount).required, true)
+    assert.equal(requiresPriceConsent([line], feeChanged, feeChanged.total_amount).required, false)
+    assert.equal(requiresPriceConsent([{ ...line, unitPrice: line.unitPrice + 100 }], preview, preview.total_amount).required, true)
+    assert.equal(requiresPriceConsent([line], preview, preview.total_amount, true).required, true)
     await assert.rejects(checkout.previewOrder({ ...regular, items: [{ product_id: "3", quantity: 100 }] }), (error) => {
       assert.ok(isAxiosError<Schemas["ErrorResponse"]>(error) && error.response?.status === 422)
       assert.equal(error.response.data.error.details?.[0].code, "OUT_OF_STOCK")

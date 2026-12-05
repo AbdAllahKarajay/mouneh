@@ -20,7 +20,7 @@ export function CategoriesSection() {
     return (
         <section aria-labelledby="categories-title">
         <Container className="max-w-[1423px]">
-            <SectionTitle id="categories-title">
+            <SectionTitle id="categories-title" className="max-sm:text-xl/6 max-sm:font-bold">
             شو عبالك من إيدين التيتة
             </SectionTitle>
 
@@ -30,7 +30,7 @@ export function CategoriesSection() {
                         {categories.isPending ? "جاري تحميل التصنيفات..." : categories.isError ? "تعذّر تحميل التصنيفات." : "لا توجد تصنيفات مميّزة متاحة."}
                     </StatusMessage>
                 </div>
-            ) : <ul className="mt-6 grid gap-4 md:grid-cols-3 xl:mt-[35px]">
+            ) : <ul className="mt-6 grid gap-4 max-sm:mt-4 max-sm:gap-3 md:grid-cols-3 xl:mt-[35px]">
             {featured.map((category) => (
                 <li key={category.id}>
                 <CategoryCard category={category} />

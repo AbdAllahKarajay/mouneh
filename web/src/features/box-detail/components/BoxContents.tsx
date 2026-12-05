@@ -47,9 +47,9 @@ export function BoxContents({ items, layout = "box" }: BoxContentsProps) {
             <span className={cn("flex-1 font-cocon font-bold text-[#382B24]", subscription ? "text-base" : "text-[11.8px] leading-[27.2px]")}>
               {item.href ? <Link to={item.href} className="hover:underline">{item.name}</Link> : item.name}
             </span>
-            <span className={cn("font-cocon text-[#67594D]", subscription ? "text-base font-light" : "text-[13.3px] leading-[23.8px] font-normal")}>
+            {item.quantity != null && <span className={cn("font-cocon text-[#67594D]", subscription ? "text-base font-light" : "text-[13.3px] leading-[23.8px] font-normal")}>
               {item.quantity}
-            </span>
+            </span>}
           </li>
         ))}
       </ul>

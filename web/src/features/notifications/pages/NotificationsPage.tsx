@@ -72,7 +72,7 @@ export function NotificationsPage() {
   }
 
   const show = (unreadFilter: boolean, nextPage = 1) =>
-    setParams({ ...(unreadFilter && { status: "unread" }), ...(nextPage > 1 && { page: String(nextPage) }) })
+    setParams({ ...(unreadFilter && { status: "unread" }), ...(nextPage > 1 && { page: String(nextPage) }) }, { preventScrollReset: true })
 
   return (
     <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) pb-14">

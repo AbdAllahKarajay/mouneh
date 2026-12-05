@@ -20,22 +20,22 @@ export function BoxCard({ box }: BoxCardProps) {
         className="aspect-[308/207] w-full rounded-2xl object-cover"
       />
 
-      <div className="flex flex-1 flex-col gap-4 px-4.5 pt-2 pb-5">
+      <div className="flex flex-1 flex-col gap-4 px-4.5 pt-2 pb-5 max-sm:gap-2 max-sm:px-2.5 max-sm:pb-3">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <ul className="flex flex-wrap items-center gap-1.5">
             {box.tags.map((tag) => (
               <li
                 key={tag}
-                className="rounded-lg bg-brand-sand px-4 py-[7px] text-base leading-none font-normal text-brand-olive"
+                className="rounded-lg bg-brand-sand px-4 py-[7px] text-base leading-none font-normal text-brand-olive max-sm:px-2 max-sm:py-1 max-sm:text-xs/none"
               >
                 {tag}
               </li>
             ))}
           </ul>
-          <span className="text-xl leading-none font-normal text-brand-burgundy">{formatPrice(box.price)}</span>
+          <span className="text-xl leading-none font-normal text-brand-burgundy max-sm:text-sm/5">{formatPrice(box.price)}</span>
         </div>
 
-        <h3 className="text-2xl leading-none font-bold text-brand-burgundy">
+        <h3 className="text-2xl leading-none font-bold text-brand-burgundy max-sm:text-base/5 max-sm:wrap-break-word">
           <Link
             to={ROUTES.box(box.id)}
             className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-brand-burgundy focus-visible:after:ring-inset"
@@ -44,7 +44,7 @@ export function BoxCard({ box }: BoxCardProps) {
           </Link>
         </h3>
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xl leading-none font-light text-[#766357]">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xl leading-none font-light text-[#766357] max-sm:text-xs/4">
           <span>{box.grandmaName}</span>
           {box.rating !== null && (
             <Rating
@@ -56,7 +56,7 @@ export function BoxCard({ box }: BoxCardProps) {
         </div>
 
         {box.description && (
-          <p className="text-base leading-none font-light text-[#766357]">
+          <p className="text-base leading-none font-light text-[#766357] max-sm:text-xs/4 max-sm:wrap-break-word">
             {box.description}
           </p>
         )}

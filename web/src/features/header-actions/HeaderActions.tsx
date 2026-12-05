@@ -3,6 +3,7 @@
  * @feature header-actions
  * @purpose Contract #3: header buttons — profile, notifications (unread count), cart (line count), in Figma order.
  * @rules The icon of the current page is burgundy (Figma). /account* and /notifications show GuestPage to a visitor.
+ *        On phones, the profile link is in the navigation drawer.
  *        Also mounts what every page needs: CartFeedback, the session cache guard, the notifications socket (customers)
  *        and (dev only) the query devtools.
  * @rules Motion: a badge pops in, and pops again when its number changes; the bell rings left and right for 1s and the cart hops only
@@ -27,6 +28,8 @@ const Devtools = import.meta.env.DEV
   ? lazy(() => import("@tanstack/react-query-devtools").then((m) => ({ default: m.ReactQueryDevtools })))
   : null
 
+const compactAction = "max-sm:bg-transparent max-sm:hover:bg-brand-sand/70"
+
 export function HeaderActions() {
   useSessionCache()
   useNotificationsSocket()
@@ -35,10 +38,10 @@ export function HeaderActions() {
   const { pathname } = useLocation()
   const onNotifications = pathname === "/notifications"
   return (
-    <div className="flex items-center gap-2">
-      <Action to="/account" label="حسابي" icon={User} active={pathname.startsWith("/account")} />
-      <Action to="/notifications" label="الإشعارات" icon={Bell} count={unread} active={onNotifications} motion="m-swing" />
-      <Action to="/cart" label="سلة التسوق" icon={ShoppingCart} count={cartCount} active={pathname === "/cart"} motion="m-hop" />
+    <div className="flex items-center gap-2 max-sm:col-start-3 max-sm:row-start-1 max-sm:justify-self-end max-sm:gap-1">
+      <Action to="/account" label="حسابي" icon={User} active={pathname.startsWith("/account")} className="max-sm:hidden" />
+      <Action to="/notifications" label="الإشعارات" icon={Bell} count={unread} active={onNotifications} className={compactAction} motion="m-swing" />
+      <Action to="/cart" label="سلة التسوق" icon={ShoppingCart} count={cartCount} active={pathname === "/cart"} className={compactAction} motion="m-hop" />
       <CartFeedback />
       {Devtools && (
         <Suspense>
@@ -55,11 +58,12 @@ type ActionProps = {
   icon: LucideIcon
   count?: number
   active: boolean
+  className?: string
   /** Played on the icon when the count goes up (a new notification, an added product). */
   motion?: "m-swing" | "m-hop"
 }
 
-function Action({ to, label, icon: Icon, count = 0, active, motion }: ActionProps) {
+function Action({ to, label, icon: Icon, count = 0, active, className, motion }: ActionProps) {
   const changed = useBump(count)
   const rose = useBump(count, (next, previous) => next > previous)
   return (
@@ -70,6 +74,7 @@ function Action({ to, label, icon: Icon, count = 0, active, motion }: ActionProp
       className={cn(
         "m-press relative grid size-9 place-items-center rounded-lg bg-brand-sand outline-none hover:bg-brand-sand/70 focus-visible:ring-2 focus-visible:ring-brand-orange sm:size-10 xl:size-[50px]",
         active ? "text-brand-burgundy" : "text-brand-ink",
+        className,
       )}
     >
       <Icon key={`icon-${rose}`} className={cn("size-[22px]", rose > 0 && motion)} aria-hidden="true" />

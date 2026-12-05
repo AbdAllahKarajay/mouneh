@@ -6,13 +6,10 @@ import App from './App.tsx'
 import { API_MOCKING_ENABLED } from '@/shared/api/env'
 
 async function enableMocking() {
-  if (!API_MOCKING_ENABLED) {
-    return
+  if (import.meta.env.DEV && API_MOCKING_ENABLED) {
+    const { worker } = await import('./mocks/browser')
+    await worker.start()
   }
-
-  const { worker } = await import('./mocks/browser')
-
-  return worker.start()
 }
 
 enableMocking().then(() => {

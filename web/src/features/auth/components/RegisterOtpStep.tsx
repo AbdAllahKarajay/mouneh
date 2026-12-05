@@ -60,46 +60,45 @@ export function RegisterOtpStep({ onVerify, onResend, verifying, resending, otp 
   }
 
   return (
-    <form onSubmit={onSubmit}>
-      <AuthShell
-        title={L.title}
-        className="lg:pt-[50px]"
-        action={
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              disabled={resending || verifying}
-              onClick={() => {
-                setCode("")
-                void run(onResend)
-              }}
-              className={cn(
-                "self-center text-base leading-5 font-light text-brand-ink outline-none hover:text-brand-burgundy focus-visible:underline disabled:opacity-60",
-                !error && "lg:-mt-7",
-              )}
-            >
-              {L.resend}
-            </button>
-            <SubmitButton loading={verifying}>{L.submit}</SubmitButton>
-          </div>
-        }
-      >
-        <p className="text-xl leading-[25px] font-light text-(--b-text-subtle)">{L.description}</p>
-        <OtpToast
-          mode={otp.mode}
-          sends={otp.sends}
-          exhausted={otp.exhausted}
-          busy={verifying || resending}
-          onUseCode={(value) => {
-            setCode(value)
-            verify(value)
-          }}
-        />
-        <div className="mt-2 flex flex-col gap-3">
-          <OtpCodeInput value={code} onChange={setCode} onComplete={verify} invalid={!!error} />
-          {error && <FormAlert>{error}</FormAlert>}
+    <AuthShell
+      onSubmit={onSubmit}
+      title={L.title}
+      className="lg:pt-[50px]"
+      action={
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            disabled={resending || verifying}
+            onClick={() => {
+              setCode("")
+              void run(onResend)
+            }}
+            className={cn(
+              "self-center text-base leading-5 font-light text-brand-ink outline-none hover:text-brand-burgundy focus-visible:underline disabled:opacity-60",
+              !error && "lg:-mt-7",
+            )}
+          >
+            {L.resend}
+          </button>
+          <SubmitButton loading={verifying}>{L.submit}</SubmitButton>
         </div>
-      </AuthShell>
-    </form>
+      }
+    >
+      <p className="text-xl leading-[25px] font-light text-(--b-text-subtle)">{L.description}</p>
+      <OtpToast
+        mode={otp.mode}
+        sends={otp.sends}
+        exhausted={otp.exhausted}
+        busy={verifying || resending}
+        onUseCode={(value) => {
+          setCode(value)
+          verify(value)
+        }}
+      />
+      <div className="mt-2 flex flex-col gap-3">
+        <OtpCodeInput value={code} onChange={setCode} onComplete={verify} invalid={!!error} />
+        {error && <FormAlert>{error}</FormAlert>}
+      </div>
+    </AuthShell>
   )
 }

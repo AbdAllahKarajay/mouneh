@@ -14,13 +14,13 @@ export function BestSellersSection() {
         <section aria-labelledby="best-sellers-title">
         <Container className="max-w-[1404px]">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                <SectionTitle id="best-sellers-title">الأكثر طلباً من عند التيتة</SectionTitle>
-                <Link to="/products" className="text-2xl/none font-bold tracking-normal text-[#5c473e] hover:underline">
-                    كل منتجات جدّاتنا
+                <SectionTitle id="best-sellers-title" className="max-sm:text-xl/6 max-sm:font-bold">الأكثر طلباً من عند التيتة</SectionTitle>
+                <Link to="/products" className="text-2xl/none font-bold tracking-normal text-[#5c473e] hover:underline max-sm:text-xs/none max-sm:font-normal max-sm:text-brand-burgundy">
+                    عرض الكل
                 </Link>
             </div>
 
-            <div className="mt-6 xl:mt-[35px]">
+            <div className="mt-6 max-sm:mt-4 xl:mt-[35px]">
             {isPending ? (
                 <StatusMessage>جاري تحميل المنتجات...</StatusMessage>
             ) : isError ? (
@@ -28,7 +28,7 @@ export function BestSellersSection() {
                 صار خطأ أثناء تحميل المنتجات.
                 </StatusMessage>
             ) : (
-                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:min-h-[418px]">
+                <ul className="grid grid-cols-2 gap-4 max-sm:gap-x-3 lg:grid-cols-4 xl:min-h-[418px]">
                 {products.map((product) => (
                     <li key={product.id}>
                     <ProductCard product={product} variant="home" />

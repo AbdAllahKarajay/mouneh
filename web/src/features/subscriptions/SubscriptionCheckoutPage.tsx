@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import type { FormEvent } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -75,10 +75,6 @@ function SubscriptionCheckoutPageContent({ plan, paymentMethods, addresses }: {
   })
   const submitting = isSubmitting || createSubscription.isPending
   const error = transitionError || (createSubscription.error && getSubscriptionErrorMessage(createSubscription.error))
-
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

@@ -4,7 +4,7 @@
  * @purpose The three profile actions. Not designed in Figma: they follow the account dialog style (ط1).
  * @rules - Name: 1–100 each. Phone: OTP sent to the new number, resend after 45 s. Password: current + new + confirm (8–128).
  *        - A saved change updates the session user (header greeting). Wrong current password (400) goes under its field.
- *        - Name and new-phone fields survive a refresh while the dialog is open (useFormDraft); passwords never.
+ *        - Profile form details stay in memory.
  * @data accountApi, useAuthStore.setUser
  * @used-by ProfilePage
  * @spec concept §3.9-أ · swagger PATCH /me, /me/phone/*, PUT /me/password
@@ -19,7 +19,6 @@ import { authApi, useAuthStore } from "@/shared/auth"
 import { OTP_ERRORS, useOtp } from "@/shared/auth/useOtp"
 import { isValidPhone, toApiPhone } from "@/shared/lib/phone"
 import { useCountdown } from "@/shared/lib/useCountdown"
-import { useFormDraft } from "@/shared/lib/useFormDraft"
 import type { OtpSentResponse, User } from "@/shared/types/api"
 import { FormAlert } from "@/shared/ui/feedback"
 import { Field, PhoneField, TextField } from "@/shared/ui/form"
@@ -80,7 +79,6 @@ function EditProfileForm({ user, onClose, onSaved }: DialogProps & { user: User 
     defaultValues: { first_name: user.first_name, last_name: user.last_name },
   })
   const { register, handleSubmit, setError, formState } = form
-  useFormDraft("profile.name", form)
   const { errors, isSubmitting } = formState
   const submit = handleSubmit(async (values) => {
     setFormError(null)
@@ -163,7 +161,6 @@ function PhoneForm({ onCancel, onSent }: { onCancel: () => void; onSent: (phone:
     defaultValues: { phone: "" },
   })
   const { register, handleSubmit, setError, formState } = form
-  useFormDraft("profile.phone", form)
   const submit = handleSubmit(async (values) => {
     const phone = toApiPhone(values.phone)
     const sent = await requestPhone(phone)

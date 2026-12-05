@@ -1,12 +1,13 @@
 export const ASSETS = {
   logo: "/images/logo.png",
   logoLight: "/images/logo-mouneh-light.png",
-  subscriptionHero: "/images/boxes-mouneh.jpg",
+  subscriptionHero: "/images/sub.jpg",
   subscriptionDecoration: "/images/hero-subscribe.png",
   subscriptionBox: "/images/boxes-subscribe.jpg",
   subscriptionSteps: "/images/done-sup-img.jpg",
   heroPantry: "/images/hero-pantry.webp",
   grandmaIcon: "/images/grandma-icon.png",
+  grandmaGift: "/images/grand-cado.png",
   deliveryIcon: "/images/Group.png",
 
   hospitalityTable: "/images/hospitality-table.png",

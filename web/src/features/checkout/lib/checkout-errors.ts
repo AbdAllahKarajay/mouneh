@@ -42,6 +42,7 @@ export function staleReferences(err: unknown): (readonly unknown[])[] {
   return [
     ...(has("ZONE_NOT_SERVED") ? [queryKeys.zones] : []),
     ...(has("COUNTRY_NOT_SUPPORTED") ? [queryKeys.countries] : []),
+    ...(has("OUT_OF_STOCK", "PRODUCT_NOT_AVAILABLE") ? [queryKeys.products] : []),
     ...(has("PAYMENT_METHOD_INACTIVE") ? [queryKeys.paymentMethods] : []),
     ...(has(...DATE_CODES, ...SCHEDULE_CODES) ? [["checkout", "availability"]] : []),
   ]

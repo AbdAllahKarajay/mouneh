@@ -20,9 +20,9 @@ export function DetailSummary({ item, className, facts, children }: DetailSummar
       aria-labelledby="detail-title"
       className={cn("flex flex-col gap-4", className)}
     >
-      <span className="self-start rounded-md bg-brand-sand px-3 py-1 text-sm font-bold text-brand-burgundy">
+      {item.badge && <span className="self-start rounded-md bg-brand-sand px-3 py-1 text-sm font-bold text-brand-burgundy">
         {item.badge}
-      </span>
+      </span>}
 
       <h1
         id="detail-title"
@@ -88,7 +88,7 @@ export function DetailSummary({ item, className, facts, children }: DetailSummar
         {item.description}
       </p>
 
-      {facts ?? <ul className="flex flex-wrap gap-4">
+      {facts ?? (item.facts.length > 0 && <ul className="flex flex-wrap gap-4">
         {item.facts.map((fact) => (
           <li
             key={fact.label}
@@ -102,7 +102,7 @@ export function DetailSummary({ item, className, facts, children }: DetailSummar
             </span>
           </li>
         ))}
-      </ul>}
+      </ul>)}
 
       {children}
     </section>

@@ -5,7 +5,7 @@
  * @rules - Regular: recipient name, phone, zone and address are required (the API needs the zone; Figma has one address
  *          field, ك5) and a live card preview is shown. Shipping: the recipient is the shipping recipient.
  *        - Wrapping options are the three Figma ones, sent as text (س12). Hiding the sender drops sender_name.
- *        - What is typed is kept across a refresh until the order is placed (useFormDraft, keepOnUnmount); a gift being
+ *        - Wrapping and sender visibility survive a refresh; a gift being
  *          typed reopens switched on, and switching it off forgets it.
  * @data GET /delivery-zones
  * @used-by CheckoutFlow
@@ -14,7 +14,7 @@
 import { useState, type ReactNode } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { clearDraft, draftKey, readDraft } from "@/shared/lib/form-draft"
-import { useFormDraft } from "@/shared/lib/useFormDraft"
+import { useCheckoutFormDraft, useCheckoutFormName } from "../lib/checkout-draft"
 import { useForm, useWatch } from "react-hook-form"
 import { useAuth } from "@/shared/auth"
 import { formatMoney } from "@/shared/lib/format"
@@ -40,7 +40,7 @@ type GiftStepProps = {
 
 export function GiftStep(props: GiftStepProps) {
   const { user } = useAuth()
-  const draft = draftKey(user?.id, "checkout.gift")
+  const draft = draftKey(user?.id, useCheckoutFormName("gift"))
   // A gift being typed before a refresh opens again with its fields; switching it off drops them.
   const [isGift, setIsGift] = useState(() => props.value !== null || readDraft(draft) !== null)
   const toggle = (on: boolean) => {
@@ -86,7 +86,7 @@ function GiftForm({ value, shippingRecipient, busy, onSubmit, zones }: GiftStepP
     },
   })
   const { register, handleSubmit, setValue, control, formState } = form
-  useFormDraft("checkout.gift", form, { keepOnUnmount: true })
+  useCheckoutFormDraft("gift", form, ["wrapping_type", "hide_sender"])
   const { errors } = formState
   const [wrapping, message, sender, hideSender] = useWatch({
     control,

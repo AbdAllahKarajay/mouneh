@@ -35,7 +35,7 @@ export function MySubscriptionsPage() {
   const details = useSubscriptions(visible.map((s) => s.id))
 
   const show = (next: SubscriptionTab, nextPage = 1) =>
-    setParams({ ...(next === "past" && { tab: next }), ...(nextPage > 1 && { page: String(nextPage) }) })
+    setParams({ ...(next === "past" && { tab: next }), ...(nextPage > 1 && { page: String(nextPage) }) }, { preventScrollReset: true })
 
   return (
     <>

@@ -82,10 +82,6 @@ function PaymentContent({ subscription, transaction }: {
   const showResult = resultKey !== undefined && resultKey !== dismissedResult
 
   useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [])
-
-  useEffect(() => {
     if (!pending || !Number.isFinite(deadline) || expired) return
     const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, Math.min(deadline - Date.now(), 2_147_483_647)))
     return () => window.clearTimeout(timer)

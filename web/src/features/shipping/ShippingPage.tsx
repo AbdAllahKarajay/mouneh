@@ -12,9 +12,9 @@ import { cn } from "@/lib/utils"
 import { ShippingDestination } from "./ShippingDestination"
 
 const benefits = [
-  { label: "تغليف محكم وآمن", icon: Package, color: "bg-brand-orange" },
-  { label: "حكاية بصوت جدّتنا", icon: Volume2, color: "bg-brand-olive" },
-  { label: "شحن للبلدان", icon: Truck, color: "bg-brand-burgundy" },
+  { label: "تغليف محكم وآمن", icon: Package, className: "w-[165px] bg-brand-orange/15 text-brand-orange" },
+  { label: "حكاية بصوت جدّتنا", icon: Volume2, className: "w-[154px] bg-brand-olive/15 text-brand-olive" },
+  { label: "شحن للبلدان", icon: Truck, className: "w-[122px] bg-brand-burgundy/15 text-brand-burgundy" },
 ]
 
 const catalogTabs = [
@@ -45,11 +45,11 @@ export function ShippingPage() {
           <p className="mt-5 text-xl leading-tight font-light text-brand-ink">
             منتجات المونة وصناديقنا المختارة مؤهلة للشحن الدولي لكل البلدان المدعومة؛ نرسلها لك بعلب مغلّفة بإحكام لتحفظ جودتها ونكهتها. ومع كل طلب رسالة بصوت الجدة تروي حكاية وصفتها بكل حب.
           </p>
-          <ul className="mt-3 flex flex-wrap gap-2.5">
-            {benefits.map(({ label, icon: Icon, color }) => (
-              <li key={label} className={cn("flex h-[45px] w-[210px] max-w-full items-center justify-center gap-2.5 rounded-2xl px-3 text-xl leading-none text-brand-cream lg:w-auto lg:flex-1 lg:basis-[155px]", color)}>
-                <Icon aria-hidden="true" className="size-[22px] shrink-0" />
-                {label}
+          <ul className="mt-3 flex flex-wrap gap-3">
+            {benefits.map(({ label, icon: Icon, className }) => (
+              <li key={label} className={cn("flex max-w-full items-center gap-3 rounded-[60px] px-2 py-1 text-start font-sans text-base/none font-normal tracking-normal", className)}>
+                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                <span className="flex min-h-5 items-center">{label}</span>
               </li>
             ))}
           </ul>

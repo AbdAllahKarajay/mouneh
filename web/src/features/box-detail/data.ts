@@ -1,4 +1,5 @@
 import type {
+  CatalogDetailFact,
   ChannelAvailability,
   DetailImage,
   DetailSummaryData,
@@ -8,14 +9,12 @@ import { ASSETS } from "@/lib/assets"
 export type BoxItem = {
   id: string
   name: string
-  quantity: string
+  quantity?: string
   image?: string
   href?: string
 }
 
-export type BoxFact = DetailSummaryData["facts"][number] & {
-  kind: "preparation" | "scheduling" | "storage"
-}
+export type BoxFact = CatalogDetailFact
 
 export type BoxDetail = Omit<DetailSummaryData, "facts"> & {
   facts: readonly BoxFact[]

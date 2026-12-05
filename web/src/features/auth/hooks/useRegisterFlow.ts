@@ -4,7 +4,7 @@
  * @purpose Sign-up flow: form → POST /auth/register (OTP sent) → OTP screen → verify → session → back to the saved page.
  * @data react-hook-form + zod (registerSchema) · authApi.register / verifyRegistrationOtp · useAuth().startSession
  * @returns form, onSubmit, isSubmitting, formError, otp { open, verify, resend, verifying, resending, code state (useOtp) }
- * @rules - Name, phone and the terms box survive a refresh (useFormDraft); the password and the code are never stored.
+ * @rules - Only the terms selection is persisted across a refresh.
  *        - The terms checkbox must be checked (swagger accept_terms). Figma has one password field: confirm_password is sent equal.
  *        - Phone sent as +963XXXXXXXXX (ف2). Resend = POST /auth/register again with the same body (ف3).
  *        - 409 (phone already registered) and other non-field errors → formError.
@@ -41,7 +41,7 @@ export function useRegisterFlow() {
     resolver: zodResolver(registerSchema),
     defaultValues: { first_name: "", last_name: "", phone: "", password: "", accept_terms: false },
   })
-  useFormDraft("register", form, { omit: ["password"] })
+  useFormDraft("register", form, { fields: ["accept_terms"] })
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null)

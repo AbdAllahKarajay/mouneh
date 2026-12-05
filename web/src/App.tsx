@@ -1,7 +1,7 @@
 import { RouterProvider } from "react-router-dom"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { router } from "@/app/router"
-import { retryTransient } from "@/shared/api"
+import { retryTransient } from "@/shared/api/query-config"
 
 const queryClient = new QueryClient({
   defaultOptions: {

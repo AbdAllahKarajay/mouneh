@@ -18,7 +18,8 @@ export function useProductFilters() {
   const categories = useCategories()
   const seasons = useSeasons()
   const grandmas = useGrandmas("")
-  const categoryParam = searchParams.get("category") ?? "all"
+  const boxOnly = searchParams.get("is_box") === "true"
+  const categoryParam = searchParams.get("category") ?? (boxOnly ? "boxes" : "all")
   const categoryOptions = categories.data?.map(({ id, name }) => ({ id: String(id), label: name })) ?? []
   const seasonOptions = seasons.data?.map(({ id, name }) => ({ id: String(id), label: name })) ?? []
   const initialCategory = categoryOptions.find(({ id, label }) =>
@@ -34,7 +35,7 @@ export function useProductFilters() {
   const waitingForCategory = !appliedOverride && categoryParam !== "all" && !categories.data
   const products = useProducts(appliedOverride ?? initial, query, {
     enabled: !waitingForCategory,
-    isBox: searchParams.get("is_box") === "true" || undefined,
+    isBox: boxOnly || undefined,
     channel: searchParams.get("channel") === "shipping" ? "shipping" : undefined,
   })
 

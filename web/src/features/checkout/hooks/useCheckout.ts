@@ -1,39 +1,19 @@
-/**
- * @hook useCheckout
- * @feature checkout
- * @purpose State machine of the 5-step checkout: draft, open step, server preview, popups and order creation.
- * @data POST /orders/preview after steps 2 and 3 (whole request is then known) and before confirming · POST /orders.
- * @returns step, draft, preview, popup, error, busy, submitStep(step, patch), edit(step), confirm(), popup actions
- * @rules - One request at a time: a ref locks the double click before React re-renders (no Idempotency-Key in the API).
- *        - Editing a step re-locks the following ones; their values are kept.
- *        - Order types without gift skip step 3 (GIFT_ALLOWED).
- *        - Prices that differ from the cart, or 409 PRICE_CHANGED, open the price popup; nothing is created before the
- *          customer accepts (the accepted prices are then written to the cart).
- *        - On success onPlaced runs with the created order, the cart is cleared, and the orders list, the stock of the
- *          products and the unread notifications count are refreshed (the order took stock and sent a notice). When the
- *          answer never arrived (network / 5xx) the order may exist: the customer is told to check «طلباتي» first.
- *        - The draft and the open step are kept in this tab (sessionStorage, shared/lib/form-draft) for the same cart, so
- *          a refresh, or a login after the session expired, comes back to where the customer was. A restored step past
- *          pricing is priced again first. Placing the order, or opening the checkout with another cart, forgets every
- *          checkout draft (the step forms' too).
- * @used-by CheckoutFlow
- * @spec concept §5 · swagger previewOrder, createOrder
- */
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { queryKeys, toApiError } from "@/shared/api"
-import { useAuth } from "@/shared/auth"
-import { useCart, type CartItem } from "@/shared/cart"
+import { QUERY_POLICY, queryKeys, toApiError } from "@/shared/api"
+import { addressApi } from "@/shared/address/address-api"
+import { useAuthStore } from "@/shared/auth"
+import { useCart, type CartItem, type CartSchedule } from "@/shared/cart"
 import type { Order, OrderPreview, OrderType } from "@/shared/types/api"
+import { clearDraft, clearDraftGroup, draftKey, readDraft, writeDraft } from "@/shared/lib/form-draft"
 import { checkoutApi } from "../api"
 import { getCart, useCartStore } from "@/shared/cart/cart-store"
 import { getScheduling } from "@/shared/cart/cart-rules"
-import { clearDraftGroup, draftKey, readDraft, writeDraft } from "@/shared/lib/form-draft"
 import { CHECKOUT_LABELS } from "../labels"
+import { availableSchedule, checkoutCartSignature, checkoutFormName, checkoutScopeMatches, readCheckoutDraft, restoredCheckoutStep, saveCheckoutDraft } from "../lib/checkout-draft"
 import { buildCheckoutRequest, EMPTY_DRAFT, GIFT_ALLOWED, type CheckoutDraft } from "../lib/checkout-request"
-import { staleReferences, toCheckoutProblem, type CheckoutProblem } from "../lib/checkout-errors"
-
-export type PriceChange = { name: string; before: number; now: number }
+import { requiresPriceConsent, type PriceChange } from "../lib/checkout-pricing"
+import { staleReferences, toCheckoutProblem } from "../lib/checkout-errors"
 
 export type CheckoutPopup =
   | { kind: "price"; preview: OrderPreview; changes: PriceChange[]; nextStep: number }
@@ -46,42 +26,26 @@ type Options = {
   onPlaced: (order: Order, draft: CheckoutDraft) => void
 }
 
-function priceChanges(items: CartItem[], preview: OrderPreview): PriceChange[] {
-  return preview.items.flatMap((line) => {
-    const item = items.find((i) => i.productId === String(line.product_id))
-    return item && item.unitPrice !== line.unit_price
-      ? [{ name: line.name, before: item.unitPrice, now: line.unit_price }]
-      : []
-  })
-}
-
-type SavedCheckout = { cart: string; draft: CheckoutDraft; step: number }
-
-/** Same products and quantities: a draft made for another cart is not restored. */
-const cartSignature = (orderType: OrderType, items: CartItem[]) =>
-  [orderType, ...items.map((i) => `${i.productId}x${i.quantity}`).sort()].join(",")
-
 export function useCheckout({ orderType, items, onPlaced }: Options) {
   const cart = useCart()
-  const { user } = useAuth()
-  const savedKey = draftKey(user?.id, "checkout.state")
-  const signature = cartSignature(orderType, items)
-  const [restored] = useState(() => {
-    const saved = readDraft<SavedCheckout>(savedKey)
-    if (saved?.cart === signature && saved.draft && Number.isInteger(saved.step)) return saved
-    clearDraftGroup(user?.id, "checkout.") // typed for another cart: start clean
-    return null
+  const [scope] = useState(() => {
+    const { user, sessionKey } = useAuthStore.getState()
+    return { owner: user?.id, sessionKey, cart: checkoutCartSignature(orderType, items) }
   })
+  const savedKey = draftKey(scope.owner, "checkout.state")
+  const [restored] = useState(() => readCheckoutDraft(readDraft(savedKey), scope.cart))
+  const lastQuotedTotal = useRef(restored?.quotedTotal ?? null)
+  const [restoring, setRestoring] = useState(Boolean(restored && restored.step > 1 && orderType === "regular"))
+  const started = useRef(false)
   const placed = useRef(false)
   const [draft, setDraft] = useState<CheckoutDraft>(() => {
-    if (restored) return { ...EMPTY_DRAFT, ...restored.draft, schedule: cart.schedule ?? restored.draft.schedule ?? null }
     const shippingCountryId = useCartStore.getState().shippingCountryId
     const shippingInfo = orderType === "shipping" && shippingCountryId
       ? { shipping_country_id: shippingCountryId, recipient_city: "", recipient_name: "", recipient_phone: "", recipient_address: "" }
       : null
     return { ...EMPTY_DRAFT, schedule: cart.schedule ?? null, shippingInfo }
   })
-  const [step, setStep] = useState(restored?.step ?? 1)
+  const [step, setStep] = useState(1)
   const [preview, setPreview] = useState<OrderPreview | null>(null)
   const [popup, setPopup] = useState<CheckoutPopup | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -91,48 +55,74 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
   const locked = useRef(false)
   const client = useQueryClient()
 
+  const isCurrent = useCallback(() => {
+    const { user, sessionKey } = useAuthStore.getState()
+    const current = getCart(useCartStore.getState().carts, user?.id ?? "guest")
+    return current.orderType === orderType &&
+      checkoutScopeMatches(scope, user?.id, sessionKey, checkoutCartSignature(orderType, current.items))
+  }, [orderType, scope])
+
   function setBusy(value: boolean) {
     locked.current = value
     setBusyState(value)
   }
 
+  function clearSchedule() {
+    setDraft((current) => ({ ...current, schedule: null }))
+    cart.setSchedule(undefined)
+  }
+
   function report(err: unknown) {
-    const problem: CheckoutProblem = toCheckoutProblem(err, items)
+    const problem = toCheckoutProblem(err, items)
     for (const key of staleReferences(err)) void client.invalidateQueries({ queryKey: key })
-    if (problem.kind === "zone") setPopup({ kind: "zone", step: problem.giftZone ? 3 : 1 })
-    else if (problem.kind === "date") setPopup({ kind: "date", beforeLead: problem.beforeLead })
-    else {
+    if (problem.kind === "zone") {
+      const target = problem.giftZone ? 3 : 1
+      setStep(target)
+      setPopup({ kind: "zone", step: target })
+    } else if (problem.kind === "date") {
+      if (orderType === "regular") clearSchedule()
+      else {
+        const name = orderType === "shipping" ? "shipping-date" : "event-date"
+        clearDraft(draftKey(scope.owner, checkoutFormName(scope.cart, name)))
+        setDraft((current) => ({ ...current, shippingDate: null, eventDate: null }))
+      }
+      setStep(2)
+      setPopup({ kind: "date", beforeLead: problem.beforeLead })
+    } else {
       if (problem.kind === "schedule") {
         if (problem.required) setRequiresSchedule(true)
-        setPreview(null)
-        setDraft((current) => ({ ...current, schedule: null }))
-        cart.setSchedule(undefined)
+        clearSchedule()
         setStep(2)
       }
       setError(problem.text)
     }
   }
 
-  /** Prices the draft. Returns the preview only when the customer has nothing to accept first. */
-  async function priceDraft(next: CheckoutDraft, nextStep: number): Promise<OrderPreview | null> {
+  /** Only a quote that needs no acknowledgement, or that the customer accepted, can enable confirmation. */
+  async function priceDraft(
+    next: CheckoutDraft, nextStep: number, previousTotal: number | null = lastQuotedTotal.current, forceConsent = false,
+  ): Promise<OrderPreview | null> {
+    if (!isCurrent()) return null
+    setPreview(null)
     try {
       const result = await checkoutApi.preview(buildCheckoutRequest(orderType, items, next))
-      setPreview(result)
-      const changes = priceChanges(items, result)
-      if (changes.length) {
-        setPopup({ kind: "price", preview: result, changes, nextStep })
+      if (!isCurrent()) return null
+      const consent = requiresPriceConsent(items, result, previousTotal, forceConsent)
+      if (consent.required) {
+        setPopup({ kind: "price", preview: result, changes: consent.changes, nextStep })
         return null
       }
+      lastQuotedTotal.current = result.total_amount
+      setPreview(result)
       return result
     } catch (err) {
-      setPreview(null)
-      report(err)
+      if (isCurrent()) report(err)
       return null
     }
   }
 
   async function submitStep(current: number, patch: Partial<CheckoutDraft>) {
-    if (locked.current) return
+    if (restoring || locked.current || !isCurrent()) return
     setError(null)
     const next = { ...draft, ...patch }
     if (orderType === "regular" && current >= 2 && scheduling === "required" && !next.schedule) {
@@ -153,51 +143,96 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
   }
 
   function edit(target: number) {
-    if (locked.current) return
+    if (restoring || locked.current) return
     setError(null)
-    if (target < 3) setPreview(null) // the totals may change with the address, zone or date
+    if (target <= 3) setPreview(null)
     setStep(target)
   }
 
   useEffect(() => {
-    if (placed.current) return
-    writeDraft(savedKey, { cart: signature, draft, step } satisfies SavedCheckout)
-  }, [savedKey, signature, draft, step])
+    if (started.current || !restoring || !restored || !scope.owner) return
+    started.current = true
+    const owner = scope.owner
 
-  // A restored step after pricing needs the server preview again before the order can be confirmed.
-  const repriced = useRef(false)
-  useEffect(() => {
-    if (repriced.current || !restored || restored.step < 3) return
-    repriced.current = true
-    setBusy(true)
-    void priceDraft(draft, restored.step).finally(() => setBusy(false))
+    async function restore() {
+      if (!restored || !isCurrent()) return
+      const addresses = await client.fetchQuery({
+        ...QUERY_POLICY.account, queryKey: queryKeys.addresses(owner), staleTime: 0,
+        queryFn: ({ signal }) => addressApi.list(signal),
+      })
+      if (!isCurrent()) return
+      const address = addresses.find((entry) => String(entry.id) === restored.addressId) ?? null
+      const shouldCheckSlot = Boolean(address && (restored.schedulePicked || cart.schedule || scheduling === "required"))
+      let schedule: CartSchedule | null = null
+      if (shouldCheckSlot) {
+        const productIds = items.map((item) => item.productId)
+        const availability = await client.fetchQuery({
+          ...QUERY_POLICY.availability, queryKey: queryKeys.availability(productIds), staleTime: 0,
+          queryFn: ({ signal }) => checkoutApi.availability(productIds, signal),
+        })
+        if (!isCurrent()) return
+        schedule = availableSchedule(cart.schedule ?? null, availability)
+        if (!schedule) clearSchedule()
+      }
+      const hasValidSchedule = (!restored.schedulePicked && scheduling !== "required" && !cart.schedule) || (scheduling !== "unavailable" && Boolean(schedule))
+      const methods = address && hasValidSchedule && !restored.giftSelected && restored.step === 5 && restored.paymentId
+        ? await client.fetchQuery({
+          ...QUERY_POLICY.reference, queryKey: queryKeys.paymentMethods, staleTime: 0,
+          queryFn: ({ signal }) => checkoutApi.paymentMethods(signal),
+        })
+        : []
+      if (!isCurrent()) return
+      const paymentMethod = methods.find((entry) => entry.is_active && String(entry.id) === restored.paymentId) ?? null
+      const next = { ...EMPTY_DRAFT, address, schedule, paymentMethod }
+      const target = restoredCheckoutStep(orderType, restored, Boolean(address), hasValidSchedule, Boolean(paymentMethod))
+      setDraft(next)
+      if (target >= 3 && !restored.giftSelected) {
+        setStep(2)
+        const fresh = await priceDraft(next, target, restored.quotedTotal)
+        if (!fresh) return
+      }
+      setStep(target)
+    }
+
+    void restore().catch((err) => {
+      if (isCurrent()) report(err)
+    }).finally(() => setRestoring(false))
   })
+
+  useEffect(() => {
+    if (!restoring && !placed.current && isCurrent()) {
+      writeDraft(savedKey, saveCheckoutDraft(scope.cart, step, draft, lastQuotedTotal.current))
+    }
+  }, [restoring, draft, step, preview, scope, savedKey, isCurrent])
 
   async function confirm() {
     const method = draft.paymentMethod
-    if (!preview || !method || locked.current) return
+    if (step !== 5 || restoring || !preview || !method || locked.current || !isCurrent()) return
     setError(null)
     setBusy(true)
     try {
+      const fresh = await priceDraft(draft, 5, preview.total_amount)
+      if (!fresh || !isCurrent()) return
       const order = await checkoutApi.createOrder({
         ...buildCheckoutRequest(orderType, items, draft),
         payment_method_id: String(method.id),
-        expected_total_amount: preview.total_amount,
+        expected_total_amount: fresh.total_amount,
       })
+      if (!isCurrent()) return
       placed.current = true
-      clearDraftGroup(user?.id, "checkout.")
+      clearDraftGroup(scope.owner, "checkout.")
       onPlaced(order, draft)
-      const current = getCart(useCartStore.getState().carts, user ? String(user.id) : "guest")
-      if (current.orderType === orderType && current.items === items) cart.clear()
-      void client.invalidateQueries({ queryKey: queryKeys.orders.lists(user?.id) })
+      cart.clear()
+      void client.invalidateQueries({ queryKey: queryKeys.orders.lists(scope.owner) })
       void client.invalidateQueries({ queryKey: queryKeys.products })
-      void client.invalidateQueries({ queryKey: queryKeys.notifications.unread(user?.id) })
+      void client.invalidateQueries({ queryKey: queryKeys.notifications.unread(scope.owner) })
     } catch (err) {
+      if (!isCurrent()) return
       const apiError = toApiError(err)
       if (apiError.code === "PRICE_CHANGED") {
-        const fresh = await priceDraft(draft, 5)
-        if (fresh) setPopup({ kind: "price", preview: fresh, changes: [], nextStep: 5 })
+        await priceDraft(draft, 5, null, true)
       } else {
+        setPreview(null)
         if (apiError.status === 0 || apiError.status >= 500) setError(CHECKOUT_LABELS.errors.maybePlaced)
         else report(apiError)
       }
@@ -207,9 +242,16 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
   }
 
   function acceptPrices() {
-    if (popup?.kind !== "price") return
-    cart.updatePrices(Object.fromEntries(popup.preview.items.map((i) => [String(i.product_id), i.unit_price])))
+    if (popup?.kind !== "price" || locked.current || !isCurrent()) return
+    cart.updatePrices(Object.fromEntries(popup.preview.items.map((item) => [String(item.product_id), item.unit_price])))
+    lastQuotedTotal.current = popup.preview.total_amount
+    setPreview(popup.preview)
     setStep(popup.nextStep)
+    setPopup(null)
+  }
+
+  function closePopup() {
+    if (popup?.kind === "price") setStep(2)
     setPopup(null)
   }
 
@@ -226,16 +268,16 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
     scheduling,
     popup,
     error,
-    busy,
+    busy: busy || restoring,
+    canConfirm: step === 5 && preview !== null && draft.paymentMethod !== null,
     submitStep,
     edit,
     confirm,
     acceptPrices,
     fixPopup,
-    closePopup: () => setPopup(null),
+    closePopup,
     showDatePopup: () => setPopup({ kind: "date", beforeLead: true }),
-    /** Live selection before «تابع», so the summary can show the fee. */
-    setDraft: (patch: Partial<CheckoutDraft>) => setDraft((d) => ({ ...d, ...patch })),
+    setDraft: (patch: Partial<CheckoutDraft>) => setDraft((current) => ({ ...current, ...patch })),
   }
 }
 

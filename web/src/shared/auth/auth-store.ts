@@ -95,6 +95,11 @@ configureSession({
 
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {
-    if (event.key === "mouneh.auth") void useAuthStore.persist?.rehydrate()
+    if (event.key !== "mouneh.auth") return
+    const previousOwner = useAuthStore.getState().user?.id
+    void Promise.resolve(useAuthStore.persist?.rehydrate()).then(() => {
+      const owner = useAuthStore.getState().user?.id
+      if (owner !== previousOwner) clearDrafts(owner === undefined ? undefined : String(owner))
+    })
   })
 }

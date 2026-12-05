@@ -15,7 +15,6 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { useCart } from "@/shared/cart"
-import { useScrollTopOnNavigate } from "@/shared/lib/useScrollTopOnNavigate"
 import { MergeCartDialog } from "@/shared/cart/MergeCartDialog"
 import { CartItemCard } from "../components/CartItemCard"
 import { CartSummary } from "../components/CartSummary"
@@ -27,7 +26,6 @@ import { CART_LABELS as L } from "../labels"
 import { fillDemoCart } from "../lib/demo-cart"
 
 export function CartPage() {
-  useScrollTopOnNavigate()
   const cart = useCart()
   const { clear, addItem } = cart
   const [undo, setUndo] = useState<UndoOffer | null>(null)
@@ -49,7 +47,7 @@ export function CartPage() {
     if (!demo) return
     void fillDemoCart(demo, { clear, addItem })
       .catch(() => undefined)
-      .finally(() => setParams({}, { replace: true }))
+      .finally(() => setParams({}, { replace: true, preventScrollReset: true }))
   }, [demo, clear, addItem, setParams])
 
   const scheduled = cart.orderType === "regular" && (cart.scheduling === "required" || cart.schedule !== undefined)

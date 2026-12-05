@@ -19,7 +19,7 @@ export function BoxDetailPage() {
   const { boxId = "" } = useParams()
   const query = useCatalogProduct(boxId)
   const related = useRelatedProducts(query.data)
-  const contents = useBoxContents(query.data?.box?.items)
+  const contents = useBoxContents(query.data?.box?.items ?? undefined, "box")
   if (!query.data) return <Container className="py-8"><StatusMessage onRetry={query.isError ? () => void query.refetch() : undefined}>{query.isError ? apiErrorMessage(query.error) : "جاري تحميل الصندوق…"}</StatusMessage></Container>
   if (!query.data.is_box) return <Navigate to={ROUTES.product(query.data.id)} replace />
   const box = toDetail(query.data)
@@ -38,17 +38,14 @@ export function BoxDetailPage() {
       <div className="grid items-start gap-8 lg:grid-cols-[367fr_423fr] lg:gap-x-11 lg:gap-y-6">
         <DetailSummary
           item={box}
-          facts={<BoxFacts facts={box.facts.map((fact) => ({
-            ...fact,
-            kind: fact.label === "مدة التحضير" ? "preparation" : "storage",
-          }))} />}
+          facts={<BoxFacts facts={box.facts} />}
           className="order-2 lg:col-start-1 lg:row-start-1 lg:row-span-2"
         >
           <PurchasePanel
+            key={query.data.id}
             price={box.price}
             unit={box.unit}
             product={query.data}
-            hideUnavailable
           />
         </DetailSummary>
 
@@ -57,7 +54,7 @@ export function BoxDetailPage() {
         </div>
 
         <div className="order-3 lg:col-start-2 lg:row-start-2">
-          <BoxContents items={contents} />
+          {contents.length > 0 && <BoxContents items={contents} />}
           {query.data.box?.voice_message && <Link className="mt-2 inline-block text-brand-burgundy underline" to={"/voice-messages/" + encodeURIComponent(query.data.box.voice_message.uuid)}>استمع إلى رسالة الصندوق</Link>}
         </div>
       </div>

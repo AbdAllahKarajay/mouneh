@@ -5,7 +5,7 @@
  * @data react-hook-form + zod (loginSchema) · useAuth (POST /auth/login) · readReturnTo(?redirect=)
  * @returns form, onSubmit, isSubmitting, formError
  * @rules 422 → field errors; 401/403/429/network → formError (FormAlert).
- *        The phone survives a refresh (useFormDraft); the password is never stored.
+ *        Login credentials stay in memory.
  * @used-by LoginPage
  * @spec concept.md §3.8 · swagger POST /auth/login
  */
@@ -16,7 +16,6 @@ import { useLocation, useNavigate } from "react-router-dom"
 import { readReturnTo, useAuth } from "@/shared/auth"
 import { applyApiError } from "../lib/form-errors"
 import { toApiPhone } from "@/shared/lib/phone"
-import { useFormDraft } from "@/shared/lib/useFormDraft"
 import { loginSchema, type LoginValues } from "../schemas"
 
 export function useLoginForm() {
@@ -29,7 +28,6 @@ export function useLoginForm() {
     resolver: zodResolver(loginSchema),
     defaultValues: { phone: "", password: "" },
   })
-  useFormDraft("login", form, { omit: ["password"] })
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null)

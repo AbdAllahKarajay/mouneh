@@ -4,13 +4,13 @@
  * @purpose Shipping order: step 1 recipient and country, step 2 preferred send date (required) and notes.
  * @rules Countries come from the API with their fee; choosing one updates the fee in the summary.
  *        Checkout can prefill the destination saved by the shipping catalog.
- *        - What is typed is kept across a refresh until the order is placed (useFormDraft, keepOnUnmount).
+ *        - The country and preferred date survive a refresh. Recipient details and notes stay in memory.
  * @data GET /shipping-countries
  * @used-by CheckoutFlow
  * @spec concept §5-ب, §9.2 · swagger ShippingDetailInput · Figma «إتمام طلب شحن»
  */
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useFormDraft } from "@/shared/lib/useFormDraft"
+import { useCheckoutFormDraft } from "../lib/checkout-draft"
 import { useForm } from "react-hook-form"
 import { formatMoney, today } from "@/shared/lib/format"
 import type { ShippingCountry } from "@/shared/types/api"
@@ -47,7 +47,7 @@ function InfoForm({ value, onCountry, onSubmit, countries }: InfoProps & { count
     },
   })
   const { register, handleSubmit, formState } = infoForm
-  useFormDraft("checkout.shipping-info", infoForm, { keepOnUnmount: true })
+  useCheckoutFormDraft("shipping-info", infoForm, ["shipping_country_id"])
   const { errors } = formState
   return (
     <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
@@ -90,7 +90,7 @@ export function ShippingDateStep({ value, busy, onSubmit }: DateProps) {
     defaultValues: value ?? { preferred_send_date: "", shipping_notes: "" },
   })
   const { register, handleSubmit, formState } = dateForm
-  useFormDraft("checkout.shipping-date", dateForm, { keepOnUnmount: true })
+  useCheckoutFormDraft("shipping-date", dateForm, ["preferred_send_date"])
   const { errors } = formState
   return (
     <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)}>

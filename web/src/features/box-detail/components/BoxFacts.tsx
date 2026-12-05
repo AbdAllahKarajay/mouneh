@@ -1,13 +1,16 @@
-import { Archive, CalendarDays, Clock } from "lucide-react"
+import { Archive, CalendarDays, Clock, Package } from "lucide-react"
 import type { BoxFact } from "../data"
 
 const icons = {
   preparation: Clock,
   scheduling: CalendarDays,
   storage: Archive,
+  stock: Package,
 }
 
 export function BoxFacts({ facts }: { facts: readonly BoxFact[] }) {
+  if (facts.length === 0) return null
+
   return (
     <dl className="grid grid-cols-3 gap-2 font-sans">
       {facts.map(({ kind, label, value }) => {
@@ -18,7 +21,7 @@ export function BoxFacts({ facts }: { facts: readonly BoxFact[] }) {
               <Icon aria-hidden="true" className="size-6" />
               {label}
             </dt>
-            <dd className="text-base leading-none font-light text-brand-ink">{value}</dd>
+            <dd className="text-base leading-none font-light text-brand-ink wrap-anywhere">{value}</dd>
           </div>
         )
       })}

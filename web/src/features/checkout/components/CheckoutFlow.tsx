@@ -132,7 +132,7 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
       )
     }
     if (number === 5) {
-      return <ReviewStep rows={reviewRows} total={preview?.total_amount ?? 0} busy={busy} notes={draft.customerNotes}
+      return <ReviewStep rows={reviewRows} total={preview?.total_amount ?? 0} busy={busy} canConfirm={checkout.canConfirm} notes={draft.customerNotes}
         onNotesChange={(customerNotes) => checkout.setDraft({ customerNotes })} onConfirm={() => void checkout.confirm()} />
     }
     if (orderType === "regular") {

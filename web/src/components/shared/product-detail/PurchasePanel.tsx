@@ -9,6 +9,7 @@ import { useFormatPrice } from "@/features/checkout/useFormatPrice"
 import {
   CHANNEL_LABELS,
   CHANNEL_ORDER,
+  isPurchasable,
   type ChannelAvailability,
   type OrderChannel,
 } from "./detail"
@@ -25,34 +26,29 @@ type PurchasePanelProps = {
   price: number
   unit: string
   product: Schemas["Product"]
-  /** true: القنوات غير المتاحة لا تظهر أصلاً (صفحة الصندوق) */
-  hideUnavailable?: boolean
-  /** ملاحظة اختيارية فوق المجموع (مثل مدة التحضير) */
-  note?: string
 }
 
-export function PurchasePanel({
-  price,
-  unit,
-  product,
-  hideUnavailable = false,
-  note,
-}: PurchasePanelProps) {
+export function PurchasePanel({ price, unit, product }: PurchasePanelProps) {
   const formatPrice = useFormatPrice()
-  const channels: ChannelAvailability = { ...product.channels, events: product.channels.event }
-  const visibleChannels = CHANNEL_ORDER.filter(
-    (c) => !hideUnavailable || channels[c]
-  )
+  const channels: ChannelAvailability = {
+    regular: product.channels?.regular === true,
+    shipping: product.channels?.shipping === true,
+    events: product.channels?.event === true,
+  }
   const [quantity, setQuantity] = useState(1)
-  const [channel, setChannel] = useState<OrderChannel>(
-    CHANNEL_ORDER.find((c) => channels[c]) ?? "regular"
-  )
-  const action = ACTIONS[channel]
+  const [selectedChannel, setChannel] = useState<OrderChannel>()
+  const channel = selectedChannel && channels[selectedChannel]
+    ? selectedChannel
+    : CHANNEL_ORDER.find((item) => channels[item])
+  const canPurchase = isPurchasable(product)
+  const actions = channel ? [channel] : []
+  if (product.is_box && canPurchase && channels.shipping && channel !== "shipping") {
+    actions.push("shipping")
+  }
   const { add, busy } = useAddToCart()
 
   return (
     <div className="flex flex-col gap-4">
-      {/* قنوات الطلب المتاحة: تبويبات قابلة للنقر تملأ عرض البوكس */}
       <section
         aria-labelledby="channels-title"
         className="rounded-xl border border-brand-sand bg-brand-sand/40 p-4"
@@ -61,15 +57,10 @@ export function PurchasePanel({
           id="channels-title"
           className="text-xl leading-none font-normal text-brand-olive"
         >
-          قنوات الطلب المتاحة:
+          قنوات الطلب
         </h2>
-        <ul
-          className="mt-4 grid gap-3"
-          style={{
-            gridTemplateColumns: `repeat(${visibleChannels.length}, minmax(0, 1fr))`,
-          }}
-        >
-          {visibleChannels.map((item) => {
+        <ul className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+          {CHANNEL_ORDER.map((item) => {
             const enabled = channels[item]
             const selected = channel === item
             return (
@@ -80,16 +71,16 @@ export function PurchasePanel({
                   aria-pressed={selected}
                   onClick={() => setChannel(item)}
                   className={cn(
-                    "w-full rounded-lg px-3 py-2 text-base leading-none font-normal whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-olive/50",
+                    "flex h-full w-full flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-base leading-none font-normal transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-olive/50 sm:px-3",
                     selected
                       ? "cursor-pointer bg-brand-olive text-white"
                       : enabled
                         ? "cursor-pointer bg-brand-ink/20 text-brand-ink/70 hover:bg-brand-ink/30"
-                        : "cursor-not-allowed bg-brand-ink/10 text-brand-ink/40"
+                        : "cursor-not-allowed bg-neutral-200 text-neutral-600"
                   )}
                 >
                   {CHANNEL_LABELS[item]}
-                  {!enabled && <span className="sr-only"> (غير متاح)</span>}
+                  {!enabled && <span className="text-xs">غير متاح</span>}
                 </button>
               </li>
             )
@@ -146,12 +137,6 @@ export function PurchasePanel({
           </div>
         </div>
 
-        {note && (
-          <p className="mt-4 rounded-lg bg-brand-sand px-3 py-2.5 text-right font-[Tahoma,sans-serif] text-[13px]/[22.75px] font-normal tracking-normal text-[#665547]">
-            {note}
-          </p>
-        )}
-
         <div className="mt-4 flex items-center justify-between gap-4">
           <span className="text-sm text-brand-ink">المجموع</span>
           <span className="text-xl font-bold text-brand-burgundy">
@@ -159,23 +144,27 @@ export function PurchasePanel({
           </span>
         </div>
 
-        {/* زر الإجراء يتبدل حسب القناة المختارة */}
-        <Button
-          key={channel}
-          type="button"
-          variant={action.primary ? "default" : "outline"}
-          disabled={!channels[channel] || product.availability === "unavailable"}
-          aria-busy={busy}
-          onClick={() => void add(String(product.id), { quantity, orderType: channel === "events" ? "event" : channel })}
-          className={cn(
-            "mt-4 h-11 w-full cursor-pointer rounded-lg text-xl leading-none font-bold transition-all",
-            action.primary
-              ? PRIMARY_BUTTON_HOVER
-              : "border-brand-burgundy bg-transparent text-brand-burgundy hover:bg-brand-burgundy hover:text-white hover:shadow-md"
-          )}
-        >
-          {action.label}
-        </Button>
+        {actions.map((item) => {
+          const action = ACTIONS[item]
+          return (
+            <Button
+              key={item}
+              type="button"
+              variant={action.primary ? "default" : "outline"}
+              disabled={!canPurchase}
+              aria-busy={busy}
+              onClick={() => void add(String(product.id), { quantity, orderType: item === "events" ? "event" : item })}
+              className={cn(
+                "mt-4 h-11 w-full cursor-pointer rounded-lg text-xl leading-none font-bold transition-all",
+                action.primary
+                  ? PRIMARY_BUTTON_HOVER
+                  : "border-brand-burgundy bg-transparent text-brand-burgundy hover:bg-brand-burgundy hover:text-white hover:shadow-md"
+              )}
+            >
+              {product.is_box && !canPurchase && item === "shipping" ? "غير متوفر" : action.label}
+            </Button>
+          )
+        })}
       </section>
     </div>
   )

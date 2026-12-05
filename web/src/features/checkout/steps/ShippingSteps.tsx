@@ -4,6 +4,7 @@
  * @purpose Shipping order: step 1 recipient and country, step 2 preferred send date (required) and notes.
  * @rules Countries come from the API with their fee; choosing one updates the fee in the summary.
  *        Checkout can prefill the destination saved by the shipping catalog.
+ *        - Recipient phone: "+" and the country code only (the recipient is abroad), «+ ورمز الدولة» as the hint.
  *        - The country and preferred date survive a refresh. Recipient details and notes stay in memory.
  * @data GET /shipping-countries
  * @used-by CheckoutFlow
@@ -71,7 +72,7 @@ function InfoForm({ value, onCountry, onSubmit, countries }: InfoProps & { count
           {(ids) => <TextField {...ids} {...register("recipient_name")} />}
         </Field>
         <Field label={L.phone} error={errors.recipient_phone?.message}>
-          {(ids) => <PhoneField {...ids} {...register("recipient_phone")} />}
+          {(ids) => <PhoneField placeholder={L.phonePlaceholder} {...ids} {...register("recipient_phone")} />}
         </Field>
         <Field label={L.address} error={errors.recipient_address?.message} className="sm:col-span-2">
           {(ids) => <TextField {...ids} {...register("recipient_address")} />}

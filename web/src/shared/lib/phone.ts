@@ -1,14 +1,18 @@
 /**
  * @module shared/lib/phone
  * @purpose What may be typed in a phone field, whether it is complete, and the form sent to the API.
- * @rules - Local numbers are exactly 10 digits, whatever they start with (Farah, 2026-12-03) and are sent as "+963XXXXXXXXX" (ف2).
- *        - Customers and recipients abroad type "+" (or 00) and the country code: 8–15 digits (E.164).
+ * @rules - Local numbers are Syrian mobiles: 09 and 8 more digits (10 in all), sent as "+9639XXXXXXXX" (ف2). Typed with
+ *          +963 they must be the same mobile: +963 9XXXXXXXX (Farah, 2026-12-06; was any 10 digits since 2026-12-03).
+ *        - Other countries: "+" (or 00) and the country code, 8–15 digits in all (E.164). No per-country length check
+ *          (that would need libphonenumber).
+ *        - isInternationalPhone: "+" and a country code only, for the recipient abroad of a shipping order.
  *        - Arabic digits are accepted; anything else is dropped while typing.
  *        - toLocalPhone shows a stored Syrian number the way it is typed (+9639XXXXXXXX → 09XXXXXXXX).
  * @spec swagger PhoneNumber (6–20 chars, E.164 recommended) · docs/figma-auth-report.md ف2
  */
 export const SYRIA_DIAL_CODE = "+963"
-export const PHONE_ERROR = "رقم الهاتف لازم يكون 10 أرقام، أو رقم دولي يبدأ بـ +."
+export const PHONE_ERROR = "رقم الهاتف لازم يبدأ بـ 09 ويكون 10 أرقام، أو رقم دولي يبدأ بـ + ورمز الدولة."
+export const INTERNATIONAL_PHONE_ERROR = "رقم المستلم لازم يبدأ بـ + ورمز الدولة، مثل +49…"
 
 const LOCAL_DIGITS = 10
 const INTERNATIONAL_DIGITS = 15
@@ -43,6 +47,15 @@ export function toLocalPhone(apiPhone: string | null | undefined): string {
 
 export function isValidPhone(input: string): boolean {
   const phone = cleanPhoneInput(input)
-  if (!phone.startsWith("+")) return phone.length === LOCAL_DIGITS
-  return /^\+[1-9]\d{7,14}$/.test(toApiPhone(phone))
+  if (!phone.startsWith("+")) return phone.length === LOCAL_DIGITS && phone.startsWith("09")
+  return isInternationalPhone(phone)
+}
+
+/** "+" and a country code: a Syrian one must be a mobile (+963 9XXXXXXXX), others 8–15 digits. */
+export function isInternationalPhone(input: string): boolean {
+  const phone = cleanPhoneInput(input)
+  if (!phone.startsWith("+")) return false
+  const api = toApiPhone(phone)
+  if (api.startsWith(SYRIA_DIAL_CODE)) return /^\+9639\d{8}$/.test(api)
+  return /^\+[1-9]\d{7,14}$/.test(api)
 }

@@ -1,11 +1,12 @@
 /**
  * @module features/checkout/schemas
  * @purpose Client-side validation of the checkout forms, mirroring the Swagger limits (the server stays the source of truth).
+ * @rules Phones: 09 + 10 digits or "+" and a country code (shared/lib/phone); the shipping recipient (abroad): "+" only.
  * @spec swagger AddressInput, ShippingDetailInput, EventDetailInput, GiftDetailInput
  */
 import { z } from "zod"
 import { today } from "@/shared/lib/format"
-import { isValidPhone } from "@/shared/lib/phone"
+import { isInternationalPhone, isValidPhone } from "@/shared/lib/phone"
 import { cardDigits } from "./lib/card"
 import { CHECKOUT_LABELS, EVENT_TYPE_LABELS } from "./labels"
 
@@ -14,13 +15,15 @@ const v = CHECKOUT_LABELS.validation
 const text = (max: number) => z.string().trim().min(1, v.required).max(max, v.tooLong)
 const optionalText = (max: number) => z.string().trim().max(max, v.tooLong)
 const phone = z.string().trim().min(1, v.required).refine(isValidPhone, v.phone)
+/** The recipient of a shipping order lives abroad: "+" and the country code only. */
+const phoneAbroad = z.string().trim().min(1, v.required).refine(isInternationalPhone, v.phoneAbroad)
 const choice = z.string().min(1, v.required)
 
 export const shippingInfoSchema = z.object({
   shipping_country_id: choice,
   recipient_city: text(100),
   recipient_name: text(100),
-  recipient_phone: phone,
+  recipient_phone: phoneAbroad,
   recipient_address: text(500),
 })
 export type ShippingInfoValues = z.infer<typeof shippingInfoSchema>

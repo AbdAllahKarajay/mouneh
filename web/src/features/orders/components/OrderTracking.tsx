@@ -3,7 +3,9 @@
  * @feature orders
  * @purpose «تتبع طلبك»: animated six-step progress and the status message with a small moving scene.
  * @rules - Done = olive check, current = burgundy with pulse and a status-specific motion, next = outlined.
- *        - A new status (refetch every 30 s) extends the line and moves the pulse without a reload.
+ *        - A new status (socket or refetch) extends the line and moves the pulse without a reload. When it moves forward
+ *          while the page is open, the burgundy circle travels from the old step to the new one in an arc (phones: down
+ *          the column), the line fills behind it and the new step pops in as it lands (creative report B-O4).
  *        - Times under reached steps come from order.timeline. Cancelled: the first step becomes «ملغى» (Figma).
  *        - Shipping: out_for_delivery is «سُلّم لشركة الشحن»; Figma puts that text on the last step (ط4).
  *        - Horizontal from sm, vertical on phones. Still under prefers-reduced-motion (tracking.css).
@@ -11,7 +13,7 @@
  * @spec concept §10.2 · Figma «تتبع طلبك»
  */
 import "./tracking.css"
-import type { CSSProperties } from "react"
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react"
 import { Check, ChefHat, CircleCheck, Clock, Package, PartyPopper, Plane, Truck, X, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { dayOf, formatNumericDay, timeOf } from "@/shared/lib/format"
@@ -33,11 +35,74 @@ const ICONS: Record<OrderStatus, { icon: LucideIcon; motion: string }> = {
 
 const index = (i: number) => ({ "--i": i }) as CSSProperties
 
+/** How long the current-step circle travels to a status that arrives live (ms). One `--i` unit is 400 ms in tracking.css. */
+const TRAVEL = 760
+const UNIT = 400
+
+type Travel = { from: number; to: number; id: number }
+
+/**
+ * A status that moves forward while the page is open (socket or refetch) is a "travel" from the old step to the new one.
+ * Never on the first paint, a refetch with the same status, or a cancellation.
+ */
+function useTravel(current: number, cancelled: boolean): Travel | null {
+  const [state, setState] = useState<{ current: number; cancelled: boolean; travel: Travel | null }>({ current, cancelled, travel: null })
+  if (state.current !== current || state.cancelled !== cancelled) {
+    const forward = !cancelled && !state.cancelled && current > state.current
+    setState({
+      current,
+      cancelled,
+      travel: forward ? { from: state.current, to: current, id: (state.travel?.id ?? 0) + 1 } : null,
+    })
+  }
+  return state.travel
+}
+
+/** Offset of a step circle inside the list, ignoring its own pop transform (offsetLeft/Top skip transforms). */
+function circleOffset(circle: HTMLElement) {
+  const step = circle.offsetParent as HTMLElement | null
+  return { x: (step?.offsetLeft ?? 0) + circle.offsetLeft, y: (step?.offsetTop ?? 0) + circle.offsetTop }
+}
+
 export function OrderTracking({ order }: { order: Order }) {
   const cancelled = order.status === "cancelled"
   const current = cancelled ? 0 : FLOW.indexOf(order.status)
   const finished = order.status === "delivered"
   const message = statusMessage(order.status, order.order_type)
+  const travel = useTravel(current, cancelled)
+  const list = useRef<HTMLOListElement>(null)
+  const traveler = useRef<HTMLSpanElement>(null)
+
+  // During a travel, each step reacts when the traveler passes it instead of the first-paint cascade (i × 0.4 s):
+  // the line behind it fills on the way, and the new circle pops in when it arrives.
+  const units = (progress: number) => (travel ? (Math.max(0, progress) * TRAVEL) / UNIT : progress)
+  const reach = (i: number) => (travel ? units((i - travel.from) / (travel.to - travel.from)) : i)
+  const leave = (i: number) => (travel ? units((i - 1 - travel.from) / (travel.to - travel.from)) : i)
+
+  useLayoutEffect(() => {
+    const node = traveler.current
+    const circles = list.current?.querySelectorAll<HTMLElement>("[data-step-circle]")
+    if (!travel || !node || !circles) return
+    const fromCircle = circles[travel.from]
+    const toCircle = circles[travel.to]
+    if (!fromCircle || !toCircle) return
+    const from = circleOffset(fromCircle)
+    const to = circleOffset(toCircle)
+    const lift = from.y === to.y ? -16 : 0 // an arc over the line (horizontal); straight down the column on phones
+    const end = TRAVEL / (TRAVEL + 220)
+    const animation = node.animate(
+      [
+        { transform: `translate(${from.x}px, ${from.y}px) scale(1)`, opacity: 1, offset: 0 },
+        { transform: `translate(${(from.x + to.x) / 2}px, ${(from.y + to.y) / 2 + lift}px) scale(1.14)`, opacity: 1, offset: end / 2 },
+        { transform: `translate(${to.x}px, ${to.y}px) scale(1)`, opacity: 1, offset: end },
+        { transform: `translate(${to.x}px, ${to.y}px) scale(1)`, opacity: 0, offset: 1 },
+      ],
+      { duration: TRAVEL + 220, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "both" },
+    )
+    return () => animation.cancel()
+  }, [travel])
+
+  const Traveling = travel ? ICONS[FLOW[travel.to]].icon : null
 
   return (
     <section aria-labelledby="track-title" className="rounded-[20px] border border-(--b-stroke) bg-brand-cream p-4 sm:px-[19px] sm:py-5">
@@ -45,7 +110,17 @@ export function OrderTracking({ order }: { order: Order }) {
         {L.track}
       </SectionTitle>
 
-      <ol className="mt-6 flex flex-col sm:flex-row">
+      <ol ref={list} className="relative mt-6 flex flex-col sm:flex-row">
+        {Traveling && (
+          <span
+            key={travel?.id}
+            ref={traveler}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 z-20 grid size-11 place-items-center rounded-full bg-brand-burgundy text-brand-cream opacity-0 shadow-[0_6px_14px_rgb(122_31_43/0.3)] motion-reduce:hidden"
+          >
+            <Traveling className="size-6" strokeWidth={1.6} />
+          </span>
+        )}
         {FLOW.map((step, i) => {
           const isCancelledStep = cancelled && i === 0
           const status = isCancelledStep ? "cancelled" : step
@@ -58,20 +133,21 @@ export function OrderTracking({ order }: { order: Order }) {
             <li key={step} aria-current={active ? "step" : undefined} className="relative flex flex-1 gap-4 pb-6 last:pb-0 sm:flex-col sm:items-center sm:gap-3 sm:pb-0">
               {i > 0 && (
                 <span aria-hidden="true" className="absolute -start-1/2 top-[21px] h-0.5 w-full bg-(--b-stroke) max-sm:hidden">
-                  {!cancelled && i <= current && <span style={index(i)} className="track-fill block size-full bg-brand-olive" />}
+                  {!cancelled && i <= current && <span style={index(leave(i))} className="track-fill block size-full bg-brand-olive" />}
                 </span>
               )}
               {i < FLOW.length - 1 && (
                 <>
                   <span aria-hidden="true" className="absolute start-[21px] top-11 bottom-0 w-0.5 bg-(--b-stroke) sm:hidden" />
                   {!cancelled && i < current && (
-                    <span aria-hidden="true" style={index(i + 1)} className="track-fill-y absolute start-[21px] top-11 bottom-0 w-0.5 bg-brand-olive sm:hidden" />
+                    <span aria-hidden="true" style={index(travel ? leave(i + 1) : i + 1)} className="track-fill-y absolute start-[21px] top-11 bottom-0 w-0.5 bg-brand-olive sm:hidden" />
                   )}
                 </>
               )}
               <span
                 key={`${status}-${done}-${active}`}
-                style={index(i)}
+                data-step-circle
+                style={index(reach(i))}
                 className={cn(
                   "relative z-10 grid size-11 shrink-0 place-items-center rounded-full",
                   done && "track-pop bg-brand-olive text-brand-cream",
@@ -79,7 +155,7 @@ export function OrderTracking({ order }: { order: Order }) {
                   !done && !active && "border border-(--b-stroke) bg-brand-cream text-(--b-text-subtle)",
                 )}
               >
-                {active && !isCancelledStep && <span aria-hidden="true" style={index(i)} className="track-pulse absolute inset-0" />}
+                {active && !isCancelledStep && <span aria-hidden="true" style={index(reach(i))} className="track-pulse absolute inset-0" />}
                 <Icon className={cn("size-6", active && motion)} strokeWidth={1.6} aria-hidden="true" />
               </span>
               <div className="min-w-0 max-sm:pt-1.5 sm:px-1 sm:text-center">
@@ -105,7 +181,7 @@ export function OrderTracking({ order }: { order: Order }) {
       <div
         key={order.status}
         role="status"
-        style={index(current)}
+        style={index(reach(current))}
         className="track-message mt-5 flex min-h-[72px] items-center justify-between gap-4 overflow-hidden rounded-[12px] bg-brand-sand px-[18px] py-3"
       >
         <div className="min-w-0">

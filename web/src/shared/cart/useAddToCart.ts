@@ -6,6 +6,7 @@
  * @returns add, busy
  * @rules - Guests may add (س14). Nothing changes on a conflict: CartFeedback asks first.
  *        - A second click while loading is ignored. Boxes are products: same endpoint.
+ *        - Motion: a real add sends the product picture flying from the pressed button to the header cart (flyToCart).
  * @used-by A: ProductCard, PurchasePanel, OccasionsPage
  * @spec concept §5 · work-split contract #1
  */
@@ -16,6 +17,7 @@ import { getProduct } from "@/features/products/api"
 import type { Id } from "@/shared/types/api"
 import { useAddToCartStore } from "./add-to-cart-store"
 import { maxQuantity } from "./cart-rules"
+import { flyToCart, pressedRect } from "./fly-to-cart"
 import { useCart, type AddItemOptions } from "./useCart"
 
 const L = {
@@ -41,6 +43,7 @@ export function useAddToCart() {
     locked.current = true
     setBusy(true)
     const { quantity = 1, orderType = "regular" } = options
+    const source = pressedRect() // before the request: the button may move or unmount meanwhile
     try {
       const product = await client.fetchQuery({
         queryKey: queryKeys.product(String(productId)),
@@ -50,6 +53,7 @@ export function useAddToCart() {
       })
       const result = addItem(product, { quantity, orderType })
       if (result.status === "added") {
+        flyToCart(source, product.images[0]?.image_url ?? null)
         if (options.feedbackOnSuccess !== false) show({ kind: "added", name: product.name })
       }
       else if (result.status === "conflict") show({ kind: "conflict", reason: result.reason, product, quantity, orderType })

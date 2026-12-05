@@ -8,6 +8,7 @@
  *        and (dev only) the query devtools.
  * @rules Motion: a badge pops in, and pops again when its number changes; the bell rings left and right for 1s and the cart hops only
  *        when their count goes up (a real new notification / product), never on first paint or a refetch.
+ *        The cart link is the landing spot (data-cart-target) of the product that flies in after «أضف للسلة».
  * @data useCart().cartCount, useUnreadCount
  * @used-by layouts/Navbar (A)
  * @spec Figma header · concept §3.9-هـ
@@ -41,7 +42,7 @@ export function HeaderActions() {
     <div className="flex items-center gap-2 max-sm:col-start-3 max-sm:row-start-1 max-sm:justify-self-end max-sm:gap-1">
       <Action to="/account" label="حسابي" icon={User} active={pathname.startsWith("/account")} className="max-sm:hidden" />
       <Action to="/notifications" label="الإشعارات" icon={Bell} count={unread} active={onNotifications} className={compactAction} motion="m-swing" />
-      <Action to="/cart" label="سلة التسوق" icon={ShoppingCart} count={cartCount} active={pathname === "/cart"} className={compactAction} motion="m-hop" />
+      <Action to="/cart" label="سلة التسوق" icon={ShoppingCart} count={cartCount} active={pathname === "/cart"} className={compactAction} motion="m-hop" cartTarget />
       <CartFeedback />
       {Devtools && (
         <Suspense>
@@ -61,9 +62,11 @@ type ActionProps = {
   className?: string
   /** Played on the icon when the count goes up (a new notification, an added product). */
   motion?: "m-swing" | "m-hop"
+  /** Where an added product lands (shared/cart/fly-to-cart). */
+  cartTarget?: boolean
 }
 
-function Action({ to, label, icon: Icon, count = 0, active, className, motion }: ActionProps) {
+function Action({ to, label, icon: Icon, count = 0, active, className, motion, cartTarget }: ActionProps) {
   const changed = useBump(count)
   const rose = useBump(count, (next, previous) => next > previous)
   return (
@@ -71,6 +74,7 @@ function Action({ to, label, icon: Icon, count = 0, active, className, motion }:
       to={to}
       aria-label={count ? `${label} (${count})` : label}
       aria-current={active ? "page" : undefined}
+      data-cart-target={cartTarget || undefined}
       className={cn(
         "m-press relative grid size-9 place-items-center rounded-lg bg-brand-sand outline-none hover:bg-brand-sand/70 focus-visible:ring-2 focus-visible:ring-brand-orange sm:size-10 xl:size-[50px]",
         active ? "text-brand-burgundy" : "text-brand-ink",

@@ -1,8 +1,10 @@
 /**
  * @component CartSummary, ScheduledBadge
  * @feature cart
- * @purpose «ملخص السلة»: current order type (+ «مجدول»), subtotal, total and the checkout link.
- * @rules The total equals the subtotal here: fees are only known at checkout. Guests are sent to login by the /checkout guard.
+ * @purpose «ملخص السلة»: current order type, subtotal, total and the checkout link.
+ * @rules A scheduled cart shows one pill «شراء مجدول» with the cart icon (Figma «السلة (شراء مجدول)»), in the colors of
+ *        ScheduledBadge (the delivery-date card's «مجدول»), instead of «شراء عادي» + a second badge.
+ *        The total equals the subtotal here: fees are only known at checkout. Guests are sent to login by the /checkout guard.
  *        Motion: both amounts roll to a new value (useTick).
  * @uses SummaryCard
  * @used-by CartPage
@@ -11,6 +13,7 @@
 import "@/shared/styles/motion.css"
 import { Globe, ShoppingCart, Star } from "lucide-react"
 import { Link } from "react-router-dom"
+import { cn } from "@/lib/utils"
 import { formatMoney } from "@/shared/lib/format"
 import { useTick } from "@/shared/lib/useBump"
 import type { OrderType } from "@/shared/types/api"
@@ -28,12 +31,14 @@ export function CartSummary({ orderType, scheduled, subtotal, blocked }: CartSum
     <SummaryCard title={L.summary}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-[22px]">
         <span className="text-lg leading-none font-normal">{L.orderType}</span>
-        <span className="flex items-center gap-4">
-          <span className="flex h-[30px] items-center gap-2 rounded-full bg-brand-olive/15 px-3 text-sm leading-none font-light text-brand-olive">
-            <Icon className="size-5 text-brand-burgundy" aria-hidden="true" />
-            {ORDER_TYPE_LABELS[orderType]}
-          </span>
-          {scheduled && <ScheduledBadge />}
+        <span
+          className={cn(
+            "flex h-[30px] items-center gap-2 rounded-full px-3 text-sm leading-none font-light",
+            scheduled ? "bg-(--b-notice) text-(--b-notice-text)" : "bg-brand-olive/15 text-brand-olive",
+          )}
+        >
+          <Icon className="size-5 text-brand-burgundy" aria-hidden="true" />
+          {scheduled ? L.scheduledPurchase : ORDER_TYPE_LABELS[orderType]}
         </span>
       </div>
       <div className="relative mx-[18px] border-t-2 border-dashed border-(--b-stroke)">

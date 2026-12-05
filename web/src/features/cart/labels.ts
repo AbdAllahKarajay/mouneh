@@ -28,6 +28,7 @@ export const CART_LABELS = {
   summary: "ملخص السلة",
   orderType: "نوع الطلب الحالي",
   scheduled: "مجدول",
+  scheduledPurchase: "شراء مجدول",
   subtotal: "المجموع الفرعي",
   total: "الإجمالي",
   checkout: "إتمام الطلب",

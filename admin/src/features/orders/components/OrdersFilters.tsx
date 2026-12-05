@@ -136,6 +136,7 @@ export function OrdersFilters({
             <Field label={f.paymentStatus}>
               <DataTableFilterSelect
                 label={f.paymentStatus}
+                showLabel={false}
                 value={query.payment_status}
                 options={paymentOptions}
                 allLabel={ordersLabels.all}
@@ -146,6 +147,7 @@ export function OrdersFilters({
             <Field label={f.type}>
               <DataTableFilterSelect
                 label={f.type}
+                showLabel={false}
                 value={query.order_type}
                 options={typeOptions}
                 allLabel={ordersLabels.all}
@@ -157,6 +159,7 @@ export function OrdersFilters({
               <Field label={f.grandma}>
                 <DataTableFilterSelect
                   label={f.grandma}
+                  showLabel={false}
                   value={query.grandma_id}
                   options={grandmaOptions}
                   allLabel={ordersLabels.all}
@@ -169,6 +172,7 @@ export function OrdersFilters({
               <Field label={f.scheduled}>
                 <DataTableFilterSelect
                   label={f.scheduled}
+                  showLabel={false}
                   value={fromBool(query.is_scheduled)}
                   options={yesNoOptions}
                   allLabel={ordersLabels.all}
@@ -179,6 +183,7 @@ export function OrdersFilters({
               <Field label={f.gift}>
                 <DataTableFilterSelect
                   label={f.gift}
+                  showLabel={false}
                   value={fromBool(query.is_gift)}
                   options={yesNoOptions}
                   allLabel={ordersLabels.all}

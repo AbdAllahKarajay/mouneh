@@ -100,6 +100,8 @@ export const ordersLabels = {
 
   details: {
     back: "العودة إلى الطلبات",
+    heroTitle: (id: string) => `طلب #${id}`,
+    timelineEmpty: "ما في تغييرات على الحالة لسا.",
     notFoundTitle: "الطلب غير موجود",
     notFoundDescription: "ربما أن الرابط غير صحيح.",
     sections: {

@@ -4,6 +4,8 @@
  * @purpose Label / value rows for detail pages (responsive: stacked on mobile, two columns up).
  * @props items: [{ label, value, hidden? }], columns: 1 | 2.
  * @rules Presentational only. Empty values should be passed already formatted (e.g. "—").
+ * @look One column: label / value rows split by a soft dashed line (website receipt look).
+ *       Two columns: stacked label over value in a grid.
  * @used-by OrderDetailsPage, other detail pages
  */
 import type { ReactNode } from "react"
@@ -25,16 +27,30 @@ export function DescriptionList({
   columns?: 1 | 2
   className?: string
 }) {
-  return (
-    <dl className={cn("grid gap-x-6 gap-y-3 text-sm", columns === 2 && "sm:grid-cols-2", className)}>
-      {items
-        .filter((item) => !item.hidden)
-        .map((item) => (
-          <div key={item.label} className="flex flex-col gap-0.5">
+  const visible = items.filter((item) => !item.hidden)
+  if (columns === 1) {
+    return (
+      <dl className={cn("flex flex-col text-sm", className)}>
+        {visible.map((item) => (
+          <div
+            key={item.label}
+            className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-dashed border-[var(--brand-stroke)] py-2.5 first:pt-0 last:border-b-0 last:pb-0"
+          >
             <dt className="text-muted-foreground">{item.label}</dt>
-            <dd className="font-medium break-words">{item.value}</dd>
+            <dd className="min-w-0 font-bold break-words text-end">{item.value}</dd>
           </div>
         ))}
+      </dl>
+    )
+  }
+  return (
+    <dl className={cn("grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2", className)}>
+      {visible.map((item) => (
+        <div key={item.label} className="flex flex-col gap-1">
+          <dt className="text-muted-foreground">{item.label}</dt>
+          <dd className="font-bold break-words">{item.value}</dd>
+        </div>
+      ))}
     </dl>
   )
 }

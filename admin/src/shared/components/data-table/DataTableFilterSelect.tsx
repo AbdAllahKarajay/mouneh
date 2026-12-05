@@ -3,7 +3,8 @@
  * @feature shared
  * @purpose Compact select for table toolbars with an "all" option (clears the filter).
  * @props label (accessible + placeholder), value (undefined = all), options, onChange,
- *        allLabel (omit it for a select that always has a value, e.g. sort).
+ *        allLabel (omit it for a select that always has a value, e.g. sort),
+ *        showLabel (false when a visible field label already sits above it, e.g. in a filter sheet).
  * @rules Generic: options come from the feature; no domain values here.
  * @uses Select
  * @used-by feature filter bars (OrdersFilters, ...)
@@ -25,6 +26,7 @@ type DataTableFilterSelectProps = {
   options: readonly SelectOption[]
   onChange: (value: string | undefined) => void
   allLabel?: string
+  showLabel?: boolean
   className?: string
 }
 
@@ -34,6 +36,7 @@ export function DataTableFilterSelect({
   options,
   onChange,
   allLabel,
+  showLabel = true,
   className,
 }: DataTableFilterSelectProps) {
   return (
@@ -42,7 +45,7 @@ export function DataTableFilterSelect({
       onValueChange={(next) => onChange(next === ALL ? undefined : next)}
     >
       <SelectTrigger size="sm" aria-label={label} className={className ?? "w-full sm:w-40"}>
-        <span className="text-muted-foreground">{label}:</span>
+        {showLabel && <span className="text-muted-foreground">{label}:</span>}
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

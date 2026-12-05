@@ -11,8 +11,11 @@
  *          line total is shown as quantity × unit price (display only; confirmed by the Backend, B12).
  *        - Grandma contact is admin-only (never shown to customers).
  *        - After an action the order is reloaded from the Backend (no local status change).
- * @uses OrderActionsBar, GrandmaSummaryCard, OrderSection, DescriptionList, DataTable,
- *       status badges, type indicators, LoadingState, ErrorState, EmptyState
+ * @layout PageHero (number, badges, total) → actions → two columns from xl: main (items, delivery /
+ *         shipping / scheduled / event / gift, grandma summary) and side (customer, grandma, payment,
+ *         reasons, vertical timeline). One column below xl.
+ * @uses PageHero, OrderActionsBar, GrandmaSummaryCard, OrderSection, OrderTimeline, DescriptionList,
+ *       DataTable, status badges, type indicators, LoadingState, ErrorState, EmptyState
  * @used-by part-b-routes.tsx (/admin/orders/:orderId)
  * @spec concept.md §15, §16, §17 · swagger AdminOrder
  */
@@ -23,7 +26,6 @@ import {
   CreditCardIcon,
   GiftIcon,
   HistoryIcon,
-  InfoIcon,
   PackageIcon,
   PartyPopperIcon,
   PlaneIcon,
@@ -40,16 +42,18 @@ import { Button } from "@/components/ui/button"
 import { GrandmaSummaryCard } from "@/features/orders/components/GrandmaSummaryCard"
 import { OrderActionsBar } from "@/features/orders/components/OrderActionsBar"
 import { OrderSection } from "@/features/orders/components/OrderSection"
+import { OrderTimeline } from "@/features/orders/components/OrderTimeline"
 import { useOrderDetails } from "@/features/orders/hooks/useOrderDetails"
 import { useOrderLive } from "@/features/orders/hooks/useOrderLive"
 import { eventTypeLabel, ordersLabels, paymentMethodTypeLabels } from "@/features/orders/labels"
-import type { OrderDetails, OrderItem, OrderRefund, OrderTimelineEntry } from "@/features/orders/types/order.types"
+import type { OrderDetails, OrderItem, OrderRefund } from "@/features/orders/types/order.types"
 import { DataTable } from "@/shared/components/data-table/DataTable"
 import { createDataTableColumnHelper } from "@/shared/components/data-table/data-table-features"
 import { DescriptionList } from "@/shared/components/description-list/DescriptionList"
 import { EmptyState } from "@/shared/components/empty-state/EmptyState"
 import { ErrorState } from "@/shared/components/error-state/ErrorState"
 import { LoadingState } from "@/shared/components/loading-state/LoadingState"
+import { PageHero } from "@/shared/components/page-hero/PageHero"
 import { displayValue, formatDate, formatDateTime } from "@/shared/lib/format/date"
 import { formatAmount } from "@/shared/lib/format/number"
 import { OrderStatusBadge, PaymentStatusBadge } from "@/shared/order-display/OrderStatusBadges"
@@ -59,7 +63,6 @@ const d = ordersLabels.details
 const fl = d.fields
 const itemCol = createDataTableColumnHelper<OrderItem>()
 const refundCol = createDataTableColumnHelper<OrderRefund>()
-const timelineCol = createDataTableColumnHelper<OrderTimelineEntry>()
 
 const ltr = (value: string | null | undefined) => <span dir="ltr">{displayValue(value)}</span>
 const money = (value: number) => <span className="tabular-nums">{formatAmount(value)}</span>
@@ -138,29 +141,6 @@ function OrderDetailsContent({ order }: { order: OrderDetails }) {
       ]),
     []
   )
-  const timelineColumns = useMemo(
-    () =>
-      timelineCol.columns([
-        timelineCol.accessor("changed_at", {
-          header: fl.date,
-          enableSorting: false,
-          cell: ({ getValue }) => formatDateTime(getValue()),
-        }),
-        timelineCol.accessor("status", {
-          header: fl.status,
-          enableSorting: false,
-          cell: ({ getValue }) => <OrderStatusBadge status={getValue()} />,
-        }),
-        timelineCol.accessor("changed_by", {
-          header: fl.changedBy,
-          enableSorting: false,
-          cell: ({ getValue }) => (getValue() ? fl.byAdmin : fl.bySystem),
-        }),
-        timelineCol.accessor("note", { header: fl.note, enableSorting: false, cell: ({ getValue }) => displayValue(getValue()) }),
-      ]),
-    []
-  )
-
   const isShipping = order.order_type === "shipping"
   const isEvent = order.order_type === "event"
   const paidAmount = order.payment_transactions
@@ -169,176 +149,188 @@ function OrderDetailsContent({ order }: { order: OrderDetails }) {
     .join("، ")
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <div className="lg:col-span-2">
-        <OrderActionsBar order={order} />
+    <div className="flex flex-col gap-4 md:gap-5">
+      <PageHero
+        eyebrow={`${fl.createdAt}: ${formatDateTime(order.created_at)}`}
+        title={d.heroTitle(order.id)}
+        badges={
+          <>
+            <OrderStatusBadge status={order.status} />
+            <PaymentStatusBadge status={order.payment_status} />
+            <OrderTypeBadge orderType={order.order_type} />
+            {order.is_scheduled && <ScheduledIndicator value />}
+            {order.is_gift && <GiftIndicator value />}
+          </>
+        }
+        aside={
+          <>
+            <span className="text-sm text-muted-foreground">{fl.total}</span>
+            <span className="text-2xl font-bold text-primary">{money(order.total_amount)}</span>
+            <span className="text-xs text-muted-foreground">
+              {fl.updatedAt}: {formatDateTime(order.updated_at)}
+            </span>
+          </>
+        }
+      />
+
+      <OrderActionsBar order={order} />
+
+      <div className="grid items-start gap-4 md:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
+        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
+          <OrderSection title={d.sections.items} icon={PackageIcon}>
+            <DataTable columns={itemColumns} data={order.items} getRowId={(item) => item.id} />
+          </OrderSection>
+
+          {!isShipping && !isEvent && (
+            <OrderSection title={d.sections.delivery} icon={TruckIcon}>
+              <DescriptionList
+                columns={2}
+                items={[
+                  { label: fl.zone, value: displayValue(order.address?.zone_name) },
+                  {
+                    label: fl.address,
+                    value: displayValue(order.address ? [order.address.city, order.address.street].join("، ") : null),
+                  },
+                  { label: fl.accessDetails, value: displayValue(order.address?.access_details), hidden: !order.address?.access_details },
+                  { label: fl.addressPhone, value: ltr(order.address?.phone), hidden: !order.address },
+                  { label: fl.deliveryDate, value: formatDate(order.delivery_date) },
+                  { label: fl.deliveryPeriod, value: displayValue(order.delivery_period) },
+                  { label: fl.deliveryNote, value: displayValue(order.delivery_responsible_note) },
+                ]}
+              />
+            </OrderSection>
+          )}
+
+          {isShipping && order.shipping && (
+            <OrderSection title={d.sections.shipping} icon={PlaneIcon}>
+              <DescriptionList
+                columns={2}
+                items={[
+                  { label: fl.country, value: order.shipping.country_name },
+                  { label: fl.city, value: order.shipping.recipient_city },
+                  { label: fl.recipient, value: order.shipping.recipient_name },
+                  { label: fl.recipientPhone, value: ltr(order.shipping.recipient_phone) },
+                  { label: fl.shippingAddress, value: order.shipping.recipient_address },
+                  { label: fl.preferredSendDate, value: formatDate(order.shipping.preferred_send_date) },
+                  { label: fl.shippingCompany, value: displayValue(order.shipping.shipping_company_name) },
+                  { label: fl.trackingNumber, value: ltr(order.shipping.tracking_number) },
+                  { label: fl.shippingNotes, value: displayValue(order.shipping.shipping_notes) },
+                ]}
+              />
+            </OrderSection>
+          )}
+
+          {order.is_scheduled && (
+            <OrderSection title={d.sections.scheduled} icon={CalendarClockIcon}>
+              <DescriptionList
+                columns={2}
+                items={[
+                  { label: fl.deliveryDate, value: formatDate(order.delivery_date) },
+                  { label: fl.deliveryPeriod, value: displayValue(order.delivery_period) },
+                  { label: fl.prepareStartDate, value: formatDate(order.prepare_start_date) },
+                ]}
+              />
+            </OrderSection>
+          )}
+
+          {isEvent && order.event && (
+            <OrderSection title={d.sections.event} icon={PartyPopperIcon}>
+              <DescriptionList
+                columns={2}
+                items={[
+                  { label: fl.eventType, value: eventTypeLabel(order.event.event_type) },
+                  { label: fl.eventDate, value: formatDate(order.event.event_date) },
+                  { label: fl.eventTime, value: ltr(order.event.event_time) },
+                  { label: fl.guestsCount, value: order.event.guests_count },
+                  { label: fl.zone, value: order.event.zone_name },
+                  { label: fl.location, value: order.event.event_address },
+                  { label: fl.contactPhone, value: ltr(order.event.contact_phone) },
+                  { label: fl.notes, value: displayValue(order.event.special_notes) },
+                ]}
+              />
+            </OrderSection>
+          )}
+
+          {order.is_gift && order.gift && (
+            <OrderSection title={d.sections.gift} icon={GiftIcon}>
+              <DescriptionList
+                columns={2}
+                items={[
+                  { label: fl.recipient, value: displayValue(order.gift.recipient_name), hidden: isShipping },
+                  { label: fl.recipientPhone, value: ltr(order.gift.recipient_phone), hidden: isShipping },
+                  { label: fl.zone, value: displayValue(order.gift.recipient_zone_name), hidden: isShipping },
+                  { label: fl.address, value: displayValue(order.gift.recipient_address), hidden: isShipping },
+                  { label: fl.packaging, value: order.gift.wrapping_type },
+                  { label: fl.cardMessage, value: displayValue(order.gift.card_message) },
+                  { label: fl.sender, value: displayValue(order.gift.sender_name) },
+                  { label: fl.hideSender, value: yesNo(order.gift.hide_sender) },
+                ]}
+              />
+            </OrderSection>
+          )}
+
+          <GrandmaSummaryCard order={order} />
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-4 md:gap-5">
+          <OrderSection title={d.sections.customer} icon={UserIcon}>
+            <DescriptionList
+              items={[
+                { label: fl.name, value: displayValue(order.customer_name) },
+                { label: fl.phone, value: ltr(order.customer_phone) },
+                { label: fl.customerNotes, value: displayValue(order.customer_notes) },
+              ]}
+            />
+          </OrderSection>
+
+          <OrderSection title={d.sections.grandma} icon={UsersRoundIcon}>
+            <DescriptionList
+              items={[
+                { label: fl.name, value: order.grandma_name },
+                { label: fl.adminPhone, value: ltr(order.grandma_contact?.admin_phone) },
+              ]}
+            />
+          </OrderSection>
+
+          <OrderSection title={d.sections.payment} icon={CreditCardIcon}>
+            <DescriptionList
+              items={[
+                {
+                  label: fl.paymentMethod,
+                  value: order.payment_method_type
+                    ? paymentMethodTypeLabels[order.payment_method_type]
+                    : displayValue(order.payment_method_name),
+                },
+                { label: fl.subtotal, value: money(order.subtotal) },
+                { label: fl.fee, value: money(order.fee_amount) },
+                { label: fl.total, value: <strong className="text-primary">{money(order.total_amount)}</strong> },
+                { label: fl.paidTransactions, value: paidAmount, hidden: !paidAmount },
+              ]}
+            />
+            {order.refunds.length > 0 && (
+              <div className="mt-4 flex flex-col gap-2">
+                <h3 className="text-sm font-bold">{d.sections.refunds}</h3>
+                <DataTable columns={refundColumns} data={order.refunds} getRowId={(refund) => refund.id} />
+              </div>
+            )}
+          </OrderSection>
+
+          {(order.cancel_reason || order.cancel_deadline) && (
+            <OrderSection title={d.sections.reasons} icon={CircleAlertIcon}>
+              <DescriptionList
+                items={[
+                  { label: fl.cancelReason, value: order.cancel_reason, hidden: !order.cancel_reason },
+                  { label: fl.cancelDeadline, value: formatDateTime(order.cancel_deadline), hidden: !order.cancel_deadline },
+                ]}
+              />
+            </OrderSection>
+          )}
+
+          <OrderSection title={d.sections.timeline} icon={HistoryIcon}>
+            <OrderTimeline entries={order.timeline} />
+          </OrderSection>
+        </aside>
       </div>
-
-      <OrderSection title={d.sections.general} icon={InfoIcon} className="lg:col-span-2">
-        <DescriptionList
-          columns={2}
-          items={[
-            { label: fl.orderNumber, value: `#${order.id}` },
-            { label: fl.createdAt, value: formatDateTime(order.created_at) },
-            { label: fl.type, value: <OrderTypeBadge orderType={order.order_type} /> },
-            { label: fl.status, value: <OrderStatusBadge status={order.status} /> },
-            { label: fl.paymentStatus, value: <PaymentStatusBadge status={order.payment_status} /> },
-            { label: fl.scheduled, value: <ScheduledIndicator value={order.is_scheduled} /> },
-            { label: fl.gift, value: <GiftIndicator value={order.is_gift} /> },
-            { label: fl.updatedAt, value: formatDateTime(order.updated_at) },
-          ]}
-        />
-      </OrderSection>
-
-      <OrderSection title={d.sections.customer} icon={UserIcon}>
-        <DescriptionList
-          items={[
-            { label: fl.name, value: displayValue(order.customer_name) },
-            { label: fl.phone, value: ltr(order.customer_phone) },
-            { label: fl.customerNotes, value: displayValue(order.customer_notes) },
-          ]}
-        />
-      </OrderSection>
-
-      <OrderSection title={d.sections.grandma} icon={UsersRoundIcon}>
-        <DescriptionList
-          items={[
-            { label: fl.name, value: order.grandma_name },
-            { label: fl.adminPhone, value: ltr(order.grandma_contact?.admin_phone) },
-          ]}
-        />
-      </OrderSection>
-
-      <OrderSection title={d.sections.items} icon={PackageIcon} className="lg:col-span-2">
-        <DataTable columns={itemColumns} data={order.items} getRowId={(item) => item.id} />
-      </OrderSection>
-
-      {!isShipping && !isEvent && (
-        <OrderSection title={d.sections.delivery} icon={TruckIcon}>
-          <DescriptionList
-            items={[
-              { label: fl.zone, value: displayValue(order.address?.zone_name) },
-              {
-                label: fl.address,
-                value: displayValue(order.address ? [order.address.city, order.address.street].join("، ") : null),
-              },
-              { label: fl.accessDetails, value: displayValue(order.address?.access_details), hidden: !order.address?.access_details },
-              { label: fl.addressPhone, value: ltr(order.address?.phone), hidden: !order.address },
-              { label: fl.deliveryDate, value: formatDate(order.delivery_date) },
-              { label: fl.deliveryPeriod, value: displayValue(order.delivery_period) },
-              { label: fl.deliveryNote, value: displayValue(order.delivery_responsible_note) },
-            ]}
-          />
-        </OrderSection>
-      )}
-
-      {isShipping && order.shipping && (
-        <OrderSection title={d.sections.shipping} icon={PlaneIcon}>
-          <DescriptionList
-            columns={2}
-            items={[
-              { label: fl.country, value: order.shipping.country_name },
-              { label: fl.city, value: order.shipping.recipient_city },
-              { label: fl.recipient, value: order.shipping.recipient_name },
-              { label: fl.recipientPhone, value: ltr(order.shipping.recipient_phone) },
-              { label: fl.shippingAddress, value: order.shipping.recipient_address },
-              { label: fl.preferredSendDate, value: formatDate(order.shipping.preferred_send_date) },
-              { label: fl.shippingCompany, value: displayValue(order.shipping.shipping_company_name) },
-              { label: fl.trackingNumber, value: ltr(order.shipping.tracking_number) },
-              { label: fl.shippingNotes, value: displayValue(order.shipping.shipping_notes) },
-            ]}
-          />
-        </OrderSection>
-      )}
-
-      {order.is_scheduled && (
-        <OrderSection title={d.sections.scheduled} icon={CalendarClockIcon}>
-          <DescriptionList
-            items={[
-              { label: fl.deliveryDate, value: formatDate(order.delivery_date) },
-              { label: fl.deliveryPeriod, value: displayValue(order.delivery_period) },
-              { label: fl.prepareStartDate, value: formatDate(order.prepare_start_date) },
-            ]}
-          />
-        </OrderSection>
-      )}
-
-      {isEvent && order.event && (
-        <OrderSection title={d.sections.event} icon={PartyPopperIcon}>
-          <DescriptionList
-            columns={2}
-            items={[
-              { label: fl.eventType, value: eventTypeLabel(order.event.event_type) },
-              { label: fl.eventDate, value: formatDate(order.event.event_date) },
-              { label: fl.eventTime, value: ltr(order.event.event_time) },
-              { label: fl.guestsCount, value: order.event.guests_count },
-              { label: fl.zone, value: order.event.zone_name },
-              { label: fl.location, value: order.event.event_address },
-              { label: fl.contactPhone, value: ltr(order.event.contact_phone) },
-              { label: fl.notes, value: displayValue(order.event.special_notes) },
-            ]}
-          />
-        </OrderSection>
-      )}
-
-      {order.is_gift && order.gift && (
-        <OrderSection title={d.sections.gift} icon={GiftIcon}>
-          <DescriptionList
-            columns={2}
-            items={[
-              { label: fl.recipient, value: displayValue(order.gift.recipient_name), hidden: isShipping },
-              { label: fl.recipientPhone, value: ltr(order.gift.recipient_phone), hidden: isShipping },
-              { label: fl.zone, value: displayValue(order.gift.recipient_zone_name), hidden: isShipping },
-              { label: fl.address, value: displayValue(order.gift.recipient_address), hidden: isShipping },
-              { label: fl.packaging, value: order.gift.wrapping_type },
-              { label: fl.cardMessage, value: displayValue(order.gift.card_message) },
-              { label: fl.sender, value: displayValue(order.gift.sender_name) },
-              { label: fl.hideSender, value: yesNo(order.gift.hide_sender) },
-            ]}
-          />
-        </OrderSection>
-      )}
-
-      <OrderSection title={d.sections.payment} icon={CreditCardIcon}>
-        <DescriptionList
-          items={[
-            { label: fl.paymentStatus, value: <PaymentStatusBadge status={order.payment_status} /> },
-            {
-              label: fl.paymentMethod,
-              value: order.payment_method_type
-                ? paymentMethodTypeLabels[order.payment_method_type]
-                : displayValue(order.payment_method_name),
-            },
-            { label: fl.subtotal, value: money(order.subtotal) },
-            { label: fl.fee, value: money(order.fee_amount) },
-            { label: fl.total, value: <strong>{money(order.total_amount)}</strong> },
-            { label: fl.paidTransactions, value: paidAmount, hidden: !paidAmount },
-          ]}
-        />
-        {order.refunds.length > 0 && (
-          <div className="mt-4 flex flex-col gap-2">
-            <h3 className="text-sm font-medium">{d.sections.refunds}</h3>
-            <DataTable columns={refundColumns} data={order.refunds} getRowId={(refund) => refund.id} />
-          </div>
-        )}
-      </OrderSection>
-
-      {(order.cancel_reason || order.cancel_deadline) && (
-        <OrderSection title={d.sections.reasons} icon={CircleAlertIcon}>
-          <DescriptionList
-            items={[
-              { label: fl.cancelReason, value: order.cancel_reason, hidden: !order.cancel_reason },
-              { label: fl.cancelDeadline, value: formatDateTime(order.cancel_deadline), hidden: !order.cancel_deadline },
-            ]}
-          />
-        </OrderSection>
-      )}
-
-      <OrderSection title={d.sections.timeline} icon={HistoryIcon} className="lg:col-span-2">
-        <DataTable columns={timelineColumns} data={order.timeline} getRowId={(entry) => entry.id} />
-      </OrderSection>
-
-      <GrandmaSummaryCard order={order} />
     </div>
   )
 }

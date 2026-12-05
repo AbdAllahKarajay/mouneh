@@ -132,7 +132,6 @@ export function ProductsPage() {
         value={list.query.availability}
         options={availabilityOptions}
         allLabel={L.all}
-        className="w-full sm:w-48"
         onChange={(value) => list.updateFilters({ availability: value ? parseAvailability(value) : undefined })}
       />
     </>

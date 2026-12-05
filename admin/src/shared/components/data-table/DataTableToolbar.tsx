@@ -9,6 +9,7 @@
  *       borderless input, and a small burgundy search button at its end; the box rings orange on focus. The
  *       browser's own clear «x» is hidden (index.css). Every dashboard list search goes through here, so all
  *       searches look the same.
+ *       data-toolbar: every control in the row is 40px (index.css), whatever size a page gives its buttons.
  * @uses Input, Button
  * @used-by DataTable
  */
@@ -37,13 +38,13 @@ export function DataTableToolbar({
   if (!search && !filters && !actions) return null
 
   return (
-    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <div data-toolbar="" className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         {search && (
           <form
             role="search"
             onSubmit={(event) => event.preventDefault()}
-            className="flex h-11 w-full items-center gap-1.5 rounded-xl border border-[var(--brand-stroke)] bg-[var(--brand-paper)] ps-1 pe-1.5 transition-[border-color,box-shadow] duration-200 focus-within:border-[var(--brand-orange)] focus-within:ring-3 focus-within:ring-[var(--brand-orange)]/25 sm:max-w-sm"
+            className="flex h-10 w-full items-center gap-1.5 rounded-xl border border-[var(--brand-stroke)] bg-[var(--brand-paper)] ps-1 pe-1.5 transition-[border-color,box-shadow] duration-200 focus-within:border-[var(--brand-orange)] focus-within:ring-3 focus-within:ring-[var(--brand-orange)]/25 sm:max-w-sm"
           >
             <Input
               type="search"

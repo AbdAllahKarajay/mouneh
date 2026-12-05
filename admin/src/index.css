@@ -253,7 +253,7 @@
   max-inline-size: 100%;
   padding-block: 0.125rem;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 [data-slot="button"][data-size="xs"] {
   min-block-size: max(1.75rem, calc(1lh + 0.375rem));
@@ -274,12 +274,36 @@
 [data-slot="input"]::file-selector-button {
   min-block-size: 1lh;
 }
+/* A select is always one line: a long value ends in «…» (full text in the trigger's title / the open list),
+   so the box never grows taller or splits a word. */
 [data-slot="select-trigger"] {
   block-size: auto;
   min-block-size: max(2.5rem, calc(1lh + 0.625rem));
   max-inline-size: 100%;
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+[data-slot="select-trigger"] > [data-slot="select-value"] {
+  display: block;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+/* Table toolbar: search, filters and buttons share one 40px height so the row lines up. */
+[data-toolbar] :is([data-slot="button"], [data-slot="select-trigger"]):not([data-size^="icon"]) {
+  min-block-size: 2.5rem;
+}
+/* Long options wrap between words inside the open list (never mid-word), and the list stays inside the screen. */
+[data-slot="select-content"] {
+  max-inline-size: min(24rem, calc(100vw - 2rem));
+}
+[data-slot="select-item"] {
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 [data-slot="select-trigger"][data-size="sm"] {
   min-block-size: max(2.25rem, calc(1lh + 0.375rem));
@@ -312,7 +336,7 @@
 }
 [data-sidebar="menu-button"][data-size="lg"] > .grid > span {
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 /* Sidebar like the website account menu: hover is a sand fill, only the current page is the burgundy pill. */
 :is([data-sidebar="menu-button"], [data-slot="sidebar-menu-sub-button"]) {

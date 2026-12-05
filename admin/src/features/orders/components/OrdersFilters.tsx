@@ -11,6 +11,7 @@
  * @rules - Exactly the Swagger GET /admin/orders params; all combine server-side.
  *        - Grandma filter only for admins with grandmas.view (its list is Part A data).
  *        - Date range filters the order creation date (`date_from` / `date_to`).
+ *        - Long values never break the row: selects end in «…» (shared), a chip truncates its text (full text in title).
  * @uses DataTableFilterSelect, Input, Button, Badge, useGrandmaOptions, usePermission
  * @used-by OrdersPage
  */
@@ -102,19 +103,17 @@ export function OrdersFilters({
         value={query.status}
         options={statusOptions}
         allLabel={ordersLabels.all}
-        className="w-full sm:w-48"
         onChange={(value) => onChange({ status: value as OrderStatus | undefined })}
       />
       <DataTableFilterSelect
         label={f.sort}
         value={query.sort}
         options={sortOptions}
-        className="w-full sm:w-52"
         onChange={(value) => onChange({ sort: (value as OrdersSort | undefined) ?? "created_at_desc" })}
       />
       <Sheet>
         <SheetTrigger asChild>
-          <Button variant="outline" size="sm" className="w-full gap-2 sm:w-auto">
+          <Button variant="outline" className="w-full gap-2 sm:w-auto">
             <SlidersHorizontalIcon />
             {f.more}
             {advancedCount > 0 && (
@@ -240,7 +239,7 @@ export function OrdersFilters({
         </SheetContent>
       </Sheet>
       {hasFilters && (
-        <Button variant="ghost" size="sm" onClick={onReset}>
+        <Button variant="ghost" onClick={onReset}>
           <FilterXIcon />
           {f.reset}
         </Button>
@@ -248,9 +247,13 @@ export function OrdersFilters({
       {chips.length > 0 && (
         <ul aria-label={f.active} className="flex w-full flex-wrap gap-2">
           {chips.map((chip) => (
-            <li key={chip.key}>
-              <Badge variant="secondary" className="m-fade h-8 gap-1 border border-[var(--brand-stroke)] ps-3 pe-1 text-sm font-normal">
-                {chip.label}
+            <li key={chip.key} className="max-w-full min-w-0">
+              <Badge
+                variant="secondary"
+                title={chip.label}
+                className="m-fade h-8 max-w-full gap-1 border border-[var(--brand-stroke)] ps-3 pe-1 text-sm font-normal"
+              >
+                <span className="min-w-0 truncate">{chip.label}</span>
                 <Button variant="ghost" size="icon-xs" aria-label={f.removeChip(chip.label)} onClick={() => onChange(chip.clear)}>
                   <XIcon />
                 </Button>

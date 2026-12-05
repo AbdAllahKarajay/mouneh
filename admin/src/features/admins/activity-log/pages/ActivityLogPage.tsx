@@ -113,7 +113,6 @@ export function ActivityLogPage() {
               value={query.user_id}
               options={adminOptions}
               allLabel={L.all}
-              className="w-full sm:w-48"
               onChange={(value) => updateFilters({ user_id: value })}
             />
             <div className="flex items-center gap-2">
@@ -121,7 +120,7 @@ export function ActivityLogPage() {
                 type="date"
                 aria-label={L.dateFrom}
                 title={L.dateFrom}
-                className="h-8 w-full sm:w-38"
+                className="w-full sm:w-40"
                 value={query.date_from ?? ""}
                 max={query.date_to}
                 onChange={(e) => updateFilters({ date_from: e.target.value || undefined })}
@@ -131,7 +130,7 @@ export function ActivityLogPage() {
                 type="date"
                 aria-label={L.dateTo}
                 title={L.dateTo}
-                className="h-8 w-full sm:w-38"
+                className="w-full sm:w-40"
                 value={query.date_to ?? ""}
                 min={query.date_from}
                 onChange={(e) => updateFilters({ date_to: e.target.value || undefined })}
@@ -140,7 +139,6 @@ export function ActivityLogPage() {
             {hasFilters && (
               <Button
                 variant="ghost"
-                size="sm"
                 onClick={resetFilters}
               >
                 <FilterXIcon />

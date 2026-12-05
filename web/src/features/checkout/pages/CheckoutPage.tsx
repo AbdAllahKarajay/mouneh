@@ -3,6 +3,7 @@
  * @feature checkout
  * @purpose /checkout for every order type (the type comes from the cart) and the success popup.
  * @data useCart; the placed order keeps a snapshot of the items because the cart is cleared on success.
+ * @layout Title Bold 44 (Figma), then the stepper at the start (right) in a 900px block, 33px above the steps.
  * @rules Guarded by RequireAuth. An empty cart goes back to /cart. Changing the cart type restarts the flow.
  * @used-by router (/checkout)
  * @spec concept §5 · Figma «إتمام الطلب»
@@ -41,7 +42,7 @@ function CustomerCheckout() {
   return (
     <div className="min-h-[calc(100svh-511px)] bg-(--b-surface) pb-16">
       <Container className="m-enter max-w-[1384px]">
-        <h1 className="pt-10 pb-8 text-[40px] leading-none font-bold text-brand-burgundy lg:pt-16">{CHECKOUT_LABELS.title}</h1>
+        <h1 className="pt-10 pb-6 text-[36px] leading-none font-bold text-brand-burgundy sm:text-[44px] lg:pt-16 lg:pb-[22px]">{CHECKOUT_LABELS.title}</h1>
         <CheckoutDraftScope.Provider value={cartScope}>
           <CheckoutFlow
             key={cartScope}

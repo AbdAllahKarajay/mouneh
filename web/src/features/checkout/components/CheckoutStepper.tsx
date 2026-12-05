@@ -2,6 +2,8 @@
  * @component CheckoutStepper
  * @feature checkout
  * @purpose The five circles above the checkout: done = olive check, current = burgundy, next = sand.
+ * @layout Figma (update 2026-12-05): under the title, in a 900px block at the inline start (right in RTL), above the
+ *         steps column; not centred on the page.
  * @rules Motion, in order: the line to the next step fills from the inline start (scaleX, 340ms); the step left behind
  *        pops olive and draws its ✓; then the new current circle springs (m-step-on) and sends out two rings.
  *        Classes animate when they start to apply, so each happens once per step change. Still under reduced motion.
@@ -17,7 +19,7 @@ import { CHECKOUT_LABELS, STEPPER_LABELS } from "../labels"
 /** `current` = 6 means every step is done. */
 export function CheckoutStepper({ current }: { current: number }) {
   return (
-    <ol aria-label={CHECKOUT_LABELS.steps} className="mx-auto flex w-full max-w-[860px] items-start justify-between">
+    <ol aria-label={CHECKOUT_LABELS.steps} className="flex w-full max-w-[900px] items-start justify-between">
       {STEPPER_LABELS.map((label, index) => {
         const number = index + 1
         const done = number < current

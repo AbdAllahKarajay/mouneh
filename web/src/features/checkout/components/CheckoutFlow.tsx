@@ -230,7 +230,7 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
   return (
     <>
       <CheckoutStepper current={placed ? 6 : step} />
-      <div className="mt-10 grid items-start gap-x-7 gap-y-6 lg:mt-12 lg:grid-cols-[minmax(0,891fr)_minmax(0,409fr)]">
+      <div className="mt-8 grid items-start gap-x-7 gap-y-6 lg:mt-[33px] lg:grid-cols-[minmax(0,891fr)_minmax(0,409fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           {[1, 2, 3, 4, 5].map((number) => {
             const state = placed || number < step ? "done" : number === step ? "open" : "locked"

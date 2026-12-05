@@ -5,7 +5,8 @@
  * @rules The icon of the current page is burgundy (Figma). /account* and /notifications show GuestPage to a visitor.
  *        On phones, the profile link is in the navigation drawer.
  *        Also mounts what every page needs: CartFeedback, the session cache guard, the notifications socket (customers)
- *        the «اسأل مونة» chat (shared/chatbot, lazy: its own chunk, socket opened on first use) and (dev only) the query devtools.
+ *        the «مساعد مونة» chat (shared/chatbot, lazy: its own chunk, socket opened on first use) and (dev only) the query devtools
+ *        (bottom right, away from the chat button at the bottom left).
  * @rules Motion: a badge pops in, and pops again when its number changes; the bell rings left and right for 1s and the cart hops only
  *        when their count goes up (a real new notification / product), never on first paint or a refetch.
  *        The cart link is the landing spot (data-cart-target) of the product that flies in after «أضف للسلة».
@@ -51,7 +52,7 @@ export function HeaderActions() {
       </Suspense>
       {Devtools && (
         <Suspense>
-          <Devtools buttonPosition="bottom-left" />
+          <Devtools buttonPosition="bottom-right" />
         </Suspense>
       )}
     </div>

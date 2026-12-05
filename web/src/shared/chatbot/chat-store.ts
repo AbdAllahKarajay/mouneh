@@ -8,7 +8,8 @@
  *        - chat:start / chat:token / chat:done build the bot message; chat:error follows the handoff table:
  *          INVALID_MESSAGE puts the text back to edit; RESPONSE_IN_PROGRESS keeps the current reply;
  *          RATE_LIMITED_* / FLOOD_LIMITED / BUSY pause sending for retryAfterSeconds (countdown);
- *          EMPTY_RESPONSE / INTERNAL / a dropped connection discard the partial text and offer «أعد الإرسال»;
+ *          EMPTY_RESPONSE / INTERNAL / a dropped connection keep the partial text as a faded "cut" reply (never saved, gone
+ *          on the next question) and offer «إعادة إرسال سؤالك» (Figma);
  *          TOO_MANY_CONNECTIONS and any server-initiated disconnect stop and wait for a manual reconnect;
  *          CHATBOT_DISABLED shows the unavailable state with the contact link.
  *        - The conversation id and the finished messages live in sessionStorage (one tab = one conversation).
@@ -24,8 +25,9 @@ const STORAGE_KEY = "mouneh.chat"
 const KEPT_MESSAGES = 40
 
 export type ChatRole = "user" | "bot"
-/** sent: a question that was accepted · failed: a question whose reply did not come (can be resent). */
-export type ChatMessageState = "sent" | "failed" | "streaming" | "done"
+/** sent: a question that was accepted · failed: a question whose reply did not come (can be resent) ·
+ *  cut: the part of a reply that arrived before it broke off (shown faded, ignored). */
+export type ChatMessageState = "sent" | "failed" | "streaming" | "done" | "cut"
 export type ChatMessage = { id: string; role: ChatRole; text: string; state: ChatMessageState }
 export type ChatStatus = "idle" | "connecting" | "online" | "offline" | "stopped" | "disabled"
 export type ChatNotice = { code: string; message: string; tone: "info" | "warning" | "error" }
@@ -96,9 +98,11 @@ function save(conversationId: string | null, messages: ChatMessage[]) {
 const saved = load()
 
 export const useChatStore = create<ChatState>()((set, get) => {
-  /** The partial reply (if any) is dropped and the last question becomes «أعد الإرسال». */
+  /** The partial reply (if any) is kept faded as "cut" and the last question becomes «إعادة إرسال سؤالك». */
   const failReply = (notice: ChatNotice | null, cooldownSeconds?: number) => {
-    const messages = get().messages.filter((m) => m.state !== "streaming")
+    const messages = get()
+      .messages.filter((m) => m.state !== "streaming" || m.text.trim())
+      .map((m) => (m.state === "streaming" ? { ...m, state: "cut" as const } : m))
     const lastUser = messages.findLastIndex((m) => m.role === "user")
     if (lastUser >= 0 && messages[lastUser].state === "sent" && get().pending) {
       messages[lastUser] = { ...messages[lastUser], state: "failed" }
@@ -235,7 +239,7 @@ export const useChatStore = create<ChatState>()((set, get) => {
       const text = raw.trim()
       const { status, pending, cooldownUntil } = get()
       if (!text || text.length > MAX_MESSAGE_LENGTH || pending || status !== "online" || cooldownUntil > Date.now()) return
-      const messages = [...get().messages, { id: newId(), role: "user" as const, text, state: "sent" as const }]
+      const messages = [...get().messages.filter((m) => m.state !== "cut"), { id: newId(), role: "user" as const, text, state: "sent" as const }]
       set({ messages, pending: true, notice: null })
       save(get().conversationId, messages)
       emit(text)
@@ -247,7 +251,7 @@ export const useChatStore = create<ChatState>()((set, get) => {
       const { status, pending, cooldownUntil } = get()
       if (pending || status !== "online" || cooldownUntil > Date.now()) return
       // The failed question moves to the end and goes again.
-      const messages = [...get().messages.filter((m) => m.id !== id), { ...failed, state: "sent" as const }]
+      const messages = [...get().messages.filter((m) => m.id !== id && m.state !== "cut"), { ...failed, state: "sent" as const }]
       set({ messages, pending: true, notice: null })
       emit(failed.text)
     },

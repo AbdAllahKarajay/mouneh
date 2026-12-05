@@ -5,11 +5,9 @@
     <link rel="icon" type="image/png" href="/images/grandma-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>مونة</title>
-    <!-- Part B (E8): on the first open in a tab the opening splash (src/shared/splash) plays; paint brand-sand (#EFE3CF,
-         the video's background) before the JS arrives so the page is not white first. The splash removes it. -->
-    <script>
-      try { if (!sessionStorage.getItem("mouneh.splash.seen")) document.documentElement.style.backgroundColor = "#EFE3CF" } catch {}
-    </script>
+    <!-- Part B (E8): every page load opens with the splash (src/shared/splash); paint brand-sand (#EFE3CF, the logo
+         video's background) before the JS arrives so the page is not white first. The splash removes it. -->
+    <script>document.documentElement.style.backgroundColor = "#EFE3CF"</script>
   </head>
   <body>
     <div id="root"></div>

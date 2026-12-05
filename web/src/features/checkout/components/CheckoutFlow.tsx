@@ -7,6 +7,8 @@
  *        event = event info → date/time → (no gift) → payment → review. When `placed`, every step shows as done.
  *        Motion: an opened step rises in, or drops in after «تعديل» (useWentBack); the scroll to it is instant under
  *        reduced motion.
+ *        Electronic payment: the card from PaymentStep is kept in this component's state only (never sent, never
+ *        stored). After a reload it is gone, so the review step asks for it again before «تأكيد الطلب».
  * @used-by CheckoutPage
  * @spec concept §5 · Figma «إتمام الطلب (عادي + مجدول)»، «إتمام طلب شحن»، «إتمام طلب مناسبة»
  */
@@ -28,6 +30,7 @@ import { AddressStep } from "../steps/AddressStep"
 import { EventDateStep, EventInfoStep } from "../steps/EventSteps"
 import { GiftStep } from "../steps/GiftStep"
 import { PaymentStep } from "../steps/PaymentStep"
+import type { CardValues } from "../schemas"
 import { ReviewStep } from "../steps/ReviewStep"
 import { ScheduleStep } from "../steps/ScheduleStep"
 import { ShippingDateStep, ShippingInfoStep } from "../steps/ShippingSteps"
@@ -51,6 +54,7 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
   const availability = useAvailability(items.map((i) => i.productId), orderType !== "shipping" && items.length > 0)
   const addresses = useAddresses(orderType === "regular")
   const [addingAddress, setAddingAddress] = useState(false)
+  const [card, setCard] = useState<CardValues | null>(null)
   const leadTime = longestLeadDays(items)
   const openCard = useOpenStepScroll(step)
   const back = useWentBack(step)
@@ -128,11 +132,21 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
     }
     if (number === 4) {
       return (
-        <PaymentStep orderType={orderType} value={paymentMethod} onSubmit={(value) => void checkout.submitStep(4, { paymentMethod: value })} />
+        <PaymentStep
+          orderType={orderType}
+          value={paymentMethod}
+          card={card}
+          onSubmit={(value, nextCard) => {
+            setCard(nextCard)
+            void checkout.submitStep(4, { paymentMethod: value })
+          }}
+        />
       )
     }
     if (number === 5) {
-      return <ReviewStep rows={reviewRows} total={preview?.total_amount ?? 0} busy={busy} canConfirm={checkout.canConfirm} notes={draft.customerNotes}
+      const cardMissing = paymentMethod?.type === "electronic" && !card
+      return <ReviewStep rows={reviewRows} total={preview?.total_amount ?? 0} busy={busy} canConfirm={checkout.canConfirm && !cardMissing}
+        onCardMissing={cardMissing ? () => checkout.edit(4) : undefined} notes={draft.customerNotes}
         onNotesChange={(customerNotes) => checkout.setDraft({ customerNotes })} onConfirm={() => void checkout.confirm()} />
     }
     if (orderType === "regular") {

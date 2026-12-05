@@ -4,8 +4,8 @@
  * @purpose «مساعد مونة»: the floating chat button (bottom end = bottom left in RTL) and its panel, as Figma «حالات عرض الشات بوت».
  * @rules - Pages (Figma «وين في تشات»): home, products, product details, grandmas, boxes, subscriptions (not their checkout
  *          / payment), shipping and occasions, cart, profile (/account). Elsewhere the button is not there and an open
- *          panel closes. The socket opens on the first open only (chat-store). A one-time pill «كيف بقدر ساعدك؟»
- *          invites the visitor after a few seconds.
+ *          panel closes. The socket opens on the first open only (chat-store). The pill «كيف بقدر ساعدك؟» stays above
+ *          the closed button (Figma); its X hides it for this tab.
  *        - Panel 380×560 (white, radius 20) above the 62px button on tablets and up, a full screen sheet on phones.
  *          Header burgundy with Mouna's face, «مساعد مونة» and «يساعدك تستخدم الموقع»; a status dot on the face.
  *        - Thread: questions in burgundy on the start side, replies in sand on the end side (radius 16, 4 at the tail).
@@ -657,41 +657,30 @@ function useUnseenReply(open: boolean) {
   return !open && count > seen
 }
 
-/** «كيف بقدر ساعدك؟» once per browser, a few seconds after arriving, gone after a while or when dismissed / opened. */
+/** «كيف بقدر ساعدك؟» stays above the closed button (Figma), shortly after the page arrives. Its X hides it for this
+ *  tab (sessionStorage); opening the chat hides it while the panel is open. */
 function useTeaser(open: boolean) {
-  const [visible, setVisible] = useState(false)
-  const done = () => {
-    setVisible(false)
-    remember()
-  }
+  const [ready, setReady] = useState(false)
+  const [dismissed, setDismissed] = useState(teaserDismissed)
   useEffect(() => {
-    if (seenTeaser()) return
-    const show = window.setTimeout(() => setVisible(true), 4000)
-    const hide = window.setTimeout(done, 16000)
-    return () => {
-      window.clearTimeout(show)
-      window.clearTimeout(hide)
-    }
+    const show = window.setTimeout(() => setReady(true), 1200)
+    return () => window.clearTimeout(show)
   }, [])
-  useEffect(() => {
-    // Opening the chat counts as having seen the invitation.
-    if (open) remember()
-  }, [open])
-  return { visible: visible && !open, dismiss: done }
-}
-
-function seenTeaser() {
-  try {
-    return localStorage.getItem(TEASER_KEY) === "1"
-  } catch {
-    return true
+  const dismiss = () => {
+    setDismissed(true)
+    try {
+      sessionStorage.setItem(TEASER_KEY, "1")
+    } catch {
+      // ignore
+    }
   }
+  return { visible: ready && !dismissed && !open, dismiss }
 }
 
-function remember() {
+function teaserDismissed() {
   try {
-    localStorage.setItem(TEASER_KEY, "1")
+    return sessionStorage.getItem(TEASER_KEY) === "1"
   } catch {
-    // ignore
+    return false
   }
 }

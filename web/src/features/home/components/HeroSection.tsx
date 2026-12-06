@@ -1,126 +1,146 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { preload } from "react-dom"
+/**
+ * @file HeroSection — هيرو الرئيسية «من إيد التيتة غير»
+ * @purpose خلفية خمرية بنقش الهوية، نص الهيرو، وقوس كريمي فيه إيد التيتة عم تسلّم مرطبان مونة لإيد من جيل تاني.
+ * @motion دخول: إيد التيتة من اليسار، الإيد التانية من اليمين، توهج وبريق خفيف، والنص يطلع بالتتابع.
+ *         مع السكرول: الحركة بترجع لورا (الإيدين بينسحبوا، النص والقوس بيختفوا)، والرجوع لفوق بيرجّعها.
+ *         prefers-reduced-motion: بلا حركة، اختفاء بالشفافية فقط.
+ * @assets /images/hero/teta.webp، /images/hero/recv.webp (طبقتين بنفس الأبعاد 1200×683)، /images/hero/grain.png، /images/hero/pattern-cream.png (النقش، مشترك مع هيدر الرئيسية).
+ */
+import { useEffect, useRef } from "react"
 import { Link } from "react-router-dom"
 import { ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Container } from "@/components/shared/Container"
-import { ASSETS } from "@/lib/assets"
 import { useReducedMotion } from "@/shared/motion/useReducedMotion"
 import "./hero-motion.css"
 
-const actionClass = "h-10 w-[159px] rounded-[12px] px-3 text-xl/none font-light max-sm:w-28 max-sm:px-2 max-sm:text-sm/none max-sm:font-normal"
-const introKey = "moneh.hero-intro-seen"
-let seenInDocument = false
+const actionClass = "h-12 rounded-[14px] px-6 text-lg/none font-semibold max-sm:h-11 max-sm:px-4 max-sm:text-base/none"
 
-function isFirstHeroVisit() {
-    try {
-        return !seenInDocument && sessionStorage.getItem(introKey) !== "1"
-    } catch {
-        return !seenInDocument
-    }
+const clamp = (v: number) => Math.max(0, Math.min(1, v))
+const range = (p: number, a: number, b: number) => clamp((p - a) / (b - a))
+const smooth = (t: number) => t * t * (3 - 2 * t)
+
+/** يربط تقدّم خروج الهيرو من الشاشة بمتغيرات CSS تحرّك الطبقات بالعكس. */
+function useHeroScroll(ref: React.RefObject<HTMLElement | null>, reduced: boolean) {
+    useEffect(() => {
+        const el = ref.current
+        if (!el) return
+        let frame = 0
+        const update = () => {
+            frame = 0
+            const rect = el.getBoundingClientRect()
+            const p = clamp(-rect.top / Math.max(1, rect.height * 0.75))
+            const hands = smooth(range(p, 0, 0.55))
+            const text = smooth(range(p, 0.12, 0.7))
+            const arch = smooth(range(p, 0.4, 1))
+            const s = el.style
+            if (!reduced) {
+                s.setProperty("--p-hands", String(hands))
+                s.setProperty("--p-text", String(text))
+                s.setProperty("--p-arch", String(arch))
+            }
+            s.setProperty("--o-recv", String(1 - smooth(range(p, 0.05, 0.5))))
+            s.setProperty("--o-teta", String(1 - smooth(range(p, 0.2, 0.65))))
+            s.setProperty("--o-glow", String(1 - smooth(range(p, 0, 0.3))))
+            s.setProperty("--o-text", String(1 - text))
+            s.setProperty("--o-arch", String(1 - arch))
+        }
+        const onScroll = () => { if (!frame) frame = requestAnimationFrame(update) }
+        update()
+        window.addEventListener("scroll", onScroll, { passive: true })
+        window.addEventListener("resize", onScroll)
+        return () => {
+            window.removeEventListener("scroll", onScroll)
+            window.removeEventListener("resize", onScroll)
+            if (frame) cancelAnimationFrame(frame)
+        }
+    }, [ref, reduced])
 }
 
-function prefersDataSaver() {
-    const connection = "connection" in navigator ? navigator.connection : undefined
-    return typeof connection === "object" && connection !== null && "saveData" in connection && connection.saveData === true
-}
+const Spark = () => (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="currentColor" d="M12 0c.9 6.4 2.6 8.6 12 12-9.4 3.4-11.1 5.6-12 12-.9-6.4-2.6-8.6-12-12C9.4 8.6 11.1 6.4 12 0z" />
+    </svg>
+)
 
 export function HeroSection() {
-    const [firstVisit] = useState(isFirstHeroVisit)
-    const [saveData] = useState(prefersDataSaver)
-    const [videoFailed, setVideoFailed] = useState(false)
-    const videoRef = useRef<HTMLVideoElement>(null)
+    const sectionRef = useRef<HTMLElement>(null)
+    const heroRef = useRef<HTMLDivElement>(null)
     const reducedMotion = useReducedMotion()
-    const showIntro = firstVisit && !reducedMotion && !saveData
-    const playVideo = !reducedMotion && !saveData && !videoFailed
-    preload(ASSETS.heroPantry, { as: "image", fetchPriority: "high" })
+    useHeroScroll(sectionRef, reducedMotion)
 
-    useLayoutEffect(() => {
-        if (!firstVisit) return
-        seenInDocument = true
-        try {
-            sessionStorage.setItem(introKey, "1")
-        } catch {
-            // The document-level flag also covers storage-disabled sessions.
-        }
-    }, [firstVisit])
-
-    useEffect(() => {
-        const video = videoRef.current
-        if (!playVideo || !video) return
-
-        const pause = () => {
-            if (!video.paused) video.pause()
-        }
-
-        const replayAfterRestore = (event: PageTransitionEvent) => {
-            if (!event.persisted) return
-            video.currentTime = 0
-            void video.play().catch(() => undefined)
-        }
-
-        window.addEventListener("pagehide", pause)
-        window.addEventListener("pageshow", replayAfterRestore)
-        return () => {
-            window.removeEventListener("pagehide", pause)
-            window.removeEventListener("pageshow", replayAfterRestore)
-            pause()
-        }
-    }, [playVideo])
+    const replay = () => {
+        const el = heroRef.current
+        if (!el || reducedMotion) return
+        el.classList.remove("hero-play")
+        void el.offsetWidth
+        el.classList.add("hero-play")
+    }
 
     return (
-        <section aria-labelledby="hero-title" className="flex min-h-[calc(100svh-4.5rem)] items-center py-10 max-sm:min-h-0 max-sm:pt-4 max-sm:pb-6 xl:min-h-[calc(100svh-107px)]">
-        <Container className="grid max-w-329.75 items-center gap-10 max-sm:gap-6 max-sm:text-center md:grid-cols-[664fr_546fr] md:gap-8 lg:gap-[45px]">
-            <div className={showIntro ? "hero-intro xl:ps-4" : "xl:ps-4"}>
-            <h1
-                id="hero-title"
-                className="text-[clamp(1.75rem,4.45vw,4rem)] leading-[1.24] font-bold text-brand-ink max-sm:text-[28px]/[34px]"
-            >
-                من إيد التيتة غير....
-                <span className="block text-brand-olive">لسفرتك، وين ماكنت</span>
-            </h1>
+        <section
+            ref={sectionRef}
+            aria-labelledby="hero-title"
+            className="wine-pattern relative overflow-hidden bg-brand-burgundy text-brand-cream"
+        >
+            <div ref={heroRef} className="hero-play">
+                <Container className="grid min-h-[calc(100svh-4.5rem)] max-w-329.75 items-center gap-12 py-14 max-md:gap-10 max-md:py-10 max-sm:min-h-0 max-sm:text-center md:grid-cols-[1fr_auto] lg:gap-[7vw] xl:min-h-[calc(100svh-107px)]">
+                    <div className="hero-copy max-w-[540px] max-sm:mx-auto">
+                        <h1 id="hero-title" className="text-[clamp(2.25rem,4.7vw,4.4rem)] leading-[1.12] font-extrabold text-brand-cream">
+                            من إيد التيتة <span className="text-brand-orange">غير</span>
+                            <span className="mt-3 block text-[clamp(1.6rem,3vw,2.9rem)] leading-[1.25] font-semibold text-brand-sand">
+                                لسفرتك، وين ما كنت
+                            </span>
+                        </h1>
 
-            <p className="mt-[15px] text-base leading-snug font-light text-[#5c473e] max-sm:mt-4 max-sm:text-center max-sm:font-sans max-sm:text-sm/[17px] max-sm:font-normal max-sm:tracking-normal lg:text-xl xl:flex xl:min-h-[86px] xl:items-center xl:text-2xl">
-                لكل حدا اشتياق لريحة البيت، أو ما عاد عنده وقت يطبخ؛ جدّاتنا
-                فتحولك مطابخهن. مونة موسمية وأكلات بيتية معمولة بإيدين بتعرف معنى
-                البركة.
-            </p>
+                        <p className="mt-7 max-w-[470px] text-base leading-[1.9] font-light text-brand-cream/85 max-sm:mx-auto lg:text-xl">
+                            جدّاتنا فتحولك مطابخهن: مونة موسمية وأكلات بيتية معمولة بإيدين بتعرف معنى البركة.
+                        </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3.75 max-sm:mt-4 max-sm:justify-center max-sm:gap-2 lg:mt-[35px]">
-                <Button asChild className={actionClass + " bg-brand-burgundy text-[#FAFAFA] hover:bg-brand-burgundy/90"}>
-                <Link to="/products">
-                    اطلب طبختك
-                    <ArrowLeft className="size-6 max-sm:size-3.5" />
-                </Link>
-                </Button>
-                <Button
-                asChild
-                variant="outline"
-                className={actionClass + " border-brand-burgundy bg-[#FAFAFA] text-brand-burgundy hover:bg-brand-cream hover:text-brand-burgundy"}
-                >
-                <Link to="/grandmas">تعرف على جداتنا</Link>
-                </Button>
-            </div>
-            </div>
+                        <div className="mt-10 flex flex-wrap items-center gap-4 max-sm:mt-8 max-sm:justify-center max-sm:gap-3">
+                            <Button asChild className={actionClass + " bg-brand-orange text-brand-ink hover:bg-brand-orange/90"}>
+                                <Link to="/products">
+                                    اطلب طبختك
+                                    <ArrowLeft className="size-5" />
+                                </Link>
+                            </Button>
+                            <Button
+                                asChild
+                                variant="outline"
+                                className={actionClass + " border-brand-cream/75 bg-transparent text-brand-cream hover:bg-brand-cream/10 hover:text-brand-cream"}
+                            >
+                                <Link to="/grandmas">تعرّف على جدّاتنا</Link>
+                            </Button>
+                        </div>
+                    </div>
 
-            <div className="mx-auto aspect-546/455 w-full max-w-md overflow-hidden rounded-2xl [clip-path:inset(0_round_var(--radius))] max-sm:max-w-[304px] md:max-w-none">
-                <video
-                    ref={videoRef}
-                    key={playVideo ? "intro" : "poster"}
-                    src={playVideo ? "/video/hero-video-optimized.mp4" : undefined}
-                    poster={ASSETS.heroPantry}
-                    autoPlay={playVideo}
-                    muted
-                    playsInline
-                    preload={playVideo ? "metadata" : "none"}
-                    onError={playVideo ? () => setVideoFailed(true) : undefined}
-                    aria-label="خزانة مونة فيها برطمانات دبس ومكدوس ومخلل وزيت وزعتر ولبنة"
-                    width={546}
-                    height={455}
-                    className="block size-full object-contain"
-                />
+                    <div
+                        className="hero-arch max-sm:mx-auto"
+                        onClick={replay}
+                        role="img"
+                        aria-label="إيد التيتة عم تسلّم مرطبان مونة لإيد حدا من جيل تاني"
+                    >
+                        <div className="hero-visual">
+                            <div className="hero-wrap hero-glow-scroll"><div className="hero-glow" /></div>
+                            <div className="hero-wrap hero-recv-scroll">
+                                <div className="hero-wrap hero-recv-in">
+                                    <img className="hero-layer" src="/images/hero/recv.webp" alt="" width={1200} height={683} decoding="async" />
+                                </div>
+                            </div>
+                            <div className="hero-wrap hero-teta-scroll">
+                                <div className="hero-wrap hero-teta-in">
+                                    <img className="hero-layer" src="/images/hero/teta.webp" alt="" width={1200} height={683} fetchPriority="high" />
+                                </div>
+                            </div>
+                            <div className="hero-wrap hero-glow-scroll">
+                                <span className="hero-spark hero-s1"><Spark /></span>
+                                <span className="hero-spark hero-s2"><Spark /></span>
+                                <span className="hero-spark hero-s3"><Spark /></span>
+                            </div>
+                        </div>
+                    </div>
+                </Container>
             </div>
-        </Container>
         </section>
     )
 }

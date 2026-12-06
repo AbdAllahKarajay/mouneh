@@ -2,7 +2,7 @@
  * @module features/checkout/lib/card
  * @purpose Small helpers of the electronic payment card form: digits only, groups of 4.
  * @rules Arabic-Indic and Persian digits are read as Latin digits. Nothing here leaves the browser.
- * @used-by schemas (cardSchema), CardDetails
+ * @used-by schemas (cardSchema), CardDetails, EventSteps (guests count: digits only)
  */
 
 /** Latin digits only, at most `limit`. */

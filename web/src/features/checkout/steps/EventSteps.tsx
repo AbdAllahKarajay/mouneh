@@ -6,6 +6,8 @@
  *        - Figma has one «عنوان وموقع المناسبة (منطقة خدمة)» field; the API needs delivery_zone_id + event_address (ك5).
  *          Contract 3.6.0: city → zone (CityZoneFields, the zone cleared when the city changes; only the zone id is sent),
  *          then the address, whose start is the picked zone, fixed (PrefixedField); the rest is typed.
+ *        - Guests: only digits can be typed (Arabic digits become Latin, no leading 0, 6 digits at most); the schema still
+ *          asks a whole number of 1 or more.
  *        - A date before the earliest one (longest lead time) opens the designed «الموعد غير متاح» popup.
  *        - Event selections survive a refresh. Contact details and notes stay in memory.
  * @data GET /cities, GET /delivery-zones?city_id=, GET /delivery/availability (min_date)
@@ -21,6 +23,7 @@ import { Field, PhoneField, PrefixedField, TextField } from "@/shared/ui/form"
 import { Notice } from "@/shared/ui/Notice"
 import { ContinueButton } from "../components/StepCard"
 import { CityZoneFields } from "@/shared/address/CityZoneFields"
+import { cardDigits } from "../lib/card"
 import { useCityZones } from "@/shared/address/hooks"
 import { zoneLabel } from "@/shared/address/lib"
 import { CHECKOUT_LABELS, EVENT_TYPE_LABELS, leadDays } from "../labels"
@@ -55,6 +58,7 @@ export function EventInfoStep({ value, onZone, onSubmit }: InfoProps) {
   const zone = useCityZones(cityId).data?.find((z) => String(z.id) === zoneId)
   const place = zone ? zoneLabel(zone.name) : ""
   const submit = handleSubmit((values) => onSubmit({ ...values, address_place: place }))
+  const guests = register("guests_count")
   return (
     <form noValidate onSubmit={(event) => void submit(event)}>
       <fieldset aria-describedby={errors.event_type ? "event-type-error" : undefined}>
@@ -78,7 +82,18 @@ export function EventInfoStep({ value, onZone, onSubmit }: InfoProps) {
       </fieldset>
       <div className="mt-4 grid gap-x-5 gap-y-4 sm:grid-cols-2">
         <Field label={L.guests} error={errors.guests_count?.message}>
-          {(ids) => <TextField inputMode="numeric" {...ids} {...register("guests_count")} />}
+          {(ids) => (
+            <TextField
+              inputMode="numeric"
+              autoComplete="off"
+              {...ids}
+              {...guests}
+              onChange={(event) => {
+                event.target.value = cardDigits(event.target.value, 6).replace(/^0+/, "")
+                return guests.onChange(event)
+              }}
+            />
+          )}
         </Field>
         <Field label={L.phone} error={errors.contact_phone?.message}>
           {(ids) => <PhoneField {...ids} {...register("contact_phone")} />}

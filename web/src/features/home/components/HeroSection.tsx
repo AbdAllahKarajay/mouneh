@@ -2,7 +2,8 @@
  * @file HeroSection — هيرو الرئيسية «من إيد التيتة غير»
  * @purpose خلفية خمرية بنقش الهوية، نص الهيرو، وقوس كريمي فيه إيد التيتة عم تسلّم مرطبان مونة لإيد من جيل تاني.
  * @motion دخول: إيد التيتة من اليسار، الإيد التانية من اليمين، توهج وبريق خفيف، والنص يطلع بالتتابع.
- *         مع السكرول: الحركة بترجع لورا (الإيدين بينسحبوا، النص والقوس بيختفوا)، والرجوع لفوق بيرجّعها.
+ *         مع السكرول (ديسكتوب): الهيرو بيثبت شوي تحت الهيدر لحد ما تخلص الحركة العكسية (الإيدين بينسحبوا، النص
+ *         والقوس بيختفوا)، وباقي الصفحة بتطلع فوقه (HomePage)؛ الرجوع لفوق بيرجّعها. موبايل: بلا تثبيت.
  *         prefers-reduced-motion: بلا حركة، اختفاء بالشفافية فقط.
  * @assets /images/hero/teta.webp، /images/hero/recv.webp (طبقتين بنفس الأبعاد 1200×683)، /images/hero/grain.png، /images/hero/pattern-cream.png (النقش، مشترك مع هيدر الرئيسية).
  */
@@ -21,15 +22,20 @@ const range = (p: number, a: number, b: number) => clamp((p - a) / (b - a))
 const smooth = (t: number) => t * t * (3 - 2 * t)
 
 /** يربط تقدّم خروج الهيرو من الشاشة بمتغيرات CSS تحرّك الطبقات بالعكس. */
-function useHeroScroll(ref: React.RefObject<HTMLElement | null>, reduced: boolean) {
+function useHeroScroll(trackRef: React.RefObject<HTMLDivElement | null>, ref: React.RefObject<HTMLElement | null>, reduced: boolean) {
     useEffect(() => {
         const el = ref.current
-        if (!el) return
+        const track = trackRef.current
+        if (!el || !track) return
         let frame = 0
         const update = () => {
             frame = 0
-            const rect = el.getBoundingClientRect()
-            const p = clamp(-rect.top / Math.max(1, rect.height * 0.75))
+            // ديسكتوب: الهيرو مثبّت (sticky) جوّا track أطول منه، فالتقدّم = السكرول ضمن مسافة التثبيت.
+            // موبايل (بلا تثبيت): التقدّم = خروج الهيرو من الشاشة.
+            const pinned = getComputedStyle(el).position === "sticky"
+            const p = pinned
+                ? clamp((parseFloat(getComputedStyle(el).top) - track.getBoundingClientRect().top) / Math.max(1, track.offsetHeight - el.offsetHeight))
+                : clamp(-el.getBoundingClientRect().top / Math.max(1, el.offsetHeight * 0.75))
             const hands = smooth(range(p, 0, 0.55))
             const text = smooth(range(p, 0.12, 0.7))
             const arch = smooth(range(p, 0.4, 1))
@@ -54,7 +60,7 @@ function useHeroScroll(ref: React.RefObject<HTMLElement | null>, reduced: boolea
             window.removeEventListener("resize", onScroll)
             if (frame) cancelAnimationFrame(frame)
         }
-    }, [ref, reduced])
+    }, [trackRef, ref, reduced])
 }
 
 const Spark = () => (
@@ -64,10 +70,11 @@ const Spark = () => (
 )
 
 export function HeroSection() {
+    const trackRef = useRef<HTMLDivElement>(null)
     const sectionRef = useRef<HTMLElement>(null)
     const heroRef = useRef<HTMLDivElement>(null)
     const reducedMotion = useReducedMotion()
-    useHeroScroll(sectionRef, reducedMotion)
+    useHeroScroll(trackRef, sectionRef, reducedMotion)
 
     const replay = () => {
         const el = heroRef.current
@@ -78,13 +85,14 @@ export function HeroSection() {
     }
 
     return (
+        <div ref={trackRef} className="hero-track">
         <section
             ref={sectionRef}
             aria-labelledby="hero-title"
-            className="wine-pattern relative overflow-hidden bg-brand-burgundy text-brand-cream"
+            className="hero-pin wine-pattern overflow-hidden bg-brand-burgundy text-brand-cream"
         >
-            <div ref={heroRef} className="hero-play">
-                <Container className="grid min-h-[calc(100svh-4.5rem)] max-w-329.75 items-center gap-12 py-14 max-md:gap-10 max-md:py-10 max-sm:min-h-0 max-sm:text-center md:grid-cols-[1fr_auto] lg:gap-[7vw] xl:min-h-[calc(100svh-107px)]">
+            <div ref={heroRef} className="hero-play h-full">
+                <Container className="grid h-full max-w-329.75 items-center gap-12 py-14 max-md:gap-10 max-md:py-10 max-sm:text-center md:grid-cols-[1fr_auto] lg:gap-[7vw]">
                     <div className="hero-copy max-w-[540px] max-sm:mx-auto">
                         <h1 id="hero-title" className="text-[clamp(2.25rem,4.7vw,4.4rem)] leading-[1.12] font-extrabold text-brand-cream">
                             من إيد التيتة <span className="text-brand-orange">غير</span>
@@ -142,5 +150,6 @@ export function HeroSection() {
                 </Container>
             </div>
         </section>
+        </div>
     )
 }

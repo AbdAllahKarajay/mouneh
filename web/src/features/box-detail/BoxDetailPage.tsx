@@ -22,7 +22,15 @@ export function BoxDetailPage() {
   const query = useCatalogProduct(boxId)
   const related = useRelatedProducts(query.data)
   const contents = useBoxContents(query.data?.box?.items ?? undefined, "box")
-  if (!query.data) return <Container className="py-8"><StatusMessage onRetry={query.isError ? () => void query.refetch() : undefined}>{query.isError ? apiErrorMessage(query.error) : "جاري تحميل الصندوق…"}</StatusMessage></Container>
+  if (!query.data) {
+    return (
+      <Container className={query.isPending ? "min-h-svh py-8" : "py-8"}>
+        <StatusMessage onRetry={query.isError ? () => void query.refetch() : undefined}>
+          {query.isError ? apiErrorMessage(query.error) : "جاري تحميل الصندوق…"}
+        </StatusMessage>
+      </Container>
+    )
+  }
   if (!query.data.is_box) return <Navigate to={ROUTES.product(query.data.id)} replace />
   const box = toDetail(query.data)
 

@@ -3,7 +3,8 @@
  * @purpose «المنتج بينتقل للسلة» (creative motion report B-H1): after a real add, a small round picture of the product
  *          flies in an arc from the button that was pressed to the header cart, and the cart takes it in with a nudge.
  * @rules - No change in Part A: the source is the button the customer just pressed (last pointerdown on a button/link,
- *          or the focused element for the keyboard), read before the product request starts.
+ *          or the focused element for the keyboard), read before the product request starts. WeakRef is used when
+ *          available; otherwise the focused element is used without retaining a DOM node.
  *        - The target is the element marked `data-cart-target` (the cart link in HeaderActions). Nothing flies when either
  *          end is missing or off-screen, or under prefers-reduced-motion (the badge pop in the header stays).
  *        - Web Animations API, transform and opacity only, one temporary node in <body> removed when it lands. No library.
@@ -14,14 +15,18 @@ const DURATION = 680
 const SIZE = 56
 const STEPS = 14
 
-let lastPress: { element: Element; at: number } | null = null
+let lastPress: { element: WeakRef<Element>; at: number } | null = null
 
 if (typeof document !== "undefined") {
   document.addEventListener(
     "pointerdown",
     (event) => {
       const element = event.target instanceof Element ? event.target.closest("button, a") : null
-      if (element) lastPress = { element, at: performance.now() }
+      if (element) {
+        lastPress = typeof WeakRef === "function"
+          ? { element: new WeakRef(element), at: performance.now() }
+          : null
+      }
     },
     { capture: true, passive: true },
   )
@@ -32,8 +37,10 @@ const visible = (rect: DOMRect) =>
 
 /** Where the add started: the button just pressed (pointer) or focused (keyboard). Read it before any await. */
 export function pressedRect(): DOMRect | null {
-  const recent = lastPress && performance.now() - lastPress.at < 1500 ? lastPress.element : null
-  const element = recent ?? document.activeElement
+  const pressed = lastPress && performance.now() - lastPress.at < 1500
+    ? lastPress.element.deref()
+    : null
+  const element = pressed ?? document.activeElement
   if (!element || element === document.body || !element.isConnected) return null
   const rect = element.getBoundingClientRect()
   return visible(rect) ? rect : null

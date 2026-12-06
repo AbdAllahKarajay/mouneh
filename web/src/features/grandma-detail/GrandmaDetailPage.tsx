@@ -1,6 +1,7 @@
 import { Navigate, useParams } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { isNotFound, useGrandma } from "./api"
 import { GrandmaProducts } from "./components/GrandmaProducts"
 import { GrandmaProfileHero } from "./components/GrandmaProfileHero"
@@ -15,7 +16,7 @@ export function GrandmaDetailPage() {
     if (isError && isNotFound(error)) return <Navigate to="/grandmas" replace />
 
     return (
-        <Container className="flex flex-col gap-8 py-8 md:py-10">
+        <Container className={cn("flex flex-col gap-8 py-8 md:py-10", isPending && "min-h-svh")}>
         {isPending ? (
             <p role="status" className={messageClass}>جاري تحميل الصفحة...</p>
         ) : isError ? (

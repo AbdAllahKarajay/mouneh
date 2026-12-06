@@ -18,7 +18,15 @@ export function ProductDetailPage() {
   const { state } = useLocation()
   const query = useCatalogProduct(productId)
   const related = useRelatedProducts(query.data)
-  if (!query.data) return <Container className="py-8"><StatusMessage onRetry={query.isError ? () => void query.refetch() : undefined}>{query.isError ? apiErrorMessage(query.error) : "جاري تحميل المنتج…"}</StatusMessage></Container>
+  if (!query.data) {
+    return (
+      <Container className={query.isPending ? "min-h-svh py-8" : "py-8"}>
+        <StatusMessage onRetry={query.isError ? () => void query.refetch() : undefined}>
+          {query.isError ? apiErrorMessage(query.error) : "جاري تحميل المنتج…"}
+        </StatusMessage>
+      </Container>
+    )
+  }
   if (query.data.is_box) return <Navigate to={ROUTES.box(query.data.id)} replace />
   const product = toDetail(query.data)
 

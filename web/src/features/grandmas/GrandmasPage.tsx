@@ -1,6 +1,7 @@
 import { useDebouncedSearch } from "@/shared/lib/useDebouncedSearch"
 import { Container } from "@/components/shared/Container"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { GrandmaProfileCard } from "./components/GrandmaProfileCard"
 import { SearchField } from "@/components/shared/SearchField"
 import { GrandmasBanner } from "./components/GrandmasBanner"
@@ -14,7 +15,7 @@ export function GrandmasPage() {
   const { data: grandmas = [], isPending, isError, retry, pageEnd, total } = useGrandmas(search.term)
 
   return (
-    <div className="flex flex-col gap-8 py-8 md:py-10">
+    <div className={cn("flex flex-col gap-8 py-8 md:py-10", isPending && search.term === "" && "min-h-svh")}>
       <Container className="max-w-347.75">
         <GrandmasBanner />
       </Container>

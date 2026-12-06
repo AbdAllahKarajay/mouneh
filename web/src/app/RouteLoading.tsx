@@ -5,7 +5,7 @@ import { useLocation } from "react-router-dom"
 
 export function RouteLoading() {
   const { pathname } = useLocation()
-  const reserveMainSpace = /^\/(?:products|about|events|subscriptions(?:\/[^/]+)?)\/?$/i.test(pathname)
+  const reserveMainSpace = /^\/(?:products(?:\/(?:boxes\/)?[^/]+)?|grandmas(?:\/[^/]+)?|shipping|about|events|subscriptions(?:\/[^/]+)?)\/?$/i.test(pathname)
 
   return (
     <Container className={cn("space-y-6 py-10", reserveMainSpace && "min-h-svh")} role="status">

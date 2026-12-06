@@ -40,9 +40,14 @@ export function Splash() {
   const [still, setStill] = useState(() => short || reducedMotion())
   const [leaving, setLeaving] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
+  const holdTimer = useRef<number | undefined>(undefined)
 
-  const leave = (delay = 0) => {
-    window.setTimeout(() => setLeaving(true), delay)
+  function holdLogo() {
+    if (leaving || holdTimer.current !== undefined) return
+    holdTimer.current = window.setTimeout(() => {
+      holdTimer.current = undefined
+      setLeaving(true)
+    }, HOLD_MS)
   }
 
   useEffect(() => {
@@ -57,6 +62,8 @@ export function Splash() {
     return () => {
       root.style.overflow = overflow
       window.clearTimeout(safety)
+      window.clearTimeout(holdTimer.current)
+      holdTimer.current = undefined
       window.removeEventListener("keydown", onKey)
     }
   }, [visible, still])
@@ -70,6 +77,8 @@ export function Splash() {
 
   useEffect(() => {
     if (!leaving) return
+    window.clearTimeout(holdTimer.current)
+    holdTimer.current = undefined
     const timer = window.setTimeout(() => {
       setVisible(false)
       finishSplash()
@@ -99,7 +108,7 @@ export function Splash() {
             preload="auto"
             aria-hidden="true"
             disablePictureInPicture
-            onEnded={() => leave(HOLD_MS)}
+            onEnded={holdLogo}
             onError={() => setStill(true)}
             className="size-full object-contain"
           >

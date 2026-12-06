@@ -38,9 +38,10 @@ export function ShippingPage() {
   const waitingForCategory = Boolean(categoryName && !category)
   const result = waitingForCategory ? categories : products
   const items = waitingForCategory ? [] : products.data ?? []
+  const loadingInitialCatalog = tab === undefined && search.term === "" && products.isPending
 
   return (
-    <Container className="max-w-[1440px] space-y-[26px] pt-6 pb-[26px] min-[1440px]:px-[43px]">
+    <Container className={cn("max-w-[1440px] space-y-[26px] pt-6 pb-[26px] min-[1440px]:px-[43px]", loadingInitialCatalog && "min-h-svh")}>
       <section aria-labelledby="shipping-title" className="grid items-center gap-6 rounded-2xl bg-[#F4E8D7] p-6 sm:p-9 lg:min-h-[309px] lg:grid-cols-[minmax(0,650fr)_minmax(0,575fr)] xl:px-[75px]">
         <div className="min-w-0">
           <h1 id="shipping-title" className="text-3xl leading-none font-bold text-brand-burgundy sm:text-4xl">اطلب للشحن الخارجي</h1>
@@ -56,7 +57,7 @@ export function ShippingPage() {
             ))}
           </ul>
         </div>
-        <img src={ASSETS.shippingHero} alt="" fetchPriority="high" className="mx-auto w-full max-w-[450px] object-contain" />
+        <img src={ASSETS.shippingHero} alt="" width={500} height={234} fetchPriority="high" className="mx-auto h-auto w-full max-w-[450px] object-contain" />
       </section>
       <ShippingDestination />
       <section aria-label="منتجات الشحن الخارجي" className="grid gap-7 lg:ps-0 lg:pe-1.5">

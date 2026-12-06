@@ -27,7 +27,7 @@ import { Notice } from "@/shared/ui/Notice"
 import { QueryGate } from "@/shared/ui/QueryGate"
 import { ChoiceCard, ContinueButton } from "../components/StepCard"
 import { useZones } from "@/shared/address/hooks"
-import { zoneLabel, zoneOf } from "@/shared/address/lib"
+import { stripPlace, zoneLabel, zoneOf } from "@/shared/address/lib"
 import { SkeletonFields } from "@/shared/ui/Skeleton"
 import { CHECKOUT_LABELS, WRAPPING_OPTIONS } from "../labels"
 import { localGiftSchema, shippingGiftSchema, type GiftValues } from "../schemas"
@@ -81,7 +81,7 @@ function GiftForm({ value, address, shippingRecipient, busy, onSubmit, zones }: 
   const zone = local && address ? zoneOf(address, zones) : undefined
   const zoneId = address ? String(address.delivery_zone_id) : ""
   const place = zone ? zoneLabel(zone.name) : ""
-  const addressDetail = address ? [address.street, address.access_details].filter(Boolean).join("، ") : ""
+  const addressDetail = address ? [address.street, stripPlace(address.access_details ?? "", place)].filter(Boolean).join("، ") : ""
   // A gift typed for another step 1 address starts its address again.
   const kept = value && (!local || value.recipient_delivery_zone_id === zoneId) ? value : null
   const form = useForm<GiftValues>({

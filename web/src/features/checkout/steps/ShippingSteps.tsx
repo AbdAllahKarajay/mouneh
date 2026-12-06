@@ -4,7 +4,8 @@
  * @purpose Shipping order: step 1 recipient and country, step 2 preferred send date (required) and notes.
  * @rules Countries come from the API with their fee; choosing one updates the fee in the summary.
  *        - Country → city (contract 3.6.0): the city select lists the cities of the picked country
- *          (GET /shipping-countries/{id}/cities) and is cleared when the country changes. The fee stays per country.
+ *          (GET /shipping-countries/{id}/cities) and is cleared when the country changes; it is mounted again once its
+ *          list arrives (key), so a restored city shows. The fee stays per country.
  *        - The address field starts with «البلد، المدينة» picked above, fixed (PrefixedField); the rest is typed.
  *        Checkout can prefill the destination saved by the shipping catalog.
  *        - Recipient phone (abroad): "+" and the country code, or a local number starting with 0, «+ ورمز الدولة أو 0…» as the hint.
@@ -89,7 +90,7 @@ function InfoForm({ value, onCountry, onSubmit, countries }: InfoProps & { count
         </Field>
         <Field label={L.city} error={errors.shipping_city_id?.message}>
           {(ids) => (
-            <SelectField {...ids} {...register("shipping_city_id")} disabled={!countryId} onFocus={() => cities.isError && void cities.refetch()}>
+            <SelectField key={`${countryId}-${cities.isSuccess}`} {...ids} {...register("shipping_city_id")} disabled={!countryId} onFocus={() => cities.isError && void cities.refetch()}>
               <option value="">{cityPlaceholder}</option>
               {cities.data?.map((c) => (
                 <option key={c.id} value={String(c.id)}>

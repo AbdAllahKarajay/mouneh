@@ -7,6 +7,8 @@
  *        - The caller clears the zone when the city changes (register("city_id", { onChange })): a zone of another city
  *          is never kept (the API answers ZONE_CITY_MISMATCH).
  *        - A list that fails to load says so in its select; picking again retries.
+ *        - Each select is mounted again once its list arrives (key), so react-hook-form puts back a saved or restored
+ *          city / zone (an edited address): an uncontrolled select cannot show a value before its option exists.
  *        - `showFee`: each zone option ends with its delivery fee (event step).
  * @used-by shared/address/AddressForm, features/checkout EventInfoStep
  * @spec swagger /cities, /delivery-zones?city_id= · cascading-locations-handoff (2026-12-06)
@@ -36,7 +38,7 @@ export function CityZoneFields({ cityId, city, zone, cityError, zoneError, cityL
     <>
       <Field label={cityLabel} error={cityError}>
         {(ids) => (
-          <SelectField {...ids} {...city} onFocus={() => cities.isError && void cities.refetch()}>
+          <SelectField key={cities.isSuccess ? "ready" : "wait"} {...ids} {...city} onFocus={() => cities.isError && void cities.refetch()}>
             <option value="">{cities.isPending ? L.loading : cities.isError ? L.loadFailed : L.select}</option>
             {cities.data?.map((c) => (
               <option key={c.id} value={String(c.id)}>
@@ -48,7 +50,7 @@ export function CityZoneFields({ cityId, city, zone, cityError, zoneError, cityL
       </Field>
       <Field label={zoneLabel} error={zoneError}>
         {(ids) => (
-          <SelectField {...ids} {...zone} disabled={!cityId} onFocus={() => zones.isError && void zones.refetch()}>
+          <SelectField key={`${cityId}-${zones.isSuccess}`} {...ids} {...zone} disabled={!cityId} onFocus={() => zones.isError && void zones.refetch()}>
             <option value="">{zonePlaceholder}</option>
             {zones.data?.map((z) => (
               <option key={z.id} value={String(z.id)}>

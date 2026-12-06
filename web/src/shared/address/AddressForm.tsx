@@ -4,7 +4,8 @@
  * @purpose Adds or edits a saved address (swagger AddressInput).
  * @rules Sends exactly the Swagger AddressInput (contract 3.6.0): city_id + delivery_zone_id (CityZoneFields: the city first,
  *        then one of its zones; changing the city clears the zone), street (1–255, no other rule), phone (+963…),
- *        access_details (optional, ≤1000, omitted when empty), is_default. The free-text city is gone (the API refuses it).
+ *        access_details (optional, omitted when nothing is typed), is_default. Access details start with the picked zone,
+ *        fixed (PrefixedTextArea, Farah 2026-12-06): sent as «المنطقة، …»; editing a saved address shows only the rest. The free-text city is gone (the API refuses it).
  *        Figma's «اسم العنوان» and «حفظ العنوان واستخدامه لاحقاً» are left out: the API has no name field and every saved
  *        address is kept (ك1, ك2). 422 details go under their field; CITY_NOT_FOUND / ZONE_NOT_FOUND / ZONE_CITY_MISMATCH
  *        under the city or zone (the lists are refetched); 409 ADDRESS_LIMIT_REACHED is a general message.
@@ -23,11 +24,11 @@ import { toApiPhone, toLocalPhone } from "@/shared/lib/phone"
 import { useFormDraft } from "@/shared/lib/useFormDraft"
 import type { Address } from "@/shared/types/api"
 import { FormAlert, SubmitButton } from "@/shared/ui/feedback"
-import { Field, PhoneField, TextArea, TextField } from "@/shared/ui/form"
+import { Field, PhoneField, PrefixedTextArea, TextField } from "@/shared/ui/form"
 import { Notice } from "@/shared/ui/Notice"
 import { CityZoneFields } from "./CityZoneFields"
-import { useCityZones, useSaveAddress } from "./hooks"
-import { ADDRESS_LABELS as L, addressSchema, type AddressValues } from "./lib"
+import { useCityZones, useSaveAddress, useZones } from "./hooks"
+import { ADDRESS_LABELS as L, addressSchema, stripPlace, withPlace, zoneLabel, zoneOf, type AddressValues } from "./lib"
 
 const FIELDS = ["city_id", "delivery_zone_id", "street", "phone", "access_details", "is_default"] as const
 
@@ -43,6 +44,8 @@ export function AddressForm({ address, submitLabel, cancelLabel, onCancel, onSav
   const save = useSaveAddress()
   const { user } = useAuth()
   const [formError, setFormError] = useState<string | null>(null)
+  const allZones = useZones().data
+  const savedZone = address ? zoneOf(address, allZones) : undefined
   const form = useForm<AddressValues>({
     resolver: zodResolver(addressSchema),
     defaultValues: {
@@ -50,7 +53,7 @@ export function AddressForm({ address, submitLabel, cancelLabel, onCancel, onSav
       delivery_zone_id: address ? String(address.delivery_zone_id) : "",
       street: address?.street ?? "",
       phone: toLocalPhone(address ? address.phone : user?.phone),
-      access_details: address?.access_details ?? "",
+      access_details: stripPlace(address?.access_details ?? "", savedZone ? zoneLabel(savedZone.name) : ""),
       is_default: address?.is_default ?? false,
     },
   })
@@ -60,6 +63,7 @@ export function AddressForm({ address, submitLabel, cancelLabel, onCancel, onSav
   const cityId = useWatch({ control, name: "city_id" })
   const zoneId = useWatch({ control, name: "delivery_zone_id" })
   const zone = useCityZones(cityId).data?.find((z) => String(z.id) === zoneId)
+  const place = zone ? zoneLabel(zone.name) : ""
 
   const submit = handleSubmit(async (values) => {
     setFormError(null)
@@ -69,7 +73,7 @@ export function AddressForm({ address, submitLabel, cancelLabel, onCancel, onSav
         body: {
           ...values,
           phone: toApiPhone(values.phone),
-          access_details: values.access_details || undefined,
+          access_details: values.access_details ? withPlace(place, values.access_details) : undefined,
         },
       })
       forgetDraft()
@@ -110,7 +114,7 @@ export function AddressForm({ address, submitLabel, cancelLabel, onCancel, onSav
           {(ids) => <PhoneField {...ids} {...register("phone")} />}
         </Field>
         <Field label={L.access} error={errors.access_details?.message} className="sm:col-span-2">
-          {(ids) => <TextArea className="min-h-[76px]" {...ids} {...register("access_details")} />}
+          {(ids) => <PrefixedTextArea prefix={place} emptyPrefix={L.placeFirst} placeholder={L.accessDetail} {...ids} {...register("access_details")} />}
         </Field>
       </div>
       <label className="mt-4 flex w-fit cursor-pointer items-center gap-2.5 text-base leading-none font-light">

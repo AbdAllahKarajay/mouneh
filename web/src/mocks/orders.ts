@@ -3,7 +3,7 @@ import type { Schemas } from "@/api/contract"
 import { todayInDamascus } from "@/features/subscriptions/data"
 import { mockAccount } from "./auth"
 import { MOCK_PRODUCTS } from "./data/products"
-import { addresses, countries, methods, missing, mockError, nextId, orders, paginate, timestamp, unauthorized, zones } from "./support"
+import { addresses, cities, countries, methods, shippingCities, missing, mockError, nextId, orders, paginate, timestamp, unauthorized, zones } from "./support"
 
 const periods: Schemas["DeliveryPeriod"][] = [
   { id: "1", name: "الفترة الصباحية", start_time: "09:00", end_time: "12:00" },
@@ -26,6 +26,7 @@ function validate(request: Schemas["CheckoutRequest"], customerId: string) {
   }
 
   const { order_type, items, is_gift, gift, shipping, event, delivery_date, delivery_period_id } = request
+  const shippingCity = shippingCities.find(({ id, shipping_country_id }) => id === shipping?.shipping_city_id && shipping_country_id === shipping?.shipping_country_id)
   if (!items?.length || items.length > 100 || !["regular", "shipping", "event"].includes(order_type)) return invalid("items", "INVALID_ITEMS", "أضف منتجات إلى السلة واختر قناة طلب صالحة.")
   const lines: Schemas["OrderPreviewItem"][] = []
   let grandma: Schemas["GrandmaRef"] | undefined
@@ -35,14 +36,14 @@ function validate(request: Schemas["CheckoutRequest"], customerId: string) {
   for (const [index, { product_id, quantity }] of items.entries()) {
     const product = MOCK_PRODUCTS.find(({ id }) => id === product_id)
     if (!product || !product.channels[order_type] || !Number.isFinite(quantity) || quantity <= 0) return invalid(`items[${index}].product_id`, "PRODUCT_NOT_AVAILABLE", "راجع المنتج والكمية وقناة الطلب.")
-    if (product.availability === "unavailable" || (product.stock != null && quantity > product.stock) || /نفد/.test(shipping?.recipient_city ?? "")) {
+    if (product.availability === "unavailable" || (product.stock != null && quantity > product.stock) || /نفد/.test(shipping?.recipient_address ?? "")) {
       return invalid(`items[${index}].product_id`, "OUT_OF_STOCK", "الكمية المطلوبة غير متوفرة.")
     }
     if (grandma && grandma.id !== product.grandma.id) return invalid("items", "MULTIPLE_GRANDMAS", "يجب أن تكون منتجات الطلب من جدّة واحدة.")
     grandma = product.grandma
     longestLeadTime = Math.max(longestLeadTime, product.lead_time_days ?? 0)
     schedulingRequired ||= product.fulfillment_type === "made_to_order"
-    const unit_price = product.price + (/سعر/.test(shipping?.recipient_city ?? event?.event_address ?? "") ? 5000 : 0)
+    const unit_price = product.price + (/سعر/.test(shipping?.recipient_address ?? event?.event_address ?? "") ? 5000 : 0)
     lines.push({ product_id, name: product.name, quantity, unit_price, line_total: roundMoney(unit_price * quantity) })
   }
   if (!grandma) return invalid("items", "INVALID_ITEMS", "أضف منتجات إلى السلة.")
@@ -71,7 +72,7 @@ function validate(request: Schemas["CheckoutRequest"], customerId: string) {
   } else if (request.address_id || delivery_date || delivery_period_id) {
     return invalid("address_id", "INVALID_ADDRESS", "هذه القناة تستخدم بيانات التوصيل الخاصة بها.")
   }
-  if (order_type === "shipping" && (!country || !shipping?.recipient_city || !shipping.recipient_name || !shipping.recipient_phone ||
+  if (order_type === "shipping" && (!country || !shippingCity || !shipping || !shipping.recipient_name || !shipping.recipient_phone ||
     !shipping.recipient_address || !shipping.preferred_send_date || shipping.preferred_send_date < earliest)) {
     return invalid("shipping", "INVALID_SHIPPING", "راجع بيانات الشحن وتاريخ الإرسال.")
   }
@@ -99,8 +100,16 @@ function summarize(order: Schemas["Order"]): Schemas["OrderSummary"] {
 
 export const orderHandlers = [
   http.get("/api/v1/settings/public", () => HttpResponse.json<Schemas["PublicSettings"]>({ platform_name: "مونة الجدّات", currency: "SYP" })),
-  http.get("/api/v1/delivery-zones", () => HttpResponse.json(zones)),
+  http.get("/api/v1/cities", () => HttpResponse.json(cities)),
+  http.get("/api/v1/delivery-zones", ({ request }) => {
+    const cityId = new URL(request.url).searchParams.get("city_id")
+    return HttpResponse.json(cityId ? zones.filter(({ city_id }) => city_id === cityId) : zones)
+  }),
   http.get("/api/v1/shipping-countries", () => HttpResponse.json(countries)),
+  http.get("/api/v1/shipping-countries/:id/cities", ({ params }) =>
+    countries.some(({ id, is_active }) => id === params.id && is_active)
+      ? HttpResponse.json(shippingCities.filter(({ shipping_country_id }) => shipping_country_id === params.id))
+      : mockError(404, "SHIPPING_COUNTRY_NOT_FOUND", "بلد الشحن غير موجود.")),
   http.get("/api/v1/payment-methods", () => HttpResponse.json(methods)),
   http.get("/api/v1/delivery/availability", ({ request }) => {
     const params = new URL(request.url).searchParams
@@ -151,7 +160,9 @@ export const orderHandlers = [
       id, order_type: body.order_type, is_scheduled: preview.is_scheduled, is_gift: body.is_gift, grandma: preview.grandma,
       status: "pending", payment_status: "unpaid", payment_method: method, payment_transactions: [], refunds: [],
       address: address ?? null, delivery_period: preview.delivery_period, delivery_date: preview.delivery_date,
-      shipping: body.shipping && country ? { ...body.shipping, shipping_country: country } : null,
+      shipping: body.shipping && country
+        ? { ...body.shipping, shipping_country: country, recipient_city: shippingCities.find(({ id }) => id === body.shipping?.shipping_city_id)?.name ?? "" }
+        : null,
       event: body.event && eventZone ? { ...body.event, delivery_zone: eventZone } : null,
       gift: body.gift ? { ...body.gift, recipient_delivery_zone: giftZone } : null,
       items: preview.items.map(({ product_id, name, quantity, unit_price }) => ({ id: nextId(), product_id, product_name: name, quantity, unit_price, can_review: false, review: null })),

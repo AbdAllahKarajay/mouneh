@@ -108,7 +108,6 @@ export function AddressesPage() {
         wide
       >
         <AddressForm
-          zones={zones.data ?? []}
           address={dialog?.kind === "edit" ? dialog.address : undefined}
           submitLabel={L.save}
           cancelLabel={ACCOUNT_LABELS.dialogs.cancel}

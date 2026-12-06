@@ -303,7 +303,7 @@ await test("client methods, authorization, payloads and response shapes through 
     assert.equal((await account.verifyPhoneChange({ phone, code: otp })).phone, phone)
     await account.requestPhoneChange({ phone: demo.phone })
     await account.verifyPhoneChange({ phone: demo.phone, code: otp })
-    const input = { city: "دمشق", street: "الشارع الأول", phone, delivery_zone_id: "1", is_default: false }
+    const input = { city_id: "1", street: "الشارع الأول", phone, delivery_zone_id: "1", is_default: false }
     const address = await account.createMyAddress(input)
     assert.equal((await account.getMyAddress(address.id)).street, input.street)
     await account.updateMyAddress(address.id, { ...input, street: "الشارع الثاني" })
@@ -411,7 +411,7 @@ await test("client methods, authorization, payloads and response shapes through 
     assert.equal((await ordersApi.getMyOrder(order.id)).items[0].review?.id, review.id)
 
     const shipping: Schemas["CheckoutRequest"] = { order_type: "shipping", items: regular.items, is_gift: true,
-      shipping: { shipping_country_id: "1", recipient_city: "بيروت", recipient_name: "نور", recipient_phone: "+96112345678", recipient_address: "شارع المدينة", preferred_send_date: day },
+      shipping: { shipping_country_id: "1", shipping_city_id: "1", recipient_name: "نور", recipient_phone: "+96112345678", recipient_address: "شارع المدينة", preferred_send_date: day },
       gift: { wrapping_type: "تجريبي", hide_sender: true },
     }
     const shipQuote = await checkout.previewOrder(shipping)

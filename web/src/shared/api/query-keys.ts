@@ -18,7 +18,11 @@ export function normalizeParams(params: Params): Params {
 
 export const queryKeys = {
   zones: ["zones"] as const,
+  /** Zones of one city (GET /delivery-zones?city_id=), under "zones" so a refused zone refreshes them too. */
+  cityZones: (cityId: string) => ["zones", "city", cityId] as const,
+  cities: ["cities"] as const,
   countries: ["checkout", "countries"] as const,
+  shippingCities: (countryId: string) => ["checkout", "countries", countryId, "cities"] as const,
   paymentMethods: ["checkout", "payment-methods"] as const,
   availability: (productIds: string[]) => ["checkout", "availability", ...[...productIds].sort()] as const,
   payment: (id: string | null, user: UserId) => ["checkout", "payment", user, id] as const,

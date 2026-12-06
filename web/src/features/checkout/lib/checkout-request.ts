@@ -6,9 +6,14 @@
  *        - shipping / event: their own object only; no address_id, no scheduling fields; event is never a gift.
  *        - gift on shipping omits the recipient fields (the API refuses them): the recipient is in `shipping`. Empty optional texts are omitted.
  *        - payment_method_id is not part of the preview; it is added on POST /orders only.
+ *        - Contract 3.6.0: shipping sends shipping_city_id, never recipient_city; event and gift send only their zone id
+ *          (the city picked to filter zones stays in the browser). Each object is built field by field: the API refuses
+ *          any field it does not know (forbidNonWhitelisted).
+ *        - Address texts = the fixed place + what was typed (withPlace): «لبنان، بيروت، …», «دمشق - وسط المدينة، …».
  * @spec swagger CheckoutRequest · concept §5, §7, §8
  */
 import type { CartItem, CartSchedule } from "@/shared/cart"
+import { withPlace } from "@/shared/address/lib"
 import { toApiPhone } from "@/shared/lib/phone"
 import type { Address, CheckoutRequest, OrderType, PaymentMethod } from "@/shared/types/api"
 import type { EventDateValues, EventInfoValues, GiftValues, ShippingDateValues, ShippingInfoValues } from "../schemas"
@@ -55,7 +60,7 @@ function giftDetail(gift: GiftValues, orderType: OrderType): CheckoutRequest["gi
     recipient_name: gift.recipient_name,
     recipient_phone: toApiPhone(gift.recipient_phone),
     recipient_delivery_zone_id: gift.recipient_delivery_zone_id,
-    recipient_address: gift.recipient_address,
+    recipient_address: withPlace(gift.address_place, gift.recipient_address),
   }
 }
 
@@ -77,20 +82,28 @@ export function buildCheckoutRequest(orderType: OrderType, items: CartItem[], dr
     }
   }
   if (orderType === "shipping" && draft.shippingInfo && draft.shippingDate) {
+    const info = draft.shippingInfo
     request.shipping = {
-      ...draft.shippingInfo,
-      recipient_phone: toApiPhone(draft.shippingInfo.recipient_phone),
+      shipping_country_id: info.shipping_country_id,
+      shipping_city_id: info.shipping_city_id,
+      recipient_name: info.recipient_name,
+      recipient_phone: toApiPhone(info.recipient_phone),
+      recipient_address: withPlace(info.address_place, info.recipient_address),
       preferred_send_date: draft.shippingDate.preferred_send_date,
       shipping_notes: optional(draft.shippingDate.shipping_notes),
     }
   }
   if (orderType === "event" && draft.eventInfo && draft.eventDate) {
+    const info = draft.eventInfo
     request.event = {
-      ...draft.eventInfo,
-      ...draft.eventDate,
-      guests_count: Number(draft.eventInfo.guests_count),
-      contact_phone: toApiPhone(draft.eventInfo.contact_phone),
-      special_notes: optional(draft.eventInfo.special_notes),
+      event_type: info.event_type,
+      event_date: draft.eventDate.event_date,
+      event_time: draft.eventDate.event_time,
+      guests_count: Number(info.guests_count),
+      delivery_zone_id: info.delivery_zone_id,
+      event_address: withPlace(info.address_place, info.event_address),
+      contact_phone: toApiPhone(info.contact_phone),
+      special_notes: optional(info.special_notes),
     }
   }
   return request

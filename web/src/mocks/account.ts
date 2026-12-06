@@ -1,12 +1,12 @@
 import { http, HttpResponse, type PathParams } from "msw"
 import type { Schemas } from "@/api/contract"
 import { invalidCode, mockAccount, mockOtp, otpSent, phoneChanges } from "./auth"
-import { addresses, missing, mockError, nextId, paginate, timestamp, unauthorized, zones } from "./support"
+import { addresses, cities, missing, mockError, nextId, paginate, timestamp, unauthorized, zones } from "./support"
 
 export const notifications = new Map<string, Schemas["Notification"][]>()
 
 function addressData(input: Schemas["AddressInput"], existing?: Schemas["Address"]): Schemas["Address"] {
-  return { ...input, id: existing?.id ?? nextId(), delivery_zone: zones.find(({ id }) => id === input.delivery_zone_id), created_at: existing?.created_at ?? timestamp(), updated_at: timestamp() }
+  return { ...input, city: cities.find(({ id }) => id === input.city_id)?.name ?? "", id: existing?.id ?? nextId(), delivery_zone: zones.find(({ id }) => id === input.delivery_zone_id), created_at: existing?.created_at ?? timestamp(), updated_at: timestamp() }
 }
 
 function saveAddress(userId: string, address: Schemas["Address"]) {
@@ -65,7 +65,9 @@ export const accountHandlers = [
     const count = addresses.get(account.user.id)?.length ?? 0
     if (count >= 5) return mockError(409, "ADDRESS_LIMIT_REACHED", "يمكن حفظ خمسة عناوين.")
     const input = await request.json()
+    if (!cities.some(({ id }) => id === input.city_id)) return mockError(422, "CITY_NOT_FOUND", "المدينة غير متاحة.", "city_id")
     if (!zones.some(({ id }) => id === input.delivery_zone_id)) return mockError(422, "VALIDATION_ERROR", "اختر منطقة توصيل.", "delivery_zone_id")
+    if (zones.find(({ id }) => id === input.delivery_zone_id)?.city_id !== input.city_id) return mockError(422, "ZONE_CITY_MISMATCH", "المنطقة لا تتبع المدينة المختارة.", "delivery_zone_id")
     const address = addressData(input)
     saveAddress(account.user.id, address)
     return HttpResponse.json(address, { status: 201 })
@@ -82,7 +84,9 @@ export const accountHandlers = [
     const address = addresses.get(account.user.id)?.find(({ id }) => id === params.addressId)
     if (!address) return missing()
     const input = await request.json()
+    if (!cities.some(({ id }) => id === input.city_id)) return mockError(422, "CITY_NOT_FOUND", "المدينة غير متاحة.", "city_id")
     if (!zones.some(({ id }) => id === input.delivery_zone_id)) return mockError(422, "VALIDATION_ERROR", "اختر منطقة توصيل.", "delivery_zone_id")
+    if (zones.find(({ id }) => id === input.delivery_zone_id)?.city_id !== input.city_id) return mockError(422, "ZONE_CITY_MISMATCH", "المنطقة لا تتبع المدينة المختارة.", "delivery_zone_id")
     const updated = addressData(input, address)
     saveAddress(account.user.id, updated)
     return HttpResponse.json(updated)

@@ -42,7 +42,7 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
   const [draft, setDraft] = useState<CheckoutDraft>(() => {
     const shippingCountryId = useCartStore.getState().shippingCountryId
     const shippingInfo = orderType === "shipping" && shippingCountryId
-      ? { shipping_country_id: shippingCountryId, recipient_city: "", recipient_name: "", recipient_phone: "", recipient_address: "" }
+      ? { shipping_country_id: shippingCountryId, shipping_city_id: "", recipient_city: "", recipient_name: "", recipient_phone: "", recipient_address: "", address_place: "" }
       : null
     return { ...EMPTY_DRAFT, schedule: cart.schedule ?? null, shippingInfo }
   })

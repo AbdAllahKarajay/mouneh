@@ -5,6 +5,8 @@
  * @data useCheckout (state, preview, order), reference queries for fee labels
  * @rules regular = address → slot → gift → payment → review · shipping = recipient → send date → gift → payment → review ·
  *        event = event info → date/time → (no gift) → payment → review. When `placed`, every step shows as done.
+ *        Contract 3.6.0: the delivery texts show the full address (fixed place + typed detail); the gift of a regular order
+ *        gets the address picked in step 1 (its zone and the start of its address).
  *        Motion: an opened step rises in, or drops in after «تعديل» (useWentBack); the scroll to it is instant under
  *        reduced motion.
  *        Electronic payment: the card from PaymentStep is kept in this component's state only (never sent, never
@@ -20,7 +22,7 @@ import { FormAlert } from "@/shared/ui/feedback"
 import { QueryGate } from "@/shared/ui/QueryGate"
 import { useAddresses, useZones } from "@/shared/address/hooks"
 import { useCartStore } from "@/shared/cart/cart-store"
-import { zoneOf } from "@/shared/address/lib"
+import { withPlace, zoneOf } from "@/shared/address/lib"
 import { Skeleton, SkeletonScreen } from "@/shared/ui/Skeleton"
 import { useAvailability, useCountries } from "../hooks/queries"
 import { useCheckout } from "../hooks/useCheckout"
@@ -76,10 +78,10 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
 
   const deliveryText = {
     regular: gift
-      ? [gift.recipient_name, giftZone?.name, gift.recipient_address].filter(Boolean).join(" · ")
+      ? [gift.recipient_name, withPlace(gift.address_place, gift.recipient_address)].filter(Boolean).join(" · ")
       : [addressZone?.name, address?.city, address?.street].filter(Boolean).join(" · "),
-    shipping: [country?.name, shippingInfo?.recipient_city, shippingInfo?.recipient_address].filter(Boolean).join(" · "),
-    event: [eventZone?.name, eventInfo?.event_address].filter(Boolean).join(" · "),
+    shipping: shippingInfo ? withPlace(shippingInfo.address_place, shippingInfo.recipient_address) : "",
+    event: eventInfo ? withPlace(eventInfo.address_place, eventInfo.event_address) : "",
   }[orderType]
   const dateText = {
     regular: slot,
@@ -120,6 +122,7 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
       return (
         <GiftStep
           value={gift}
+          address={orderType === "regular" ? address : null}
           shippingRecipient={
             orderType === "shipping"
               ? `${shippingInfo?.recipient_name} · ${[shippingInfo?.recipient_city, country?.name].filter(Boolean).join("، ")}`
@@ -267,7 +270,9 @@ export function CheckoutFlow({ orderType, items, placed, onPlaced }: CheckoutFlo
 
 const EMPTY_SHIPPING = {
   shipping_country_id: "",
+  shipping_city_id: "",
   recipient_city: "",
+  address_place: "",
   recipient_name: "",
   recipient_phone: "",
   recipient_address: "",
@@ -277,8 +282,10 @@ const EMPTY_EVENT = {
   event_type: "other" as const,
   guests_count: "",
   contact_phone: "",
+  city_id: "",
   delivery_zone_id: "",
   event_address: "",
+  address_place: "",
   special_notes: "",
 }
 

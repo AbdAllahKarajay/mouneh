@@ -1,11 +1,14 @@
 /**
- * @component Field, TextField, PasswordField, PhoneField, TextArea, SelectField, Switch, RadioDot
+ * @component Field, TextField, PrefixedField, PasswordField, PhoneField, TextArea, SelectField, Switch, RadioDot
  * @module shared/ui
  * @purpose Figma checkout form controls: label (Regular 18) + 52px field (radius 10, 1px --b-stroke, --b-field) + field error.
  * @rules - Uncontrolled, wired with react-hook-form `register` (ref passed as a prop, React 19).
  *        - Focus border brand-orange, invalid border burgundy (not designed; same choice as the auth screens, ف5).
  *        - Switch: olive when on, knob at the end side when on (left in RTL, as drawn in Figma).
  *        - PhoneField only lets a phone number be typed (shared/lib/phone).
+ *        - PrefixedField: an address text whose start is fixed (the city and zone, or the country and city, picked above):
+ *          it shows inside the field at the inline start and cannot be erased; only what follows is typed. The caller
+ *          joins the two when it sends (shared/address withPlace). With no place yet it shows `emptyPrefix`.
  *        - PasswordField: the eye at the inline end shows / hides the password (crossed eye while hidden), burgundy, as
  *          in the auth screens; the caller gives the two button labels.
  *        - Motion: field errors rise in; the Switch knob slides (inline end when on, RTL aware); the radio dot grows in.
@@ -50,6 +53,34 @@ export function Field({ label, error, className, children }: FieldProps) {
 
 export function TextField({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(control, "h-[52px]", className)} {...props} />
+}
+
+type PrefixedFieldProps = ComponentProps<"input"> & { prefix: string; emptyPrefix?: string }
+
+export function PrefixedField({ prefix, emptyPrefix, className, ...props }: PrefixedFieldProps) {
+  const shown = prefix || emptyPrefix
+  return (
+    <div
+      className={cn(
+        control,
+        "flex h-[52px] items-center gap-2 px-0 ps-4 focus-within:border-brand-orange has-[input[aria-invalid=true]]:border-brand-burgundy",
+        className,
+      )}
+    >
+      {shown && (
+        <span
+          title={shown}
+          className={cn(
+            "max-w-[55%] shrink-0 truncate border-e border-(--b-stroke) pe-2 text-base font-normal",
+            prefix ? "text-brand-burgundy" : "text-(--b-text-subtle)/70",
+          )}
+        >
+          {prefix ? `${prefix}،` : shown}
+        </span>
+      )}
+      <input className="h-full min-w-0 flex-1 bg-transparent pe-4 outline-none placeholder:text-(--b-text-subtle)/60" {...props} />
+    </div>
+  )
 }
 
 type PasswordFieldProps = Omit<ComponentProps<"input">, "type"> & { showLabel: string; hideLabel: string }

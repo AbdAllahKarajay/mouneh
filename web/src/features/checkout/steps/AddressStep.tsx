@@ -50,7 +50,6 @@ function AddressPicker({ selected: current, adding, onAddingChange: setAdding, o
   if (adding) {
     return (
       <AddressForm
-        zones={zones}
         submitLabel={L.save}
         cancelLabel={L.back}
         onCancel={() => setAdding(false)}

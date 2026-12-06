@@ -7,7 +7,7 @@ const FLOW: OrderStatus[] = ["pending", "confirmed", "preparing", "ready", "out_
 const CASH: PaymentMethod = { id: "cash", name: "الدفع عند الاستلام", type: "cash_on_delivery", is_active: true }
 const CARD: PaymentMethod = { id: "electronic", name: "دفع إلكتروني", type: "electronic", is_active: true }
 const PERIOD = { id: "1", name: null, start_time: "09:00", end_time: "13:00" }
-const zone = { id: "1", name: "المزة", fee: 15000, is_active: true }
+const zone = { id: "1", name: "المزة", fee: 15000, is_active: true, city_id: "1" }
 
 const at = (hoursAgo: number) => new Date(Date.now() - hoursAgo * 3_600_000).toISOString()
 
@@ -115,6 +115,7 @@ export const mockOrders: Order[] = [
     delivery_period: null,
     shipping: {
       shipping_country: { id: "1", name: "ألمانيا", fee: 150000, is_active: true },
+      shipping_city_id: null,
       recipient_city: "برلين",
       recipient_name: "سارة محمد",
       recipient_phone: "+4917612345678",

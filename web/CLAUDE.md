@@ -11,7 +11,7 @@
 
 ## المصادر
 - `docs/concept.md` — المتطلبات (الفهرس في الخطة §6.0؛ اقرأ القسم المطلوب فقط).
-- `docs/api/swagger.yaml` (v3.5.0، **المرجع الوحيد**؛ `docs/swagger.yaml` v3.0.0 قديم لـ A — تجاهله) — لا تقرأه كاملاً ولا تعدّله. ابدأ بـ `docs/api/ENDPOINTS.md` (مولَّد: `python -I docs/api/gen-endpoints-index.py`) ثم `sed -n 'L,+60p'`.
+- `docs/api/swagger.yaml` (v3.6.0، **المرجع الوحيد**؛ `docs/swagger.yaml` v3.0.0 قديم لـ A — تجاهله) — لا تقرأه كاملاً ولا تعدّله. ابدأ بـ `docs/api/ENDPOINTS.md` (مولَّد: `python -I docs/api/gen-endpoints-index.py`) ثم `sed -n 'L,+60p'`.
 - `docs/reference-admin/` — قالب طريقة العمل فقط.
 - **Figma هو التصميم المرجعي:** نفّذه كما هو. **ملف Figma قراءة فقط** — لا تحرير، لا كتابة، لا سحب، لا حذف، لا تعليق، لا تغيير متغيرات.
 - الأولوية: concept > تقسيم العمل > Swagger > Figma > الخطة. **التعارض لا يُحل ذاتياً:** يُكتب في §12 ويُرفع لـ Farah.
@@ -55,6 +55,7 @@
 - **أضف إلى السلة:** أزرار A تستدعي `useAddToCart().add(id)`؛ الرسائل والتعارض في `CartFeedback` (داخل HeaderActions). منتجات A الوهمية عبر `dev-mock-product.ts` بالتطوير فقط.
 - **2026-12-03 (Swagger 3.5.0، `feat/web-account-figma-update`):** تفاصيل الاشتراك ونوافذ (تسجيل الخروج، طلب إلغاء الاشتراك، نجاح الإرسال) حسب Figma؛ هدية الشحن مسموحة؛ الموعد إلزامي مع «يُحضَّر عند الطلب»؛ الدفع mock و`payment_url` = null بلا صفحة عودة. بيانات الـ mock صارت في `src/mocks/*` (A).
 - **2026-12-05 (Realtime):** سوكيت الإشعارات (`/notifications`) وحالة الطلب (`/orders`) حسب `docs/api/REALTIME.md` بمكتبة `socket.io-client` (موافقة فرح). الكود `shared/realtime/` + `useOrderLive`؛ مطفأ مع MSW أو `VITE_REALTIME=false`، والـ polling احتياط. نداءات `/me/notifications` للعميل فقط.
+- **2026-12-06 (عقد 3.6.0، المدن المتتالية):** المدينة ← المنطقة (`shared/address/CityZoneFields`) بالعنوان والمناسبة، البلد ← المدينة بالشحن، هدية الطلب العادي تاخد منطقة عنوان الخطوة الأولى، وأول نص العنوان ثابت (`PrefixedField` + `withPlace`). الطلب يُبنى حقلاً حقلاً (الباك يرفض أي حقل زائد).
 - **التالي:** باقي ردود الباك، ثم قرارات ك1–ك11 وط1–ط6 (الخطة §12)، ثم التجربة على الباك الحقيقي.
 - **التجربة:** MSW لا يعمل في متصفح Claude المدمج (Service Worker) — جرّب في Chrome على `localhost:5173`.
 - **lint:** 3 أخطاء قائمة في `components/ui` (ملفات A) — ليست من B.

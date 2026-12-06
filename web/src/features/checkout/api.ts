@@ -16,6 +16,11 @@ export function listShippingCountries(signal?: AbortSignal) {
   return request<"listShippingCountries">("get", "/shipping-countries", { signal })
 }
 
+/** Active shipping cities of one country (contract 3.6.0). Unknown or inactive country: 404 SHIPPING_COUNTRY_NOT_FOUND. */
+export function listShippingCities(countryId: Id, signal?: AbortSignal) {
+  return request<"listShippingCountryCities">("get", `/shipping-countries/${encodeURIComponent(countryId)}/cities`, { signal })
+}
+
 export function listPaymentMethods(signal?: AbortSignal) {
   return request<"listPaymentMethods">("get", "/payment-methods", { signal })
 }
@@ -42,6 +47,7 @@ export function previewOrder(data: Body<"previewOrder">) {
 
 export const checkoutApi = {
   countries: listShippingCountries,
+  shippingCities: listShippingCities,
   paymentMethods: listPaymentMethods,
   availability: getCartDeliveryAvailability,
   grandma: getGrandma,

@@ -3,25 +3,26 @@
  * @feature checkout
  * @purpose Event order: step 1 type / guests / phone / zone + address / notes, step 2 event date and time.
  * @rules - Motion: event types arrive one by one (m-cascade); the picked one settles in softly (m-select).
- *        - Figma has one «عنوان وموقع المناسبة (منطقة خدمة)» field; the API needs delivery_zone_id + event_address, so the
- *          zone is a select next to it (ك5).
+ *        - Figma has one «عنوان وموقع المناسبة (منطقة خدمة)» field; the API needs delivery_zone_id + event_address (ك5).
+ *          Contract 3.6.0: city → zone (CityZoneFields, the zone cleared when the city changes; only the zone id is sent),
+ *          then the address, whose start is the picked zone, fixed (PrefixedField); the rest is typed.
  *        - A date before the earliest one (longest lead time) opens the designed «الموعد غير متاح» popup.
  *        - Event selections survive a refresh. Contact details and notes stay in memory.
- * @data GET /delivery-zones, GET /delivery/availability (min_date)
+ * @data GET /cities, GET /delivery-zones?city_id=, GET /delivery/availability (min_date)
  * @used-by CheckoutFlow
  * @spec concept §5-ج, §8 · swagger EventDetailInput · Figma «إتمام طلب مناسبة»
  */
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useCheckoutFormDraft } from "../lib/checkout-draft"
-import { useForm } from "react-hook-form"
-import { formatDay, formatMoney, today } from "@/shared/lib/format"
-import type { DeliveryZone, EventType } from "@/shared/types/api"
-import { Field, PhoneField, SelectField, TextField } from "@/shared/ui/form"
+import { useForm, useWatch } from "react-hook-form"
+import { formatDay, today } from "@/shared/lib/format"
+import type { EventType } from "@/shared/types/api"
+import { Field, PhoneField, PrefixedField, TextField } from "@/shared/ui/form"
 import { Notice } from "@/shared/ui/Notice"
-import { QueryGate } from "@/shared/ui/QueryGate"
 import { ContinueButton } from "../components/StepCard"
-import { useZones } from "@/shared/address/hooks"
-import { SkeletonFields } from "@/shared/ui/Skeleton"
+import { CityZoneFields } from "@/shared/address/CityZoneFields"
+import { useCityZones } from "@/shared/address/hooks"
+import { zoneLabel } from "@/shared/address/lib"
 import { CHECKOUT_LABELS, EVENT_TYPE_LABELS, leadDays } from "../labels"
 import { eventDateSchema, eventInfoSchema, type EventDateValues, type EventInfoValues } from "../schemas"
 
@@ -33,27 +34,29 @@ type InfoProps = {
   onSubmit: (values: EventInfoValues) => void
 }
 
-export function EventInfoStep(props: InfoProps) {
-  const zones = useZones()
-  return <QueryGate queries={[zones]} skeleton={<SkeletonFields count={4} />}>{() => <InfoForm {...props} zones={zones.data ?? []} />}</QueryGate>
-}
-
-function InfoForm({ value, onZone, onSubmit, zones }: InfoProps & { zones: DeliveryZone[] }) {
+export function EventInfoStep({ value, onZone, onSubmit }: InfoProps) {
   const infoForm = useForm<EventInfoValues>({
     resolver: zodResolver(eventInfoSchema),
     defaultValues: value ?? {
       guests_count: "",
       contact_phone: "",
+      city_id: "",
       delivery_zone_id: "",
       event_address: "",
+      address_place: "",
       special_notes: "",
     },
   })
-  const { register, handleSubmit, formState } = infoForm
-  useCheckoutFormDraft("event-info", infoForm, ["event_type", "guests_count", "delivery_zone_id"])
+  const { register, handleSubmit, setValue, control, formState } = infoForm
+  useCheckoutFormDraft("event-info", infoForm, ["event_type", "guests_count", "city_id", "delivery_zone_id"])
   const { errors } = formState
+  const cityId = useWatch({ control, name: "city_id" })
+  const zoneId = useWatch({ control, name: "delivery_zone_id" })
+  const zone = useCityZones(cityId).data?.find((z) => String(z.id) === zoneId)
+  const place = zone ? zoneLabel(zone.name) : ""
+  const submit = handleSubmit((values) => onSubmit({ ...values, address_place: place }))
   return (
-    <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
+    <form noValidate onSubmit={(event) => void submit(event)}>
       <fieldset aria-describedby={errors.event_type ? "event-type-error" : undefined}>
         <legend className="text-lg leading-[22px] font-normal">{L.type}</legend>
         <div className="m-cascade mt-3 flex flex-wrap gap-2.5">
@@ -80,20 +83,22 @@ function InfoForm({ value, onZone, onSubmit, zones }: InfoProps & { zones: Deliv
         <Field label={L.phone} error={errors.contact_phone?.message}>
           {(ids) => <PhoneField {...ids} {...register("contact_phone")} />}
         </Field>
-        <Field label={L.address} error={errors.event_address?.message}>
-          {(ids) => <TextField {...ids} {...register("event_address")} />}
-        </Field>
-        <Field label={L.zone} error={errors.delivery_zone_id?.message}>
-          {(ids) => (
-            <SelectField {...ids} {...register("delivery_zone_id", { onChange: (e) => onZone(e.target.value) })}>
-              <option value="">{CHECKOUT_LABELS.select}</option>
-              {zones.map((z) => (
-                <option key={z.id} value={String(z.id)}>
-                  {z.name} · {formatMoney(z.fee)}
-                </option>
-              ))}
-            </SelectField>
-          )}
+        <CityZoneFields
+          showFee
+          cityId={cityId}
+          city={register("city_id", {
+            onChange: () => {
+              setValue("delivery_zone_id", "")
+              onZone("")
+            },
+          })}
+          zone={register("delivery_zone_id", { onChange: (e) => onZone(e.target.value) })}
+          cityError={errors.city_id?.message}
+          zoneError={errors.delivery_zone_id?.message}
+          zoneLabel={L.zone}
+        />
+        <Field label={L.address} error={errors.event_address?.message} className="sm:col-span-2">
+          {(ids) => <PrefixedField prefix={place} emptyPrefix={L.placeFirst} placeholder={L.addressDetail} {...ids} {...register("event_address")} />}
         </Field>
         <Field label={L.notes} error={errors.special_notes?.message} className="sm:col-span-2">
           {(ids) => <TextField {...ids} {...register("special_notes")} />}

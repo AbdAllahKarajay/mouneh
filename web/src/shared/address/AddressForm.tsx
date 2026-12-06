@@ -2,10 +2,12 @@
  * @component AddressForm, ZoneSentence
  * @module shared/address
  * @purpose Adds or edits a saved address (swagger AddressInput).
- * @rules Sends exactly the Swagger AddressInput: delivery_zone_id, city (1–100), street (1–255), phone (6–20, +963…),
- *        access_details (optional, ≤1000, omitted when empty), is_default.
+ * @rules Sends exactly the Swagger AddressInput (contract 3.6.0): city_id + delivery_zone_id (CityZoneFields: the city first,
+ *        then one of its zones; changing the city clears the zone), street (1–255, no other rule), phone (+963…),
+ *        access_details (optional, ≤1000, omitted when empty), is_default. The free-text city is gone (the API refuses it).
  *        Figma's «اسم العنوان» and «حفظ العنوان واستخدامه لاحقاً» are left out: the API has no name field and every saved
- *        address is kept (ك1, ك2). 422 details go under their field; 409 ADDRESS_LIMIT_REACHED is a general message.
+ *        address is kept (ك1, ك2). 422 details go under their field; CITY_NOT_FOUND / ZONE_NOT_FOUND / ZONE_CITY_MISMATCH
+ *        under the city or zone (the lists are refetched); 409 ADDRESS_LIMIT_REACHED is a general message.
  *        - A new address starts with the account's phone, which the customer may keep or change.
  *        - What is typed survives a refresh (useFormDraft) until it is saved or cancelled.
  * @used-by checkout AddressStep, account AddressDialog
@@ -19,17 +21,17 @@ import { formatMoney } from "@/shared/lib/format"
 import { useAuth } from "@/shared/auth"
 import { toApiPhone, toLocalPhone } from "@/shared/lib/phone"
 import { useFormDraft } from "@/shared/lib/useFormDraft"
-import type { Address, DeliveryZone } from "@/shared/types/api"
+import type { Address } from "@/shared/types/api"
 import { FormAlert, SubmitButton } from "@/shared/ui/feedback"
-import { Field, PhoneField, SelectField, TextArea, TextField } from "@/shared/ui/form"
+import { Field, PhoneField, TextArea, TextField } from "@/shared/ui/form"
 import { Notice } from "@/shared/ui/Notice"
-import { useSaveAddress } from "./hooks"
+import { CityZoneFields } from "./CityZoneFields"
+import { useCityZones, useSaveAddress } from "./hooks"
 import { ADDRESS_LABELS as L, addressSchema, type AddressValues } from "./lib"
 
-const FIELDS = ["delivery_zone_id", "city", "street", "phone", "access_details", "is_default"] as const
+const FIELDS = ["city_id", "delivery_zone_id", "street", "phone", "access_details", "is_default"] as const
 
 type AddressFormProps = {
-  zones: DeliveryZone[]
   address?: Address
   submitLabel: string
   cancelLabel: string
@@ -37,26 +39,27 @@ type AddressFormProps = {
   onSaved: (address: Address) => void
 }
 
-export function AddressForm({ zones, address, submitLabel, cancelLabel, onCancel, onSaved }: AddressFormProps) {
+export function AddressForm({ address, submitLabel, cancelLabel, onCancel, onSaved }: AddressFormProps) {
   const save = useSaveAddress()
   const { user } = useAuth()
   const [formError, setFormError] = useState<string | null>(null)
   const form = useForm<AddressValues>({
     resolver: zodResolver(addressSchema),
     defaultValues: {
+      city_id: address?.city_id ? String(address.city_id) : "",
       delivery_zone_id: address ? String(address.delivery_zone_id) : "",
-      city: address?.city ?? "",
       street: address?.street ?? "",
       phone: toLocalPhone(address ? address.phone : user?.phone),
       access_details: address?.access_details ?? "",
       is_default: address?.is_default ?? false,
     },
   })
-  const { register, handleSubmit, setError, control, formState } = form
-  const forgetDraft = useFormDraft(address ? `address.${address.id}` : "address.new", form, { fields: ["delivery_zone_id", "is_default"] })
+  const { register, handleSubmit, setError, setValue, control, formState } = form
+  const forgetDraft = useFormDraft(address ? `address.${address.id}` : "address.new", form, { fields: ["city_id", "delivery_zone_id", "is_default"] })
   const { errors, isSubmitting } = formState
+  const cityId = useWatch({ control, name: "city_id" })
   const zoneId = useWatch({ control, name: "delivery_zone_id" })
-  const zone = zones.find((z) => String(z.id) === zoneId)
+  const zone = useCityZones(cityId).data?.find((z) => String(z.id) === zoneId)
 
   const submit = handleSubmit(async (values) => {
     setFormError(null)
@@ -75,7 +78,14 @@ export function AddressForm({ zones, address, submitLabel, cancelLabel, onCancel
       const e = toApiError(err)
       const fields = e.details.flatMap((d) => FIELDS.filter((f) => f === d.field))
       fields.forEach((f) => setError(f, { message: L.invalid }))
-      if (e.isValidation && e.details.length === 0) {
+      if (e.code === "CITY_NOT_FOUND") {
+        setValue("city_id", "")
+        setValue("delivery_zone_id", "")
+        setError("city_id", { message: L.cityRefused })
+      } else if (e.code === "ZONE_CITY_MISMATCH" || e.code === "ZONE_NOT_FOUND") {
+        setValue("delivery_zone_id", "")
+        setError("delivery_zone_id", { message: e.code === "ZONE_CITY_MISMATCH" ? L.zoneMismatch : L.zoneRefused })
+      } else if (e.isValidation && e.details.length === 0) {
         setError("delivery_zone_id", { message: L.zoneRefused }) // the backend sends no details for an inactive zone
       } else if (fields.length === 0) {
         setFormError(e.code === "ADDRESS_LIMIT_REACHED" ? L.limit : /[؀-ۿ]/.test(e.message) ? e.message : L.error)
@@ -86,21 +96,13 @@ export function AddressForm({ zones, address, submitLabel, cancelLabel, onCancel
   return (
     <form noValidate onSubmit={(event) => void submit(event)}>
       <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-        <Field label={L.city} error={errors.city?.message}>
-          {(ids) => <TextField {...ids} {...register("city")} />}
-        </Field>
-        <Field label={L.zone} error={errors.delivery_zone_id?.message}>
-          {(ids) => (
-            <SelectField {...ids} {...register("delivery_zone_id")}>
-              <option value="">{L.select}</option>
-              {zones.map((z) => (
-                <option key={z.id} value={String(z.id)}>
-                  {z.name}
-                </option>
-              ))}
-            </SelectField>
-          )}
-        </Field>
+        <CityZoneFields
+          cityId={cityId}
+          city={register("city_id", { onChange: () => setValue("delivery_zone_id", "") })}
+          zone={register("delivery_zone_id")}
+          cityError={errors.city_id?.message}
+          zoneError={errors.delivery_zone_id?.message}
+        />
         <Field label={L.street} error={errors.street?.message}>
           {(ids) => <TextField {...ids} {...register("street")} />}
         </Field>

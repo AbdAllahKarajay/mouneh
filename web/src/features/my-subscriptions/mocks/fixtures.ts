@@ -36,7 +36,7 @@ function make({ id, type, name, image, status, start, done, total }: Seed): Subs
       availability_status: "active",
     },
     customer_id: "2",
-    address: { ...mockAddresses[0], delivery_zone: { id: "1", name: "المزة", fee: 15000, is_active: true } },
+    address: { ...mockAddresses[0], delivery_zone: { id: "1", name: "المزة", fee: 15000, is_active: true, city_id: "1" } },
     status,
     start_date: start,
     end_date: addDays(start, step * (total - 1)),

@@ -4,10 +4,14 @@
  * @purpose Step 3 «خيارات إضافية» (regular and shipping): the gift switch and its fields.
  * @rules - Regular: recipient name, phone, zone and address are required (the API needs the zone; Figma has one address
  *          field, ك5) and a live card preview is shown. Shipping: the recipient is the shipping recipient.
+ *        - Regular, contract 3.6.0 (Farah 2026-12-06): the recipient's zone is the zone of the address picked in step 1
+ *          (shown, not chosen again), and the address field starts with that zone, fixed (PrefixedField); its rest starts
+ *          with the street and access details of that address and can be changed. Picking another address in step 1
+ *          starts the recipient address again.
  *        - Wrapping options are the three Figma ones, sent as text (س12). Hiding the sender drops sender_name.
  *        - Wrapping and sender visibility survive a refresh; a gift being
  *          typed reopens switched on, and switching it off forgets it.
- * @data GET /delivery-zones
+ * @data GET /delivery-zones (zone name and fee of the step 1 address)
  * @used-by CheckoutFlow
  * @spec concept §7 · swagger GiftDetailInput · Figma «إرسال كهدية»
  */
@@ -18,12 +22,13 @@ import { useCheckoutFormDraft, useCheckoutFormName } from "../lib/checkout-draft
 import { useForm, useWatch } from "react-hook-form"
 import { useAuth } from "@/shared/auth"
 import { formatMoney } from "@/shared/lib/format"
-import type { DeliveryZone } from "@/shared/types/api"
-import { Field, PhoneField, SelectField, Switch, TextArea, TextField } from "@/shared/ui/form"
+import type { Address, DeliveryZone } from "@/shared/types/api"
+import { Field, PhoneField, PrefixedField, Switch, TextArea, TextField } from "@/shared/ui/form"
 import { Notice } from "@/shared/ui/Notice"
 import { QueryGate } from "@/shared/ui/QueryGate"
 import { ChoiceCard, ContinueButton } from "../components/StepCard"
 import { useZones } from "@/shared/address/hooks"
+import { zoneLabel, zoneOf } from "@/shared/address/lib"
 import { SkeletonFields } from "@/shared/ui/Skeleton"
 import { CHECKOUT_LABELS, WRAPPING_OPTIONS } from "../labels"
 import { localGiftSchema, shippingGiftSchema, type GiftValues } from "../schemas"
@@ -32,6 +37,8 @@ const L = CHECKOUT_LABELS.gift
 
 type GiftStepProps = {
   value: GiftValues | null
+  /** Regular orders: the address picked in step 1, where the gift goes. */
+  address: Address | null
   /** Set for shipping orders: "الاسم · المدينة، البلد". */
   shippingRecipient: string | null
   busy: boolean
@@ -69,16 +76,23 @@ export function GiftStep(props: GiftStepProps) {
   )
 }
 
-function GiftForm({ value, shippingRecipient, busy, onSubmit, zones }: GiftStepProps & { zones: DeliveryZone[] }) {
+function GiftForm({ value, address, shippingRecipient, busy, onSubmit, zones }: GiftStepProps & { zones: DeliveryZone[] }) {
   const { user } = useAuth()
   const local = shippingRecipient === null
+  const zone = local && address ? zoneOf(address, zones) : undefined
+  const zoneId = address ? String(address.delivery_zone_id) : ""
+  const place = zone ? zoneLabel(zone.name) : ""
+  const addressDetail = address ? [address.street, address.access_details].filter(Boolean).join("، ") : ""
+  // A gift typed for another step 1 address starts its address again.
+  const kept = value && (!local || value.recipient_delivery_zone_id === zoneId) ? value : null
   const form = useForm<GiftValues>({
     resolver: zodResolver(local ? localGiftSchema : shippingGiftSchema),
-    defaultValues: value ?? {
-      recipient_name: "",
-      recipient_phone: "",
-      recipient_delivery_zone_id: "",
-      recipient_address: "",
+    defaultValues: kept ?? {
+      recipient_name: value?.recipient_name ?? "",
+      recipient_phone: value?.recipient_phone ?? "",
+      recipient_delivery_zone_id: zoneId,
+      recipient_address: addressDetail,
+      address_place: place,
       wrapping_type: WRAPPING_OPTIONS[0],
       card_message: "",
       sender_name: user?.first_name ?? "",
@@ -132,7 +146,12 @@ function GiftForm({ value, shippingRecipient, busy, onSubmit, zones }: GiftStepP
   )
 
   return (
-    <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
+    <form
+      noValidate
+      onSubmit={(event) =>
+        void handleSubmit((values) => onSubmit(local ? { ...values, recipient_delivery_zone_id: zoneId, address_place: place } : values))(event)
+      }
+    >
       {!local && (
         <Notice tone="sand" className="mb-5">
           {L.sameRecipient(shippingRecipient)}
@@ -148,20 +167,14 @@ function GiftForm({ value, shippingRecipient, busy, onSubmit, zones }: GiftStepP
               <Field label={L.phone} error={errors.recipient_phone?.message}>
                 {(ids) => <PhoneField {...ids} {...register("recipient_phone")} />}
               </Field>
-              <Field label={L.zone} error={errors.recipient_delivery_zone_id?.message}>
-                {(ids) => (
-                  <SelectField {...ids} {...register("recipient_delivery_zone_id")}>
-                    <option value="">{CHECKOUT_LABELS.select}</option>
-                    {zones.map((z) => (
-                      <option key={z.id} value={String(z.id)}>
-                        {z.name} · {formatMoney(z.fee)}
-                      </option>
-                    ))}
-                  </SelectField>
-                )}
-              </Field>
+              <Notice tone="sand">{zone ? L.fromAddress(zone.name, formatMoney(zone.fee)) : L.noAddress}</Notice>
+              {errors.recipient_delivery_zone_id && (
+                <p role="alert" className="-mt-2 text-sm leading-tight font-light text-brand-burgundy">
+                  {L.noAddress}
+                </p>
+              )}
               <Field label={L.address} error={errors.recipient_address?.message}>
-                {(ids) => <TextField {...ids} {...register("recipient_address")} />}
+                {(ids) => <PrefixedField prefix={place} placeholder={CHECKOUT_LABELS.event.addressDetail} {...ids} {...register("recipient_address")} />}
               </Field>
               {cardFields}
             </Column>

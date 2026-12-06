@@ -43,6 +43,8 @@ export type ChangePasswordRequest = Schemas["ChangePasswordRequest"]
 // Checkout reference data (Part B)
 export type DeliveryZone = Schemas["DeliveryZone"]
 export type ShippingCountry = Schemas["ShippingCountry"]
+export type ShippingCity = Schemas["ShippingCity"]
+export type City = Schemas["City"]
 export type DeliveryAvailability = Schemas["DeliveryAvailability"]
 export type PaymentMethod = Schemas["PaymentMethod"]
 

@@ -1,9 +1,9 @@
 /**
- * @hook useCountries, usePaymentMethods, useAvailability, useGrandmaImage
+ * @hook useCountries, useShippingCities, usePaymentMethods, useAvailability, useGrandmaImage
  * @feature checkout
  * @purpose TanStack Query wrappers over checkoutApi reference data.
  * @rules Keys are prefixed with "checkout": Part A caches its own (filtered) payment methods under another key.
- *        Inactive countries and methods are dropped.
+ *        Inactive countries and methods are dropped. useShippingCities waits for a country (contract 3.6.0).
  *        useGrandmaImage reads only image_url of GET /grandmas/{id} (the cart keeps id + name); "" = no picture.
  * @used-by checkout steps
  */
@@ -22,6 +22,15 @@ export function useCountries(enabled = true) {
     queryFn: ({ signal }) => checkoutApi.countries(signal),
     select: active,
     enabled,
+  })
+}
+
+export function useShippingCities(countryId: Id) {
+  return useQuery({
+    ...QUERY_POLICY.reference,
+    queryKey: queryKeys.shippingCities(countryId),
+    queryFn: ({ signal }) => checkoutApi.shippingCities(countryId, signal),
+    enabled: Boolean(countryId),
   })
 }
 

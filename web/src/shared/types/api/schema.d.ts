@@ -250,7 +250,7 @@ export interface paths {
         put?: never;
         /**
          * Add an address
-         * @description The zone must be an active service zone (§3.9-ب). A customer may have at most **5 active saved addresses** (`deleted_at IS NULL`); soft-deleted historical rows do not count. A sixth active address returns `409 ADDRESS_LIMIT_REACHED`. The check and insert are serialized in a transaction by locking the owning user row. With `is_default = true`, the previous default is unset (at most one active default per user; ERD v2 partial unique index).
+         * @description Requires `city_id` and an active `delivery_zone_id` that belongs to that city (ADR-031). Free-text `city` is not accepted on input (`422 VALIDATION_ERROR`). Business failures use top-level `error.code`: `CITY_NOT_FOUND`, `ZONE_NOT_FOUND`, `ZONE_CITY_MISMATCH`. The zone must be an active service zone (§3.9-ب). A customer may have at most **5 active saved addresses** (`deleted_at IS NULL`); soft-deleted historical rows do not count. A sixth active address returns `409 ADDRESS_LIMIT_REACHED`. The check and insert are serialized in a transaction by locking the owning user row. With `is_default = true`, the previous default is unset (at most one active default per user; ERD v2 partial unique index).
          */
         post: operations["createMyAddress"];
         delete?: never;
@@ -272,7 +272,9 @@ export interface paths {
         get: operations["getMyAddress"];
         /**
          * Update one of my addresses
-         * @description **ERD v2 address lifecycle (A-06):** if the address is already referenced by an order or subscription, the update
+         * @description Same `AddressInput` rules as create: required `city_id`, zone must belong to the city; free-text `city` rejected.
+         *     Business failures use top-level `error.code`: `CITY_NOT_FOUND`, `ZONE_NOT_FOUND`, `ZONE_CITY_MISMATCH`.
+         *     **ERD v2 address lifecycle (A-06):** if the address is already referenced by an order or subscription, the update
          *     **creates a new address row** and soft-deletes the old one. Orders and subscriptions keep the address they used.
          *     The response is the current address, and **its `id` may differ from the path ID**. Clients must use the returned `id`. Replacing a referenced address is atomic: the old row is soft-deleted and the replacement remains one active address, so this operation does not consume an additional address slot.
          */
@@ -488,6 +490,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active local-delivery cities */
+        get: operations["listCities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/delivery-zones": {
         parameters: {
             query?: never;
@@ -495,7 +514,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List active service zones with fees */
+        /**
+         * List active service zones with fees
+         * @description Optional `city_id` filters to active zones of that city. Omitting it returns all active zones. An unknown or inactive city returns an empty array.
+         */
         get: operations["listDeliveryZones"];
         put?: never;
         post?: never;
@@ -514,6 +536,27 @@ export interface paths {
         };
         /** List supported shipping countries with predefined fees */
         get: operations["listShippingCountries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shipping-countries/{id}/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List active shipping cities for a shipping country
+         * @description Returns active shipping cities for the given shipping country, ordered by id ascending.
+         *     Unpaginated (ADR-022 / ADR-031). An unknown or inactive country returns 404.
+         */
+        get: operations["listShippingCountryCities"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2058,6 +2101,11 @@ export interface components {
             phone: components["schemas"]["PhoneNumber"];
             /** Format: date-time */
             expires_at?: string;
+            /**
+             * @description Delivery channel used to send the OTP.
+             * @enum {string}
+             */
+            delivery_mode: "whatsapp" | "mock";
         };
         ResetTokenResponse: {
             reset_token: string;
@@ -2177,6 +2225,8 @@ export interface components {
             id: components["schemas"]["Id"];
             delivery_zone_id: components["schemas"]["Id"];
             delivery_zone?: components["schemas"]["DeliveryZone"];
+            city_id: components["schemas"]["Id"];
+            /** @description Legacy text snapshot. For new or updated addresses the server sets this from the selected city's name. */
             city: string;
             street: string;
             access_details?: string | null;
@@ -2195,7 +2245,8 @@ export interface components {
         };
         AddressInput: {
             delivery_zone_id: components["schemas"]["Id"];
-            city: string;
+            /** @description Required. Must be an active city, and the selected delivery zone must belong to it. */
+            city_id: components["schemas"]["Id"];
             street: string;
             access_details?: string;
             phone: components["schemas"]["PhoneNumber"];
@@ -2472,17 +2523,27 @@ export interface components {
             /** Format: double */
             quantity: number;
         };
+        City: {
+            id: components["schemas"]["Id"];
+            name: string;
+        };
         DeliveryZone: {
             id: components["schemas"]["Id"];
             name: string;
             fee: components["schemas"]["Money"];
             is_active: boolean;
+            city_id: components["schemas"]["Id"];
         };
         ShippingCountry: {
             id: components["schemas"]["Id"];
             name: string;
             fee: components["schemas"]["Money"];
             is_active: boolean;
+        };
+        ShippingCity: {
+            id: components["schemas"]["Id"];
+            name: string;
+            shipping_country_id: components["schemas"]["Id"];
         };
         DeliveryPeriod: {
             id: components["schemas"]["Id"];
@@ -2645,7 +2706,12 @@ export interface components {
         };
         ShippingDetailInput: {
             shipping_country_id: components["schemas"]["Id"];
-            recipient_city: string;
+            /**
+             * @description Required for new shipping orders. Must be an active city belonging to
+             *     `shipping_country_id`. Free-text `recipient_city` is not accepted on input;
+             *     the server stores the city's name as the `recipient_city` snapshot.
+             */
+            shipping_city_id: components["schemas"]["Id"];
             recipient_name: string;
             recipient_phone: components["schemas"]["PhoneNumber"];
             recipient_address: string;
@@ -2749,6 +2815,11 @@ export interface components {
         };
         OrderShippingDetail: {
             shipping_country: components["schemas"]["ShippingCountry"];
+            /**
+             * @description Selected shipping city id for new orders. Null on legacy rows created before
+             *     cascading shipping cities; `recipient_city` text remains the display snapshot.
+             */
+            shipping_city_id: components["schemas"]["Id"] | null;
             recipient_city: string;
             recipient_name: string;
             recipient_phone: components["schemas"]["PhoneNumber"];
@@ -3330,7 +3401,8 @@ export interface components {
          * @description Checkout validation failed (§5). Top-level `error.code` is always `ORDER_VALIDATION_FAILED`.
          *     Possible `details[].code` values: `PRODUCT_NOT_AVAILABLE`, `OUT_OF_STOCK` (insufficient stock before
          *     reservation), `CHANNEL_NOT_ALLOWED`, `MULTIPLE_GRANDMAS`, `GRANDMA_UNAVAILABLE`, `ZONE_NOT_SERVED`,
-         *     `COUNTRY_NOT_SUPPORTED`, `DATE_BEFORE_LEAD_TIME`, `SCHEDULING_NOT_ALLOWED`, `SCHEDULING_INCOMPLETE`
+         *     `COUNTRY_NOT_SUPPORTED`, `SHIPPING_CITY_NOT_FOUND`, `CITY_COUNTRY_MISMATCH`, `DATE_BEFORE_LEAD_TIME`,
+         *     `SCHEDULING_NOT_ALLOWED`, `SCHEDULING_INCOMPLETE`
          *     (only one of `delivery_date` and `delivery_period_id`), `SCHEDULING_REQUIRED` (made-to-order cart with neither
          *     scheduling field on `regular` orders), `SLOT_NOT_AVAILABLE`, `GIFT_NOT_ALLOWED`,
          *     `CASH_NOT_ALLOWED`, `PAYMENT_METHOD_INACTIVE`, `ELECTRONIC_PAYMENT_REQUIRED`.
@@ -4101,9 +4173,32 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    listDeliveryZones: {
+    listCities: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active cities ordered by id ascending. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["City"][];
+                };
+            };
+        };
+    };
+    listDeliveryZones: {
+        parameters: {
+            query?: {
+                /** @description When set, return only active zones that belong to this city. */
+                city_id?: components["schemas"]["Id"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4119,6 +4214,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeliveryZone"][];
                 };
             };
+            422: components["responses"]["ValidationError"];
         };
     };
     listShippingCountries: {
@@ -4139,6 +4235,31 @@ export interface operations {
                     "application/json": components["schemas"]["ShippingCountry"][];
                 };
             };
+        };
+    };
+    listShippingCountryCities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Shipping country id. */
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active shipping cities ordered by id ascending. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShippingCity"][];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     listPaymentMethods: {

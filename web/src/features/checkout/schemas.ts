@@ -1,7 +1,10 @@
 /**
  * @module features/checkout/schemas
  * @purpose Client-side validation of the checkout forms, mirroring the Swagger limits (the server stays the source of truth).
- * @rules Phones: 09 + 10 digits or "+" and a country code (shared/lib/phone); the shipping recipient (abroad): "+" only.
+ * @rules Contract 3.6.0: shipping sends shipping_city_id (recipient_city is only the picked name, for display); an address
+ *        text field holds what is typed after its fixed place (`address_place`, joined by checkout-request), ≤400 so the
+ *        whole stays under the API 500.
+ *        Phones: 09 + 10 digits or "+" and a country code (shared/lib/phone); the shipping recipient (abroad): "+" only.
  * @spec swagger AddressInput, ShippingDetailInput, EventDetailInput, GiftDetailInput
  */
 import { z } from "zod"
@@ -17,14 +20,18 @@ const optionalText = (max: number) => z.string().trim().max(max, v.tooLong)
 const phone = z.string().trim().min(1, v.required).refine(isValidPhone, v.phone)
 /** The recipient of a shipping order lives abroad: "+" and the country code only. */
 const phoneAbroad = z.string().trim().min(1, v.required).refine(isInternationalPhone, v.phoneAbroad)
+/** What may be typed after the fixed place of an address text (place ≤ ~60 + «، » + this ≤ 500). */
+const PLACE_DETAIL_MAX = 400
 const choice = z.string().min(1, v.required)
 
 export const shippingInfoSchema = z.object({
   shipping_country_id: choice,
-  recipient_city: text(100),
+  shipping_city_id: choice,
+  recipient_city: z.string(),
   recipient_name: text(100),
   recipient_phone: phoneAbroad,
-  recipient_address: text(500),
+  recipient_address: text(PLACE_DETAIL_MAX),
+  address_place: z.string(),
 })
 export type ShippingInfoValues = z.infer<typeof shippingInfoSchema>
 
@@ -48,8 +55,10 @@ export const eventInfoSchema = z.object({
     .trim()
     .regex(/^[1-9]\d{0,5}$/, v.guests),
   contact_phone: phone,
+  city_id: choice,
   delivery_zone_id: choice,
-  event_address: text(500),
+  event_address: text(PLACE_DETAIL_MAX),
+  address_place: z.string(),
   special_notes: optionalText(1000),
 })
 export type EventInfoValues = z.infer<typeof eventInfoSchema>
@@ -73,7 +82,8 @@ export const localGiftSchema = z.object({
   recipient_name: text(100),
   recipient_phone: phone,
   recipient_delivery_zone_id: choice,
-  recipient_address: text(500),
+  recipient_address: text(PLACE_DETAIL_MAX),
+  address_place: z.string(),
 })
 /** Shipping order: the recipient is the shipping recipient, so recipient fields are not sent. */
 export const shippingGiftSchema = z.object({
@@ -82,6 +92,7 @@ export const shippingGiftSchema = z.object({
   recipient_phone: z.string(),
   recipient_delivery_zone_id: z.string(),
   recipient_address: z.string(),
+  address_place: z.string(),
 })
 export type GiftValues = z.infer<typeof localGiftSchema>
 

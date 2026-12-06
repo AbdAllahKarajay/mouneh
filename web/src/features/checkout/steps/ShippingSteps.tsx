@@ -3,23 +3,26 @@
  * @feature checkout
  * @purpose Shipping order: step 1 recipient and country, step 2 preferred send date (required) and notes.
  * @rules Countries come from the API with their fee; choosing one updates the fee in the summary.
+ *        - Country → city (contract 3.6.0): the city select lists the cities of the picked country
+ *          (GET /shipping-countries/{id}/cities) and is cleared when the country changes. The fee stays per country.
+ *        - The address field starts with «البلد، المدينة» picked above, fixed (PrefixedField); the rest is typed.
  *        Checkout can prefill the destination saved by the shipping catalog.
  *        - Recipient phone: "+" and the country code only (the recipient is abroad), «+ ورمز الدولة» as the hint.
  *        - The country and preferred date survive a refresh. Recipient details and notes stay in memory.
- * @data GET /shipping-countries
+ * @data GET /shipping-countries, GET /shipping-countries/{id}/cities
  * @used-by CheckoutFlow
  * @spec concept §5-ب, §9.2 · swagger ShippingDetailInput · Figma «إتمام طلب شحن»
  */
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useCheckoutFormDraft } from "../lib/checkout-draft"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { formatMoney, today } from "@/shared/lib/format"
 import type { ShippingCountry } from "@/shared/types/api"
-import { Field, PhoneField, SelectField, TextField } from "@/shared/ui/form"
+import { Field, PhoneField, PrefixedField, SelectField, TextField } from "@/shared/ui/form"
 import { QueryGate } from "@/shared/ui/QueryGate"
 import { SkeletonFields } from "@/shared/ui/Skeleton"
 import { ContinueButton } from "../components/StepCard"
-import { useCountries } from "../hooks/queries"
+import { useCountries, useShippingCities } from "../hooks/queries"
 import { CHECKOUT_LABELS } from "../labels"
 import { shippingDateSchema, shippingInfoSchema, type ShippingDateValues, type ShippingInfoValues } from "../schemas"
 
@@ -41,21 +44,40 @@ function InfoForm({ value, onCountry, onSubmit, countries }: InfoProps & { count
     resolver: zodResolver(shippingInfoSchema),
     defaultValues: value ?? {
       shipping_country_id: "",
+      shipping_city_id: "",
       recipient_city: "",
       recipient_name: "",
       recipient_phone: "",
       recipient_address: "",
+      address_place: "",
     },
   })
-  const { register, handleSubmit, formState } = infoForm
-  useCheckoutFormDraft("shipping-info", infoForm, ["shipping_country_id"])
+  const { register, handleSubmit, setValue, control, formState } = infoForm
+  useCheckoutFormDraft("shipping-info", infoForm, ["shipping_country_id", "shipping_city_id", "recipient_city"])
   const { errors } = formState
+  const countryId = useWatch({ control, name: "shipping_country_id" })
+  const cityId = useWatch({ control, name: "shipping_city_id" })
+  const cities = useShippingCities(countryId)
+  const country = countries.find((c) => String(c.id) === countryId)
+  const city = cities.data?.find((c) => String(c.id) === cityId)
+  const place = country && city ? `${country.name}، ${city.name}` : ""
+  const cityPlaceholder = !countryId ? L.countryFirst : cities.isPending ? L.loading : cities.isError ? L.loadFailed : CHECKOUT_LABELS.select
+  const submit = handleSubmit((values) => onSubmit({ ...values, recipient_city: city?.name ?? values.recipient_city, address_place: place }))
   return (
-    <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
+    <form noValidate onSubmit={(event) => void submit(event)}>
       <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
         <Field label={L.country} error={errors.shipping_country_id?.message}>
           {(ids) => (
-            <SelectField {...ids} {...register("shipping_country_id", { onChange: (e) => onCountry(e.target.value) })}>
+            <SelectField
+              {...ids}
+              {...register("shipping_country_id", {
+                onChange: (e) => {
+                  setValue("shipping_city_id", "")
+                  setValue("recipient_city", "")
+                  onCountry(e.target.value)
+                },
+              })}
+            >
               <option value="">{CHECKOUT_LABELS.select}</option>
               {countries.map((c) => (
                 <option key={c.id} value={String(c.id)}>
@@ -65,8 +87,17 @@ function InfoForm({ value, onCountry, onSubmit, countries }: InfoProps & { count
             </SelectField>
           )}
         </Field>
-        <Field label={L.city} error={errors.recipient_city?.message}>
-          {(ids) => <TextField {...ids} {...register("recipient_city")} />}
+        <Field label={L.city} error={errors.shipping_city_id?.message}>
+          {(ids) => (
+            <SelectField {...ids} {...register("shipping_city_id")} disabled={!countryId} onFocus={() => cities.isError && void cities.refetch()}>
+              <option value="">{cityPlaceholder}</option>
+              {cities.data?.map((c) => (
+                <option key={c.id} value={String(c.id)}>
+                  {c.name}
+                </option>
+              ))}
+            </SelectField>
+          )}
         </Field>
         <Field label={L.name} error={errors.recipient_name?.message}>
           {(ids) => <TextField {...ids} {...register("recipient_name")} />}
@@ -75,7 +106,7 @@ function InfoForm({ value, onCountry, onSubmit, countries }: InfoProps & { count
           {(ids) => <PhoneField placeholder={L.phonePlaceholder} {...ids} {...register("recipient_phone")} />}
         </Field>
         <Field label={L.address} error={errors.recipient_address?.message} className="sm:col-span-2">
-          {(ids) => <TextField {...ids} {...register("recipient_address")} />}
+          {(ids) => <PrefixedField prefix={place} emptyPrefix={L.placeFirst} placeholder={L.addressDetail} {...ids} {...register("recipient_address")} />}
         </Field>
       </div>
       <ContinueButton />

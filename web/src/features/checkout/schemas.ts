@@ -4,12 +4,12 @@
  * @rules Contract 3.6.0: shipping sends shipping_city_id (recipient_city is only the picked name, for display); an address
  *        text field holds what is typed after its fixed place (`address_place`, joined by checkout-request), ≤400 so the
  *        whole stays under the API 500.
- *        Phones: 09 + 10 digits or "+" and a country code (shared/lib/phone); the shipping recipient (abroad): "+" only.
+ *        Phones: 09 + 10 digits or "+" and a country code (shared/lib/phone); the shipping recipient (abroad): "+" and a country code, or 0 and a local number.
  * @spec swagger AddressInput, ShippingDetailInput, EventDetailInput, GiftDetailInput
  */
 import { z } from "zod"
 import { today } from "@/shared/lib/format"
-import { isInternationalPhone, isValidPhone } from "@/shared/lib/phone"
+import { isAbroadPhone, isValidPhone } from "@/shared/lib/phone"
 import { cardDigits } from "./lib/card"
 import { CHECKOUT_LABELS, EVENT_TYPE_LABELS } from "./labels"
 
@@ -18,8 +18,8 @@ const v = CHECKOUT_LABELS.validation
 const text = (max: number) => z.string().trim().min(1, v.required).max(max, v.tooLong)
 const optionalText = (max: number) => z.string().trim().max(max, v.tooLong)
 const phone = z.string().trim().min(1, v.required).refine(isValidPhone, v.phone)
-/** The recipient of a shipping order lives abroad: "+" and the country code only. */
-const phoneAbroad = z.string().trim().min(1, v.required).refine(isInternationalPhone, v.phoneAbroad)
+/** The recipient of a shipping order lives abroad: "+" and the country code, or a local number starting with 0. */
+const phoneAbroad = z.string().trim().min(1, v.required).refine(isAbroadPhone, v.phoneAbroad)
 /** What may be typed after the fixed place of an address text (place ≤ ~60 + «، » + this ≤ 500). */
 const PLACE_DETAIL_MAX = 400
 const choice = z.string().min(1, v.required)

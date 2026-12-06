@@ -87,7 +87,7 @@ export const CHECKOUT_LABELS = {
     city: "مدينة المستلم",
     name: "اسم المستلم",
     phone: "رقم هاتف المستلم",
-    phonePlaceholder: "+ ورمز الدولة",
+    phonePlaceholder: "+ ورمز الدولة أو 0…",
     countryFirst: "اختر البلد أولاً",
     loading: "جارٍ التحميل…",
     loadFailed: "تعذّر التحميل، اضغط للمحاولة مجدداً",

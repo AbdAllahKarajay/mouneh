@@ -14,7 +14,7 @@
  */
 import type { CartItem, CartSchedule } from "@/shared/cart"
 import { withPlace } from "@/shared/address/lib"
-import { toApiPhone } from "@/shared/lib/phone"
+import { toAbroadApiPhone, toApiPhone } from "@/shared/lib/phone"
 import type { Address, CheckoutRequest, OrderType, PaymentMethod } from "@/shared/types/api"
 import type { EventDateValues, EventInfoValues, GiftValues, ShippingDateValues, ShippingInfoValues } from "../schemas"
 
@@ -87,7 +87,7 @@ export function buildCheckoutRequest(orderType: OrderType, items: CartItem[], dr
       shipping_country_id: info.shipping_country_id,
       shipping_city_id: info.shipping_city_id,
       recipient_name: info.recipient_name,
-      recipient_phone: toApiPhone(info.recipient_phone),
+      recipient_phone: toAbroadApiPhone(info.recipient_phone),
       recipient_address: withPlace(info.address_place, info.recipient_address),
       preferred_send_date: draft.shippingDate.preferred_send_date,
       shipping_notes: optional(draft.shippingDate.shipping_notes),

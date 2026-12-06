@@ -7,7 +7,7 @@
  *          (GET /shipping-countries/{id}/cities) and is cleared when the country changes. The fee stays per country.
  *        - The address field starts with «البلد، المدينة» picked above, fixed (PrefixedField); the rest is typed.
  *        Checkout can prefill the destination saved by the shipping catalog.
- *        - Recipient phone: "+" and the country code only (the recipient is abroad), «+ ورمز الدولة» as the hint.
+ *        - Recipient phone (abroad): "+" and the country code, or a local number starting with 0, «+ ورمز الدولة أو 0…» as the hint.
  *        - The country and preferred date survive a refresh. Recipient details and notes stay in memory.
  * @data GET /shipping-countries, GET /shipping-countries/{id}/cities
  * @used-by CheckoutFlow

@@ -3,7 +3,7 @@
  * @purpose Address form schema, labels and helpers.
  * @rules Contract 3.6.0: city_id (picked from GET /cities) replaces the free-text city; the zone must be one of its zones.
  *        zoneLabel / withPlace build the fixed start of an address text (zone without its list of districts); stripPlace
- *        takes it off again to edit what follows (access_details of a saved address).
+ *        takes it off again (an older saved access_details that started with its zone, when it prefills the gift).
  * @spec swagger AddressInput, DeliveryZone, City
  */
 import { z } from "zod"
@@ -16,7 +16,6 @@ export const ADDRESS_LABELS = {
   street: "الشارع",
   phone: "رقم الهاتف",
   access: "تفاصيل الوصول (اختياري)",
-  placeFirst: "المدينة والمنطقة",
   accessDetail: "البناء، الطابق، علامة مميزة…",
   isDefault: "تعيين كعنوان افتراضي",
   select: "اختر…",
@@ -43,8 +42,7 @@ export const addressSchema = z.object({
   delivery_zone_id: z.string().min(1, L.required),
   street: text(255),
   phone: z.string().trim().min(1, L.required).refine(isValidPhone, L.phoneInvalid),
-  // What is typed after the fixed place (≤900, so place + «، » + this stays under the API 1000).
-  access_details: z.string().trim().max(900, L.tooLong),
+  access_details: z.string().trim().max(1000, L.tooLong),
   is_default: z.boolean(),
 })
 export type AddressValues = z.infer<typeof addressSchema>

@@ -1,0 +1,17 @@
+/* The doors move between about 0.6s and 1.3s in the source clip.
+   The copy stays readable while its opacity settles during the opening. */
+.hero-intro > :is(h1, p, div) {
+  --hero-intro-delay: 480ms;
+  animation: hero-copy-in var(--m-panel) var(--m-ease-out) var(--hero-intro-delay) backwards;
+}
+
+.hero-intro > p { --hero-intro-delay: 520ms; }
+.hero-intro > div { --hero-intro-delay: 560ms; }
+
+@keyframes hero-copy-in {
+  from { opacity: 0.88; transform: translateY(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-intro > :is(h1, p, div) { animation: none; }
+}

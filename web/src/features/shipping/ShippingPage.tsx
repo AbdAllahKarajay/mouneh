@@ -95,7 +95,7 @@ export function ShippingPage() {
           </div>
         ) : items.length ? (
           <ul className="grid gap-x-4 gap-y-[30px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {items.map((product, index) => <li key={product.id} ref={index === items.length - 1 ? products.pageEnd : undefined}><ProductCard product={product} variant="catalog" channel="shipping" /></li>)}
+            {items.map((product, index) => <li key={product.id} ref={index === items.length - 1 ? products.pageEnd : undefined}><ProductCard product={product} variant="catalog" channel="shipping" motionSlot={`shipping-${index}`} /></li>)}
           </ul>
         ) : (
           <p role="status" className="py-10 text-center">ما لقينا منتجات شحن مطابقة.</p>

@@ -1,26 +1,37 @@
 import { useState } from "react"
 import { cn } from "@/lib/utils"
+import { CatalogImageTransition } from "@/shared/motion/CatalogImageTransition"
+import { useReducedMotion } from "@/shared/motion/useReducedMotion"
 import type { DetailImage } from "./detail"
 
 type ProductGalleryProps = {
   images: readonly DetailImage[]
+  imageTransitionName?: string
   layout?: "default" | "box"
 }
 
-export function ProductGallery({ images, layout = "default" }: ProductGalleryProps) {
+export function ProductGallery({ images, imageTransitionName, layout = "default" }: ProductGalleryProps) {
   const [active, setActive] = useState(0)
+  const [failedSource, setFailedSource] = useState<string>()
+  const reducedMotion = useReducedMotion()
   const activeIndex = active < images.length ? active : 0
   const current = images[activeIndex]
   if (!current) return null
+  const name = !reducedMotion && activeIndex === 0 && current.src !== failedSource
+    ? imageTransitionName
+    : undefined
 
   return (
     <div className="flex flex-col gap-3">
-      <img
-        src={current.src}
-        alt={current.alt}
-        fetchPriority="high"
-        className={cn("w-full rounded-2xl object-cover", layout === "box" ? "aspect-[423/221]" : "aspect-3/2")}
-      />
+      <CatalogImageTransition name={name}>
+        <img
+          src={current.src}
+          alt={current.alt}
+          fetchPriority="high"
+          onError={() => setFailedSource(current.src)}
+          className={cn("w-full rounded-2xl object-cover", layout === "box" ? "aspect-[423/221]" : "aspect-3/2")}
+        />
+      </CatalogImageTransition>
 
       <ul dir="rtl" className="flex flex-wrap items-center justify-start gap-3">
         {images.map((image, index) => (

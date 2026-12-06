@@ -4,6 +4,17 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/images/grandma-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Start the subscriptions banner before the lazy route loads.
+      if (/^\/subscriptions\/?$/i.test(location.pathname)) {
+        const banner = document.createElement("link")
+        banner.rel = "preload"
+        banner.as = "image"
+        banner.href = "/images/subscription-hero-508.webp"
+        banner.fetchPriority = "high"
+        document.head.append(banner)
+      }
+    </script>
     <title>مونة</title>
     <!-- Part B (E8): every page load opens with the splash (src/shared/splash); paint brand-sand (#EFE3CF, the logo
          video's background) before the JS arrives so the page is not white first. The splash removes it. -->

@@ -8,6 +8,11 @@ export function GrandmasBanner() {
     >
       <img
         src={ASSETS.mosque}
+        srcSet={`${ASSETS.mosque} 435w, ${ASSETS.mosqueLarge} 870w`}
+        sizes="209px"
+        loading="lazy"
+        decoding="async"
+        fetchPriority="low"
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute -right-10.5 -bottom-25.5 hidden h-79.5 w-52.25 object-cover opacity-30 md:block"

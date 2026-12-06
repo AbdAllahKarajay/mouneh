@@ -1,4 +1,4 @@
-import { Link, Navigate, useParams } from "react-router-dom"
+import { Link, Navigate, useLocation, useParams } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { Breadcrumb } from "@/components/shared/product-detail/Breadcrumb"
 import { DetailSummary } from "@/components/shared/product-detail/DetailSummary"
@@ -11,12 +11,14 @@ import { useCatalogProduct } from "@/features/products/api"
 import { toDetail } from "@/features/product-detail/mappers"
 import { useRelatedProducts } from "@/features/product-detail/useRelatedProducts"
 import { ROUTES } from "@/lib/routes"
+import { getCatalogImageName } from "@/shared/motion/catalog-image"
 import { BoxContents } from "./components/BoxContents"
 import { BoxFacts } from "./components/BoxFacts"
 import { useBoxContents } from "./mappers"
 
 export function BoxDetailPage() {
   const { boxId = "" } = useParams()
+  const { state } = useLocation()
   const query = useCatalogProduct(boxId)
   const related = useRelatedProducts(query.data)
   const contents = useBoxContents(query.data?.box?.items ?? undefined, "box")
@@ -50,7 +52,12 @@ export function BoxDetailPage() {
         </DetailSummary>
 
         <div className="order-1 lg:col-start-2 lg:row-start-1">
-          <ProductGallery key={query.data.id} images={box.images} layout="box" />
+          <ProductGallery
+            key={query.data.id}
+            images={box.images}
+            imageTransitionName={getCatalogImageName(state, "box", query.data.id, box.images[0]?.src)}
+            layout="box"
+          />
         </div>
 
         <div className="order-3 lg:col-start-2 lg:row-start-2">

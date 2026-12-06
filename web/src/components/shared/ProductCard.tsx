@@ -9,6 +9,8 @@ import type { Schemas } from "@/api/contract"
 import { useAddToCart } from "@/shared/cart"
 import { useFormatPrice } from "@/features/checkout/useFormatPrice"
 import { useProductPrefetch } from "@/features/products/useProductPrefetch"
+import { CatalogImageTransition } from "@/shared/motion/CatalogImageTransition"
+import { useCatalogCardMotion } from "@/shared/motion/catalog-image"
 
 export type ProductAvailability = "available" | "preorder" | "unavailable"
 
@@ -39,9 +41,10 @@ type ProductCardProps = {
     product: ProductCardData
     variant?: "default" | "home" | "catalog"
     channel?: Schemas["OrderType"]
+    motionSlot: string
 }
 
-export function ProductCard({ product, variant = "default", channel = "regular" }: ProductCardProps) {
+export function ProductCard({ product, variant = "default", channel = "regular", motionSlot }: ProductCardProps) {
     const formatPrice = useFormatPrice()
     const badge = AVAILABILITY[product.availability]
     const isHome = variant === "home"
@@ -52,6 +55,7 @@ export function ProductCard({ product, variant = "default", channel = "regular" 
     const { add, busy } = useAddToCart()
     const prefetch = useProductPrefetch(product.id, product.isBox)
     const href = product.isBox ? ROUTES.box(product.id) : ROUTES.product(product.id)
+    const motion = useCatalogCardMotion(product.isBox ? "box" : "product", product.id, motionSlot, product.image)
 
     return (
         <article className={cn(
@@ -62,17 +66,21 @@ export function ProductCard({ product, variant = "default", channel = "regular" 
         )}>
         <div className="relative">
             <div className="overflow-hidden rounded-b-none">
-            <img
-            src={product.image || undefined}
-            alt={product.name}
-            loading="lazy"
-            className={cn(
-                "block w-full rounded-b-none object-cover",
-                hasDesignLayout ? "aspect-[323/190]" : "aspect-16/10",
-                isHome && "max-sm:aspect-video",
-                isCatalog && product.image === ASSETS.dishWarakEnab && "origin-top scale-110"
-            )}
-            />
+                <CatalogImageTransition name={motion.name}>
+                    <img
+                        src={product.image || undefined}
+                        {...motion.imageEvents}
+                        alt={product.name}
+                        loading="lazy"
+                        decoding="async"
+                        className={cn(
+                            "block w-full rounded-b-none object-cover",
+                            hasDesignLayout ? "aspect-[323/190]" : "aspect-16/10",
+                            isHome && "max-sm:aspect-video",
+                            isCatalog && product.image === ASSETS.dishWarakEnab && "origin-top scale-110"
+                        )}
+                    />
+                </CatalogImageTransition>
             </div>
             {/* 16px / 400 / أبيض #FFFFFF — حشو 5×16 — نصف قطر 16px */}
             <span
@@ -92,6 +100,7 @@ export function ProductCard({ product, variant = "default", channel = "regular" 
             <h3 className={cn("text-2xl font-bold text-[#39251E]", isHome ? "leading-[29px] max-sm:text-right max-sm:text-sm/none max-sm:wrap-break-word max-sm:text-brand-ink" : "leading-none")}>
                 <Link
                 to={href}
+                {...motion.linkProps}
                 {...prefetch}
                 className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-brand-burgundy focus-visible:after:ring-inset"
                 >
@@ -151,7 +160,7 @@ export function ProductCard({ product, variant = "default", channel = "regular" 
                     : cn("cursor-pointer", PRIMARY_BUTTON_HOVER)
             )}
             >
-            {!isUnavailable && !canAdd ? <Link to={href} {...prefetch}>عرض التفاصيل</Link> : "أضف إلى السلة"}
+            {!isUnavailable && !canAdd ? <Link to={href} {...motion.linkProps} {...prefetch}>عرض التفاصيل</Link> : "أضف إلى السلة"}
             </Button>
         </div>
         </article>

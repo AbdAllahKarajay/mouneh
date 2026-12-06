@@ -1,3 +1,11 @@
+/**
+ * @page OccasionsPage
+ * @feature occasions
+ * @purpose Displays the occasions hero, searchable product catalog and tray confirmation.
+ * @data Uses the event product feed and shared cart.
+ * @uses SearchField, OccasionCard
+ * @spec Figma occasions hero benefit text and pill layout
+ */
 import { useRef, useState, type MouseEvent } from "react"
 import { Link } from "react-router-dom"
 import { apiErrorMessage, type Schemas } from "@/api/contract"
@@ -7,15 +15,16 @@ import { useFormatPrice } from "@/features/checkout/useFormatPrice"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { ASSETS } from "@/lib/assets"
+import { cn } from "@/lib/utils"
 import { useDebouncedSearch } from "@/shared/lib/useDebouncedSearch"
 import { useProductFeed } from "@/features/products/api"
 import { useAddToCart, useCart } from "@/shared/cart"
 import { OccasionCard } from "./OccasionCard"
 
 const benefits = [
-  { label: "تجهيز كافة المناسبات", color: "bg-brand-orange" },
-  { label: "ضيافة وحلويات أصيلة", color: "bg-brand-olive" },
-  { label: "مطبوخة بحب وبركة", color: "bg-brand-burgundy" },
+  { label: "تجهيز كافة المناسبات", className: "w-[145px] bg-brand-orange/15 text-brand-orange" },
+  { label: "ضيافة وحلويات أصيلة", className: "w-[143px] bg-brand-olive/15 text-brand-olive" },
+  { label: "مطبوخة بحب وبركة", className: "w-[137px] bg-brand-burgundy/15 text-brand-burgundy" },
 ]
 
 const selectOccasionProducts = (products: Schemas["Product"][]) => products
@@ -42,7 +51,7 @@ export function OccasionsPage() {
 
   return (
     <div className="min-h-full bg-brand-paper">
-      <Container className="max-w-354.5 pt-6 pb-12.5">
+      <Container className={cn("max-w-354.5 pt-6 pb-12.5", products.isPending && search.term === "" && "min-h-svh")}>
         <section className="grid items-center gap-6 overflow-hidden rounded-lg bg-[#f4e8d7] p-5 sm:p-8 lg:grid-cols-[minmax(0,650fr)_minmax(0,500fr)] lg:gap-13.75 xl:mi
         n-h-76.75 xl:px-[5.5%] xl:pt-6.75 xl:pb-11.5">
           <div>
@@ -50,9 +59,9 @@ export function OccasionsPage() {
             <p className="mt-1.25 text-lg leading-[1.4] font-light text-brand-ink sm:text-xl xl:min-h-16.5">
               أطلب الآن أشهى الحلويات والصواني لمناسباتك. حدد عدد الضيوف، واترك علينا الترتيب بقلبٍ دافئ، لتستمتع أنت وضيوفك بأطيب المذاقات وكأنك في بيت العيلة.
             </p>
-            <ul className="mt-5 flex flex-wrap gap-2.5 xl:flex-nowrap">
-              {benefits.map(({ label, color }) => (
-                <li key={label} className={`flex min-h-11 items-center justify-center rounded-2xl px-3 text-center text-base text-brand-cream xl:min-h-11.25 xl:flex-1 xl:px-2 xl:text-xl ${color}`}>
+            <ul className="mt-5 flex flex-wrap gap-3">
+              {benefits.map(({ label, className }) => (
+                <li key={label} className={cn("flex min-h-7 max-w-full items-center rounded-[60px] px-2 py-1 text-start font-sans text-base/none font-normal tracking-normal", className)}>
                   {label}
                 </li>
               ))}
@@ -68,7 +77,7 @@ export function OccasionsPage() {
           {products.isPending ? "جاري تحميل منتجات المناسبات…" : products.isError ? apiErrorMessage(products.error) : results.length ? `عدد النتائج: ${products.total}` : "ما لقينا منتجات مطابقة لبحثك."}
         </p>
         <div className="mt-7.5 grid gap-x-4 gap-y-7.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:px-1.5">
-          {results.map((product, index) => <OccasionCard key={product.id} endRef={index === results.length - 1 ? products.pageEnd : undefined} product={product} onAdd={(event) => void addTray(event, product)} />)}
+          {results.map((product, index) => <OccasionCard key={product.id} endRef={index === results.length - 1 ? products.pageEnd : undefined} product={product} motionSlot={`occasions-${index}`} onAdd={(event) => void addTray(event, product)} />)}
         </div>
 
         <Dialog open={cartOpen} onOpenChange={setCartOpen}>

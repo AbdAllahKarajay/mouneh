@@ -1,7 +1,7 @@
 /**
  * @module shared/styles/motion.css
- * @purpose The one motion language of Part B (web/docs/MOTION_PLAN.md §2): timing and easing tokens, and reusable classes.
- * @rules - Imported by Part B code only (never index.css, which is Part A's).
+ * @purpose Shared motion timing, easing and reusable classes for both parts of the storefront.
+ * @rules - Loaded by the application before the first route renders.
  *        - transform / opacity only, plus colors. No width / height / top / left animation.
  *        - Motion starts from a real event (page opened, value changed, action done): the classes animate on mount, so a
  *          caller replays one by changing a `key`, never on every render.
@@ -15,6 +15,7 @@
   --m-base: 220ms;
   --m-panel: 280ms;
   --m-page: 340ms;
+  --m-shared-image: 420ms;
   --m-exit: 180ms;
   --m-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --m-ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -64,6 +65,38 @@
 .m-enter { animation: m-rise var(--m-page) var(--m-ease-out) backwards; }
 .m-enter-down { animation: m-drop var(--m-page) var(--m-ease-out) backwards; }
 .m-fade { animation: m-fade-in var(--m-base) var(--m-ease-out) backwards; }
+
+[data-motion-enter] { animation: m-rise var(--m-page) var(--m-ease-out) backwards; }
+
+/* The live page fades behind the shared image. The header and footer stay in the live root. */
+[data-motion-enter="shared"] {
+  animation-name: m-fade-in;
+}
+
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; }
+::view-transition-group(root) { animation: none; }
+
+.catalog-image-capture { view-transition-class: catalog-image; }
+
+::view-transition-group(.catalog-image) {
+  animation-duration: var(--m-shared-image);
+  animation-timing-function: var(--m-ease-out);
+}
+
+::view-transition-image-pair(.catalog-image) { overflow: clip; border-radius: var(--radius-2xl); }
+::view-transition-old(.catalog-image),
+::view-transition-new(.catalog-image) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation-duration: inherit;
+  animation-timing-function: inherit;
+}
+
+/* A cold details query or an unavailable card can leave just one capture. */
+::view-transition-old(.catalog-image):only-child { display: none; }
+::view-transition-new(.catalog-image):only-child { animation: none; }
 
 /* Children appear one after the other: 40ms apart, the first six only. */
 .m-stagger > * { animation: m-rise var(--m-panel) var(--m-ease-out) backwards; }
@@ -133,6 +166,8 @@
 
 /* Reduced motion: no movement, the final state at once -------------------- */
 @media (prefers-reduced-motion: reduce) {
+  [data-motion-enter] { animation: none !important; }
+  ::view-transition-group(*) { animation: none !important; }
   .m-enter, .m-enter-down, .m-fade, .m-stagger > *, .m-overlay, .m-dialog, .m-pop, .m-pop-in, .m-swing, .m-hop,
   .m-flash, .m-glow, .m-ping-twice, .m-cascade > *, .m-select, .m-step-on, .m-step-on::after, .m-step-done, .m-done-glow, .m-tick-up, .m-tick-down, .m-fill-x, .m-draw :is(path, polyline) {
     animation: none !important;

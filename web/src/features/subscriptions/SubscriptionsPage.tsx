@@ -5,11 +5,12 @@ import { SubscriptionCard } from "@/features/subscriptions/components/Subscripti
 import { SUBSCRIPTION_SECTIONS } from "@/features/subscriptions/data"
 import { useSubscriptionPlans } from "@/features/subscriptions/api"
 import { SubscriptionLoading } from "@/features/subscriptions/components/SubscriptionLoading"
+import { Skeleton, SkeletonScreen } from "@/shared/ui/Skeleton"
 
 export function SubscriptionsPage() {
   const { data: plans, isPending, refetch } = useSubscriptionPlans()
 
-  if (!plans) return <SubscriptionLoading pending={isPending} retry={() => refetch()} />
+  if (!plans && !isPending) return <SubscriptionLoading pending={false} retry={() => refetch()} />
 
   return (
     <div className="min-h-full bg-brand-paper">
@@ -18,6 +19,12 @@ export function SubscriptionsPage() {
           <div className="relative isolate flex flex-col justify-center gap-3.5 px-5 py-7 sm:px-8 xl:ps-[12.25%]">
             <img
               src={ASSETS.subscriptionDecoration}
+              srcSet={`${ASSETS.subscriptionDecoration} 380w, ${ASSETS.subscriptionDecorationLarge} 760w`}
+              sizes="(min-width: 80rem) 253px, (min-width: 48rem) 24vw, 45vw"
+              width={760}
+              height={1013}
+              fetchPriority="low"
+              decoding="async"
               alt=""
               className="pointer-events-none absolute -start-3 top-1/2 -z-10 h-auto w-[min(45%,253px)] -translate-y-1/2 opacity-45"
             />
@@ -31,6 +38,7 @@ export function SubscriptionsPage() {
           </div>
           <img
             src={ASSETS.subscriptionHero}
+            fetchPriority="high"
             alt="صناديق مونة ومرطبانات"
             width={508}
             height={244}
@@ -54,12 +62,23 @@ export function SubscriptionsPage() {
               <p className="text-lg leading-[22px] font-light text-[#5c473e]">{section.description}</p>
             </header>
             <div className="grid gap-7 sm:grid-cols-2 md:grid-cols-3">
-              {plans.filter((plan) => plan.type === section.id).map((plan) => (
+              {plans ? plans.filter((plan) => plan.type === section.id).map((plan) => (
                 <SubscriptionCard
                   key={plan.id}
                   plan={plan}
                 />
-              ))}
+              )) : (
+                <SkeletonScreen className="overflow-hidden rounded-2xl border border-brand-sand bg-brand-cream">
+                  <Skeleton className="aspect-[399.33/172.03] w-full rounded-none" />
+                  <div className="flex min-h-[236px] flex-col items-center gap-2 px-4 pt-3.5 pb-4">
+                    <Skeleton className="h-6 w-3/4" />
+                    <Skeleton className="h-5 w-1/2" />
+                    <Skeleton className="h-16 w-full rounded-xl" />
+                    <Skeleton className="h-11 w-full" />
+                    <Skeleton className="mt-auto h-[45px] w-full" />
+                  </div>
+                </SkeletonScreen>
+              )}
             </div>
           </section>
         ))}

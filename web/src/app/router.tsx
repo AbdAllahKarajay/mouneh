@@ -8,6 +8,7 @@ import { GuestOnly } from "@/shared/auth/GuestOnly" // Part B (E4)
 import { RequireAuth } from "@/shared/auth/RequireAuth" // Part B (E4)
 import { GuestRoute } from "./GuestRoute"
 import { RouteLoading } from "./RouteLoading"
+import { RouteMotion } from "./RouteMotion"
 
 function lazyPage(load: () => Promise<ComponentType>) {
   return {
@@ -29,12 +30,13 @@ const routes: RouteObject[] = [
     children: [
       // Start rendering the home hero without waiting for a route chunk.
       { index: true, element: <HomePage /> },
+      { path: ROUTES.about, ...lazyPage(() => import("@/features/about/AboutPage").then((m) => m.AboutPage)) },
       { path: "products", ...lazyPage(() => import("@/features/products/ProductsPage").then((m) => m.ProductsPage)) },
       { path: ROUTES.shipping, ...lazyPage(() => import("@/features/shipping/ShippingPage").then((m) => m.ShippingPage)) },
       { path: "boxes", element: <Navigate to={ROUTES.boxes} replace /> },
       { path: "products/boxes/:boxId", ...lazyPage(loadBoxDetail) },
       { path: "products/:productId", ...lazyPage(loadProductDetail) },
-      { path: "grandmas", ...lazyPage(() => import("@/features/grandmas/GrandmasPage").then((m) => m.GrandmasPage)) },
+      { path: ROUTES.grandmas, ...lazyPage(() => import("@/features/grandmas/GrandmasPage").then((m) => m.GrandmasPage)) },
       { path: "grandmas/:grandmaId", ...lazyPage(() => import("@/features/grandma-detail/GrandmaDetailPage").then((m) => m.GrandmaDetailPage)) },
       { path: "subscriptions", ...lazyPage(() => import("@/features/subscriptions/SubscriptionsPage").then((m) => m.SubscriptionsPage)) },
       { path: "subscriptions/:planId", ...lazyPage(() => import("@/features/subscriptions/SubscriptionDetailPage").then((m) => m.SubscriptionDetailPage)) },
@@ -91,7 +93,7 @@ const routes: RouteObject[] = [
 
 export const router = createBrowserRouter([
   {
-    element: <><Outlet /><ScrollRestoration /></>,
+    element: <><RouteMotion /><Outlet /><ScrollRestoration /></>,
     children: routes,
   },
 ])

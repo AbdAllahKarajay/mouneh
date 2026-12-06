@@ -25,7 +25,13 @@ export function SubscriptionDetailPage() {
   const { data: plan, error, isPending, refetch } = useSubscriptionPlan(planId)
 
   if (!planId || isNotFound(error)) return <Navigate to={ROUTES.subscriptions} replace />
-  if (!plan) return <SubscriptionLoading pending={isPending} retry={() => refetch()} />
+  if (!plan) {
+    return (
+      <div className={isPending ? "min-h-svh" : undefined}>
+        <SubscriptionLoading pending={isPending} retry={() => refetch()} />
+      </div>
+    )
+  }
 
   return <SubscriptionDetailPageContent key={plan.id} plan={plan} />
 }
@@ -123,7 +129,7 @@ function SubscriptionDetailPageContent({ plan }: { plan: SubscriptionPlanView })
                 </li>
               ))}
             </ul>
-            <img src="/images/سله.png" alt="" width={228} height={152} className="pointer-events-none absolute bottom-2.5 left-2 -z-10 opacity-75" />
+            <img src="/images/subscription-basket.webp" alt="" width={228} height={152} loading="lazy" decoding="async" className="pointer-events-none absolute bottom-2.5 left-2 -z-10 opacity-75" />
           </aside>
         </div>
       </Container>

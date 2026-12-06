@@ -1,4 +1,4 @@
-import { Navigate, useParams } from "react-router-dom"
+import { Navigate, useLocation, useParams } from "react-router-dom"
 import { Container } from "@/components/shared/Container"
 import { Breadcrumb } from "@/components/shared/product-detail/Breadcrumb"
 import { DetailSummary } from "@/components/shared/product-detail/DetailSummary"
@@ -9,11 +9,13 @@ import { StatusMessage } from "@/components/shared/StatusMessage"
 import { apiErrorMessage } from "@/api/contract"
 import { useCatalogProduct } from "@/features/products/api"
 import { ROUTES } from "@/lib/routes"
+import { getCatalogImageName } from "@/shared/motion/catalog-image"
 import { toDetail } from "./mappers"
 import { useRelatedProducts } from "./useRelatedProducts"
 
 export function ProductDetailPage() {
   const { productId = "" } = useParams()
+  const { state } = useLocation()
   const query = useCatalogProduct(productId)
   const related = useRelatedProducts(query.data)
   if (!query.data) return <Container className="py-8"><StatusMessage onRetry={query.isError ? () => void query.refetch() : undefined}>{query.isError ? apiErrorMessage(query.error) : "جاري تحميل المنتج…"}</StatusMessage></Container>
@@ -42,7 +44,11 @@ export function ProductDetailPage() {
         </DetailSummary>
 
         <div className="order-1 lg:order-2">
-          <ProductGallery key={query.data.id} images={product.images} />
+          <ProductGallery
+            key={query.data.id}
+            images={product.images}
+            imageTransitionName={getCatalogImageName(state, "product", query.data.id, product.images[0]?.src)}
+          />
         </div>
       </div>
 

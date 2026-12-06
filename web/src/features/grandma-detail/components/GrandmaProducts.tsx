@@ -76,7 +76,7 @@ export function GrandmaProducts({ grandmaId }: GrandmaProductsProps) {
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {products.map((product, index) => (
                 <li key={product.id} ref={index === products.length - 1 ? pageEnd : undefined}>
-                <ProductCard product={product} />
+                <ProductCard product={product} motionSlot={`grandma-${index}`} />
                 </li>
             ))}
         </ul>

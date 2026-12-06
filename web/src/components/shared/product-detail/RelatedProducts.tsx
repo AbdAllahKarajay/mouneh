@@ -32,9 +32,9 @@ export function RelatedProducts({ title, products }: RelatedProductsProps) {
         </div>
 
         <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {products.map((product) => (
+            {products.map((product, index) => (
             <li key={product.id}>
-                <ProductCard product={product} />
+                <ProductCard product={product} motionSlot={`related-${index}`} />
             </li>
             ))}
         </ul>

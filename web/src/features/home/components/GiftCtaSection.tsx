@@ -33,6 +33,7 @@ export function GiftCtaSection() {
                     width={519}
                     height={315}
                     loading="lazy"
+                    decoding="async"
                     className="h-40 w-auto object-contain max-sm:absolute max-sm:inset-x-0 max-sm:-top-[23px] max-sm:mx-auto max-sm:h-[174px] md:h-52 xl:h-[315px] xl:w-full"
                 />
             </picture>

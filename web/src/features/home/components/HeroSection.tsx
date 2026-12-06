@@ -1,16 +1,77 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { preload } from "react-dom"
 import { Link } from "react-router-dom"
 import { ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Container } from "@/components/shared/Container"
 import { ASSETS } from "@/lib/assets"
+import { useReducedMotion } from "@/shared/motion/useReducedMotion"
+import "./hero-motion.css"
 
 const actionClass = "h-10 w-[159px] rounded-[12px] px-3 text-xl/none font-light max-sm:w-28 max-sm:px-2 max-sm:text-sm/none max-sm:font-normal"
+const introKey = "moneh.hero-intro-seen"
+let seenInDocument = false
+
+function isFirstHeroVisit() {
+    try {
+        return !seenInDocument && sessionStorage.getItem(introKey) !== "1"
+    } catch {
+        return !seenInDocument
+    }
+}
+
+function prefersDataSaver() {
+    const connection = "connection" in navigator ? navigator.connection : undefined
+    return typeof connection === "object" && connection !== null && "saveData" in connection && connection.saveData === true
+}
 
 export function HeroSection() {
+    const [firstVisit] = useState(isFirstHeroVisit)
+    const [saveData] = useState(prefersDataSaver)
+    const [videoFailed, setVideoFailed] = useState(false)
+    const videoRef = useRef<HTMLVideoElement>(null)
+    const reducedMotion = useReducedMotion()
+    const showIntro = firstVisit && !reducedMotion && !saveData
+    const playVideo = !reducedMotion && !saveData && !videoFailed
+    preload(ASSETS.heroPantry, { as: "image", fetchPriority: "high" })
+
+    useLayoutEffect(() => {
+        if (!firstVisit) return
+        seenInDocument = true
+        try {
+            sessionStorage.setItem(introKey, "1")
+        } catch {
+            // The document-level flag also covers storage-disabled sessions.
+        }
+    }, [firstVisit])
+
+    useEffect(() => {
+        const video = videoRef.current
+        if (!playVideo || !video) return
+
+        const pause = () => {
+            if (!video.paused) video.pause()
+        }
+
+        const replayAfterRestore = (event: PageTransitionEvent) => {
+            if (!event.persisted) return
+            video.currentTime = 0
+            void video.play().catch(() => undefined)
+        }
+
+        window.addEventListener("pagehide", pause)
+        window.addEventListener("pageshow", replayAfterRestore)
+        return () => {
+            window.removeEventListener("pagehide", pause)
+            window.removeEventListener("pageshow", replayAfterRestore)
+            pause()
+        }
+    }, [playVideo])
+
     return (
         <section aria-labelledby="hero-title" className="flex min-h-[calc(100svh-4.5rem)] items-center py-10 max-sm:min-h-0 max-sm:pt-4 max-sm:pb-6 xl:min-h-[calc(100svh-107px)]">
-        <Container className="grid max-w-[1319px] items-center gap-10 max-sm:gap-6 max-sm:text-center md:grid-cols-[664fr_546fr] md:gap-8 lg:gap-[45px]">
-            <div className="xl:ps-4">
+        <Container className="grid max-w-329.75 items-center gap-10 max-sm:gap-6 max-sm:text-center md:grid-cols-[664fr_546fr] md:gap-8 lg:gap-[45px]">
+            <div className={showIntro ? "hero-intro xl:ps-4" : "xl:ps-4"}>
             <h1
                 id="hero-title"
                 className="text-[clamp(1.75rem,4.45vw,4rem)] leading-[1.24] font-bold text-brand-ink max-sm:text-[28px]/[34px]"
@@ -25,7 +86,7 @@ export function HeroSection() {
                 البركة.
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-[15px] max-sm:mt-4 max-sm:justify-center max-sm:gap-2 lg:mt-[35px]">
+            <div className="mt-6 flex flex-wrap items-center gap-3.75 max-sm:mt-4 max-sm:justify-center max-sm:gap-2 lg:mt-[35px]">
                 <Button asChild className={actionClass + " bg-brand-burgundy text-[#FAFAFA] hover:bg-brand-burgundy/90"}>
                 <Link to="/products">
                     اطلب طبختك
@@ -42,14 +103,17 @@ export function HeroSection() {
             </div>
             </div>
 
-            <div className="mx-auto aspect-[546/455] w-full max-w-md overflow-hidden rounded-2xl [clip-path:inset(0_round_var(--radius))] max-sm:max-w-[304px] md:max-w-none">
+            <div className="mx-auto aspect-546/455 w-full max-w-md overflow-hidden rounded-2xl [clip-path:inset(0_round_var(--radius))] max-sm:max-w-[304px] md:max-w-none">
                 <video
-                    src="/video/hero-video.mp4"
+                    ref={videoRef}
+                    key={playVideo ? "intro" : "poster"}
+                    src={playVideo ? "/video/hero-video-optimized.mp4" : undefined}
                     poster={ASSETS.heroPantry}
-                    autoPlay
+                    autoPlay={playVideo}
                     muted
                     playsInline
-                    preload="metadata"
+                    preload={playVideo ? "metadata" : "none"}
+                    onError={playVideo ? () => setVideoFailed(true) : undefined}
                     aria-label="خزانة مونة فيها برطمانات دبس ومكدوس ومخلل وزيت وزعتر ولبنة"
                     width={546}
                     height={455}

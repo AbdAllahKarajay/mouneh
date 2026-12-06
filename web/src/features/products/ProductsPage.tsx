@@ -8,9 +8,29 @@ import { ProductFilters } from "./components/ProductFilters"
 import { SearchField } from "@/components/shared/SearchField"
 import { ProductsBanner } from "./components/ProductsBanner"
 import { useProductFilters } from "./useProductFilters"
+import { Skeleton, SkeletonScreen } from "@/shared/ui/Skeleton"
 
 const messageClass =
   "rounded-2xl border border-brand-sand bg-white/60 p-10 text-center text-brand-ink/70"
+const gridClass = "grid gap-5 sm:grid-cols-2 xl:grid-cols-3"
+
+function ProductGridSkeleton() {
+  return (
+    <SkeletonScreen className={gridClass}>
+      {["", "hidden sm:block", "hidden xl:block"].map((visibility) => (
+        <div key={visibility} className={`${visibility} overflow-hidden rounded-2xl border border-brand-sand bg-brand-cream xl:min-h-[418px]`}>
+          <Skeleton className="aspect-[323/190] w-full rounded-none" />
+          <div aria-hidden="true" className="flex min-h-[215px] flex-col gap-4 p-4 pt-5">
+            <Skeleton className="h-6 w-3/4" />
+            <Skeleton className="h-5 w-1/2" />
+            <Skeleton className="h-6 w-2/5" />
+            <Skeleton className="mt-auto h-[50px] w-full" />
+          </div>
+        </div>
+      ))}
+    </SkeletonScreen>
+  )
+}
 
 // Tailwind's lg breakpoint is where the catalog switches to the desktop sidebar.
 const desktopQuery = "(min-width: 64rem)"
@@ -65,7 +85,7 @@ function ProductsCatalog({ shipping }: { shipping: boolean }) {
 
         <section aria-label="قائمة المنتجات" className="min-w-0">
           {isPending ? (
-            <p role="status" className={messageClass}>جاري تحميل المنتجات...</p>
+            <ProductGridSkeleton />
           ) : isError ? (
             <div role="alert" className={messageClass}>
               <p>صار خطأ أثناء تحميل المنتجات.</p>
@@ -80,10 +100,10 @@ function ProductsCatalog({ shipping }: { shipping: boolean }) {
           ) : (
             <>
               <p role="status" className="sr-only">{total} منتج</p>
-              <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <ul className={gridClass}>
                 {products.map((product, index) => (
                   <li key={product.id} ref={index === products.length - 1 ? pageEnd : undefined}>
-                    <ProductCard product={product} variant="catalog" channel={shipping ? "shipping" : "regular"} />
+                    <ProductCard product={product} variant="catalog" channel={shipping ? "shipping" : "regular"} motionSlot={`catalog-${index}`} />
                   </li>
                 ))}
               </ul>

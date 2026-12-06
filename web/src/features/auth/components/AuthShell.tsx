@@ -51,7 +51,7 @@ export function AuthShell({ title, className, motionKey, children, action, onSub
         </form>
         <div
           aria-hidden="true"
-          className="hidden items-center justify-center bg-brand-burgundy bg-[url(/images/bg.png)] bg-repeat lg:flex"
+          className="hidden items-center justify-center bg-brand-burgundy bg-[url(/images/profile-pattern.webp)] bg-repeat lg:flex"
         >
           <img src="/images/logo-mouneh-vertical.png" alt="" width={181} height={236} />
         </div>

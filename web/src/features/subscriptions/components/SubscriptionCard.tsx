@@ -18,6 +18,7 @@ export function SubscriptionCard({ plan }: { plan: SubscriptionPlanView }) {
           width={323}
           height={139}
           loading="lazy"
+          decoding="async"
           className="aspect-[399.33/172.03] w-full object-cover"
         />
       )}

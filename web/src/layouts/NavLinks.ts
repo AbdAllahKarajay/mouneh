@@ -17,7 +17,7 @@ export type NavLinkItem = {
 export const NAV_LINKS: readonly NavLinkItem[] = [
   { to: "/", label: "الرئيسية", end: true },
   { to: "/products", label: "المنتجات" },
-  { to: "/grandmas", label: "جداتنا" },
+  { to: ROUTES.grandmas, label: "جداتنا" },
   { to: "/subscriptions", label: "الاشتراكات" },
 ]
 

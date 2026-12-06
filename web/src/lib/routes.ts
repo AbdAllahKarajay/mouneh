@@ -1,5 +1,7 @@
 export const ROUTES = {
   home: "/",
+  about: "/about",
+  grandmas: "/grandmas",
   shipping: "/shipping",
   subscriptions: "/subscriptions",
   subscriptionPlan: (id: string) => `/subscriptions/${id}`,

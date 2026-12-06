@@ -29,9 +29,9 @@ export function BestSellersSection() {
                 </StatusMessage>
             ) : (
                 <ul className="grid grid-cols-2 gap-4 max-sm:gap-x-3 lg:grid-cols-4 xl:min-h-[418px]">
-                {products.map((product) => (
+                {products.map((product, index) => (
                     <li key={product.id}>
-                    <ProductCard product={product} variant="home" />
+                    <ProductCard product={product} variant="home" motionSlot={`best-sellers-${index}`} />
                     </li>
                 ))}
                 </ul>

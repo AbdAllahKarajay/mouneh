@@ -17,7 +17,16 @@ export function MainLayout() {
             تخطّي إلى المحتوى
         </Link>
         <Navbar />
-        <main ref={main} id="main" tabIndex={-1} className="flex-1 scroll-mt-18 bg-brand-paper max-sm:scroll-mt-22 xl:scroll-mt-[107px]">
+        <main
+            ref={main}
+            id="main"
+            tabIndex={-1}
+            data-motion-page=""
+            onAnimationEnd={(event) => {
+                if (event.target === event.currentTarget) event.currentTarget.removeAttribute("data-motion-enter")
+            }}
+            className="flex-1 scroll-mt-18 bg-brand-paper max-sm:scroll-mt-22 xl:scroll-mt-[107px]"
+        >
             <Outlet />
         </main>
         <Footer />

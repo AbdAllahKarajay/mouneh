@@ -30,9 +30,9 @@ export function SeasonBoxesSection() {
                 </StatusMessage>
             ) : (
                 <ul className="grid grid-cols-2 gap-5 max-sm:gap-x-3 max-sm:gap-y-4 lg:grid-cols-4 xl:min-h-[396px]">
-                {boxes.map((box) => (
+                {boxes.map((box, index) => (
                     <li key={box.id}>
-                    <BoxCard box={box} />
+                    <BoxCard box={box} motionSlot={`season-boxes-${index}`} />
                     </li>
                 ))}
                 </ul>

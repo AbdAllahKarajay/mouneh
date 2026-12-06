@@ -1,11 +1,12 @@
 /**
  * @file HeroSection — هيرو الرئيسية «من إيد التيتة غير»
- * @purpose خلفية خمرية بنقش الهوية، نص الهيرو، وقوس كريمي فيه إيد التيتة عم تسلّم مرطبان مونة لإيد من جيل تاني.
- * @motion دخول: إيد التيتة من اليسار، الإيد التانية من اليمين، توهج وبريق خفيف، والنص يطلع بالتتابع.
- *         مع السكرول (ديسكتوب): الهيرو بيثبت شوي تحت الهيدر لحد ما تخلص الحركة العكسية (الإيدين بينسحبوا، النص
- *         والقوس بيختفوا)، وباقي الصفحة بتطلع فوقه (HomePage)؛ الرجوع لفوق بيرجّعها. موبايل: بلا تثبيت.
- *         prefers-reduced-motion: بلا حركة، اختفاء بالشفافية فقط.
- * @assets /images/hero/teta.webp، /images/hero/recv.webp (طبقتين بنفس الأبعاد 1200×683)، /images/hero/grain.png، /images/hero/pattern-cream.png (النقش، مشترك مع هيدر الرئيسية).
+ * @purpose خلفية خمرية بنقش الهوية، نص الهيرو، وقوس كريمي فيه نملية مونة (مرطبانات وصندوق هدية «من إيد تيتة»).
+ * @motion دخول: بوابين النملية بينفتحوا (3D)، بعدين المرطبانات والهدية بينزلوا وحدة ورا التانية، توهج وبريق خفيف،
+ *         والنص يطلع بالتتابع. الضغط عالقوس بيعيد الحركة.
+ *         مع السكرول (ديسكتوب): الهيرو بيثبت شوي تحت الهيدر لحد ما تخلص الحركة العكسية (المرطبانات بتطلع بالعكس،
+ *         البوابين بيتسكّروا، النص والقوس بيختفوا)، وباقي الصفحة بتطلع فوقه (HomePage). موبايل: بلا تثبيت.
+ *         prefers-reduced-motion: النملية مفتوحة وجاهزة، واختفاء بالشفافية فقط.
+ * @assets ../assets/cabinet-*.svg (مولّدة من web/scripts/gen_cabinet.py)، /images/hero/grain.png، /images/hero/pattern-cream.png.
  */
 import { useEffect, useRef } from "react"
 import { Link } from "react-router-dom"
@@ -13,6 +14,9 @@ import { ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Container } from "@/components/shared/Container"
 import { useReducedMotion } from "@/shared/motion/useReducedMotion"
+import cabinetBody from "../assets/cabinet-body.svg?raw"
+import doorLeft from "../assets/cabinet-door-l.svg?raw"
+import doorRight from "../assets/cabinet-door-r.svg?raw"
 import "./hero-motion.css"
 
 const actionClass = "h-12 rounded-[14px] px-6 text-lg/none font-semibold max-sm:h-11 max-sm:px-4 max-sm:text-base/none"
@@ -20,39 +24,84 @@ const actionClass = "h-12 rounded-[14px] px-6 text-lg/none font-semibold max-sm:
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 const range = (p: number, a: number, b: number) => clamp((p - a) / (b - a))
 const smooth = (t: number) => t * t * (3 - 2 * t)
+/** easeOutBack: بيتعدّى شوي وبيرجع، للبوابين والمرطبانات. */
+const back = (t: number) => {
+    const c = 1.4
+    const u = t - 1
+    return t <= 0 ? 0 : 1 + (c + 1) * u * u * u + c * u * u
+}
+const DOOR_ANGLE = 140
+const JAR_COUNT = 7
 
-/** يربط تقدّم خروج الهيرو من الشاشة بمتغيرات CSS تحرّك الطبقات بالعكس. */
-function useHeroScroll(trackRef: React.RefObject<HTMLDivElement | null>, ref: React.RefObject<HTMLElement | null>, reduced: boolean) {
+/**
+ * حركة الهيرو: دخول النملية (بالوقت) + الحركة العكسية مع السكرول (بالتقدّم p).
+ * بيرجع replay لإعادة الدخول من أول.
+ */
+function useHeroMotion(
+    trackRef: React.RefObject<HTMLDivElement | null>,
+    ref: React.RefObject<HTMLElement | null>,
+    cabRef: React.RefObject<HTMLDivElement | null>,
+    reduced: boolean,
+) {
+    const t0 = useRef(0)
+    const kick = useRef<() => void>(() => {})
+
     useEffect(() => {
         const el = ref.current
         const track = trackRef.current
-        if (!el || !track) return
+        const cab = cabRef.current
+        if (!el || !track || !cab) return
+        const doorL = cab.querySelector<HTMLElement>(".cab-door-l")
+        const doorR = cab.querySelector<HTMLElement>(".cab-door-r")
+        const jars = Array.from({ length: JAR_COUNT }, (_, i) => cab.querySelector<SVGGElement>(`#jar${i}`))
         let frame = 0
-        const update = () => {
-            frame = 0
+        let p = 0
+        t0.current = performance.now()
+
+        const progress = () => {
             // ديسكتوب: الهيرو مثبّت (sticky) جوّا track أطول منه، فالتقدّم = السكرول ضمن مسافة التثبيت.
             // موبايل (بلا تثبيت): التقدّم = خروج الهيرو من الشاشة.
             const pinned = getComputedStyle(el).position === "sticky"
-            const p = pinned
+            return pinned
                 ? clamp((parseFloat(getComputedStyle(el).top) - track.getBoundingClientRect().top) / Math.max(1, track.offsetHeight - el.offsetHeight))
                 : clamp(-el.getBoundingClientRect().top / Math.max(1, el.offsetHeight * 0.75))
-            const hands = smooth(range(p, 0, 0.55))
-            const text = smooth(range(p, 0.12, 0.7))
-            const arch = smooth(range(p, 0.4, 1))
+        }
+
+        const render = (now: number) => {
+            frame = 0
+            const te = reduced ? 1e9 : now - t0.current
+            // الدخول: البوابين بينفتحوا، بعدين المرطبانات بتنزل وحدة ورا التانية
+            // السكرول (بالعكس): المرطبانات بتطلع أول (آخر وحدة نزلت أول وحدة بتطلع)، بعدين البوابين بيتسكّروا
+            const close = reduced ? 0 : smooth(range(p, 0.22, 0.55))
+            const a = back(range(te, 250, 1450)) * (1 - close)
+            if (doorL) doorL.style.transform = `rotateY(${-DOOR_ANGLE * a}deg)`
+            if (doorR) doorR.style.transform = `rotateY(${DOOR_ANGLE * a}deg)`
+            jars.forEach((jar, i) => {
+                if (!jar) return
+                const inT = back(range(te, 1050 + i * 120, 1050 + i * 120 + 560))
+                const k = JAR_COUNT - 1 - i
+                const out = reduced ? 0 : smooth(range(p, 0.02 + k * 0.025, 0.16 + k * 0.025))
+                const v = clamp(inT) * (1 - out)
+                const sc = 0.55 + 0.45 * Math.min(inT, 1.08) * (1 - out)
+                jar.style.opacity = String(v)
+                jar.style.transform = `translateY(${(1 - v) * -6}px) scale(${sc})`
+            })
+            const text = smooth(range(p, 0.3, 0.75))
+            const arch = smooth(range(p, 0.55, 1))
             const s = el.style
             if (!reduced) {
-                s.setProperty("--p-hands", String(hands))
                 s.setProperty("--p-text", String(text))
                 s.setProperty("--p-arch", String(arch))
             }
-            s.setProperty("--o-recv", String(1 - smooth(range(p, 0.05, 0.5))))
-            s.setProperty("--o-teta", String(1 - smooth(range(p, 0.2, 0.65))))
-            s.setProperty("--o-glow", String(1 - smooth(range(p, 0, 0.3))))
+            s.setProperty("--o-glow", String(1 - smooth(range(p, 0, 0.25))))
             s.setProperty("--o-text", String(1 - text))
             s.setProperty("--o-arch", String(1 - arch))
+            if (te < 3200) frame = requestAnimationFrame(render)
         }
-        const onScroll = () => { if (!frame) frame = requestAnimationFrame(update) }
-        update()
+        const request = () => { if (!frame) frame = requestAnimationFrame(render) }
+        const onScroll = () => { p = progress(); request() }
+        kick.current = request
+        onScroll()
         window.addEventListener("scroll", onScroll, { passive: true })
         window.addEventListener("resize", onScroll)
         return () => {
@@ -60,7 +109,13 @@ function useHeroScroll(trackRef: React.RefObject<HTMLDivElement | null>, ref: Re
             window.removeEventListener("resize", onScroll)
             if (frame) cancelAnimationFrame(frame)
         }
-    }, [trackRef, ref, reduced])
+    }, [trackRef, ref, cabRef, reduced])
+
+    return () => {
+        if (reduced) return
+        t0.current = performance.now()
+        kick.current()
+    }
 }
 
 const Spark = () => (
@@ -73,8 +128,9 @@ export function HeroSection() {
     const trackRef = useRef<HTMLDivElement>(null)
     const sectionRef = useRef<HTMLElement>(null)
     const heroRef = useRef<HTMLDivElement>(null)
+    const cabRef = useRef<HTMLDivElement>(null)
     const reducedMotion = useReducedMotion()
-    useHeroScroll(trackRef, sectionRef, reducedMotion)
+    const replayCabinet = useHeroMotion(trackRef, sectionRef, cabRef, reducedMotion)
 
     const replay = () => {
         const el = heroRef.current
@@ -82,6 +138,7 @@ export function HeroSection() {
         el.classList.remove("hero-play")
         void el.offsetWidth
         el.classList.add("hero-play")
+        replayCabinet()
     }
 
     return (
@@ -126,25 +183,18 @@ export function HeroSection() {
                         className="hero-arch max-sm:mx-auto"
                         onClick={replay}
                         role="img"
-                        aria-label="إيد التيتة عم تسلّم مرطبان مونة لإيد حدا من جيل تاني"
+                        aria-label="نملية مونة فيها مرطبانات مخلل ومكدوس ودبس وزيت وزعتر ولبنة، وصندوق هدية من إيد تيتة"
                     >
-                        <div className="hero-visual">
-                            <div className="hero-wrap hero-glow-scroll"><div className="hero-glow" /></div>
-                            <div className="hero-wrap hero-recv-scroll">
-                                <div className="hero-wrap hero-recv-in">
-                                    <img className="hero-layer" src="/images/hero/recv.webp" alt="" width={1200} height={683} decoding="async" />
-                                </div>
-                            </div>
-                            <div className="hero-wrap hero-teta-scroll">
-                                <div className="hero-wrap hero-teta-in">
-                                    <img className="hero-layer" src="/images/hero/teta.webp" alt="" width={1200} height={683} fetchPriority="high" />
-                                </div>
-                            </div>
-                            <div className="hero-wrap hero-glow-scroll">
-                                <span className="hero-spark hero-s1"><Spark /></span>
-                                <span className="hero-spark hero-s2"><Spark /></span>
-                                <span className="hero-spark hero-s3"><Spark /></span>
-                            </div>
+                        <div className="hero-wrap hero-glow-scroll"><div className="hero-glow" /></div>
+                        <div ref={cabRef} className="hero-cab">
+                            <div className="hero-cab-body" dangerouslySetInnerHTML={{ __html: cabinetBody }} />
+                            <div className="cab-door cab-door-l" dangerouslySetInnerHTML={{ __html: doorLeft }} />
+                            <div className="cab-door cab-door-r" dangerouslySetInnerHTML={{ __html: doorRight }} />
+                        </div>
+                        <div className="hero-wrap hero-glow-scroll">
+                            <span className="hero-spark hero-s1"><Spark /></span>
+                            <span className="hero-spark hero-s2"><Spark /></span>
+                            <span className="hero-spark hero-s3"><Spark /></span>
                         </div>
                     </div>
                 </Container>

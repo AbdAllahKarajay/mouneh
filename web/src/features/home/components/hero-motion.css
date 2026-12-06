@@ -1,5 +1,5 @@
 /* هيرو الرئيسية: خلفية خمرية + قوس كريمي + حركة الدخول والحركة العكسية مع السكرول.
-   القيم --p-* و --o-* بيحدّثها useHeroScroll في HeroSection.tsx. */
+   القيم --p-* و --o-* بيحدّثها useHeroMotion في HeroSection.tsx. */
 
 /* نقش الهوية (الزهرة) كريمي خفيف فوق الخمري — نفس الحجم والشفافية في الهيدر والهيرو،
    ومثبت على الشاشة (fixed) لحتى يكمل النقش بين الهيدر والهيرو بلا فاصل. */
@@ -63,52 +63,42 @@
   border-radius: inherit;
   pointer-events: none;
 }
-.hero-visual {
+.hero-wrap { position: absolute; inset: 0; pointer-events: none; }
+
+/* النملية: جسم SVG (مرطبانات + هدية) وبابين مسطّحين بيفتحوا بـrotateY من الطرف الخارجي.
+   مواقع البوابين بنسب viewBox الجسم 2100×1750 (الواجهة x 458–1645، y 122–1612). */
+.hero-cab {
   position: absolute;
-  inset-inline-start: -19%;
-  width: 138%;
-  top: 21%;
-  aspect-ratio: 1414 / 805;
+  left: 50%;
+  bottom: 6%;
+  width: 78%;
+  aspect-ratio: 2100 / 1750;
+  transform: translateX(-50%);
+  perspective: calc(var(--w) * 1.7);
 }
-[dir="rtl"] .hero-visual { inset-inline-start: auto; inset-inline-end: -19%; }
-.hero-wrap { position: absolute; inset: 0; }
-.hero-layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+.hero-cab-body, .hero-cab-body svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.cab-door { position: absolute; top: 6.97%; height: 85.14%; width: 28.27%; transform-style: preserve-3d; will-change: transform; }
+.cab-door svg { width: 100%; height: 100%; display: block; }
+.cab-door-l { left: 21.81%; transform-origin: 0 50%; }
+.cab-door-r { left: 50.05%; transform-origin: 100% 50%; }
+.hero-play .glid { animation: hero-lid-pop 5s ease-in-out 3.4s infinite; }
 
 .hero-glow {
   position: absolute;
-  left: 34%;
-  top: -4%;
-  width: 34%;
+  left: 22%;
+  top: 12%;
+  width: 56%;
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(closest-side, rgb(232 163 92 / 0.28), rgb(232 163 92 / 0));
 }
-.hero-spark { position: absolute; width: 2.6%; aspect-ratio: 1; color: var(--color-brand-orange); }
+.hero-spark { position: absolute; width: 3.4%; aspect-ratio: 1; color: var(--color-brand-orange); }
 .hero-spark svg { width: 100%; height: 100%; display: block; }
-.hero-s1 { left: 35%; top: 4%; }
-.hero-s2 { left: 61%; top: -1%; width: 1.9%; }
-.hero-s3 { left: 32.5%; top: 30%; width: 1.6%; }
+.hero-s1 { left: 15%; top: 26%; }
+.hero-s2 { left: 80%; top: 22%; width: 2.6%; }
+.hero-s3 { left: 76%; top: 52%; width: 2.2%; }
 
-/* الحركة العكسية مع السكرول */
-.hero-teta-scroll {
-  transform-origin: 0% 40%;
-  transform: translate(calc(var(--p-hands, 0) * -20%), calc(var(--p-hands, 0) * 3%)) rotate(calc(var(--p-hands, 0) * -4deg));
-  opacity: var(--o-teta, 1);
-}
-.hero-recv-scroll {
-  transform-origin: 100% 70%;
-  transform: translate(calc(var(--p-hands, 0) * 15%), calc(var(--p-hands, 0) * 10%));
-  opacity: var(--o-recv, 1);
-}
-.hero-glow-scroll { opacity: var(--o-glow, 1); }
-
-/* حركة الدخول */
-.hero-teta-in { transform-origin: 0% 40%; }
-.hero-recv-in { transform-origin: 100% 70%; }
-.hero-play .hero-teta-in { animation: hero-teta-in 1.5s var(--m-ease-out) 0.15s both; }
-.hero-play .hero-recv-in { animation: hero-recv-in 1.3s var(--m-ease-out) 0.75s both; }
-.hero-play .hero-teta-in .hero-layer { animation: hero-float-a 4.4s ease-in-out 2.1s infinite; }
-.hero-play .hero-recv-in .hero-layer { animation: hero-float-b 4.4s ease-in-out 2.1s infinite; }
+/* حركة الدخول (البوابين والمرطبانات بيحرّكهن useHeroMotion) */
 .hero-play .hero-glow { animation: hero-glow-in 1s ease-out 1.6s both, hero-glow-pulse 4.4s ease-in-out 2.6s infinite; }
 .hero-play .hero-spark { animation: hero-twinkle 2.8s ease-in-out infinite both; }
 .hero-play .hero-s1 { animation-delay: 2s; }
@@ -119,10 +109,7 @@
 .hero-play .hero-copy > p { animation-delay: 0.5s; }
 .hero-play .hero-copy > div { animation-delay: 0.65s; }
 
-@keyframes hero-teta-in { from { transform: translate(-16%, 3%) rotate(-3deg); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
-@keyframes hero-recv-in { from { transform: translate(12%, 9%); opacity: 0; } 45% { opacity: 1; } to { transform: none; opacity: 1; } }
-@keyframes hero-float-a { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.55%); } }
-@keyframes hero-float-b { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.3%); } }
+@keyframes hero-lid-pop { 0%, 86%, 100% { transform: none; } 90% { transform: translateY(-14px) rotate(-3deg); } 94% { transform: translateY(0); } }
 @keyframes hero-glow-in { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
 @keyframes hero-glow-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(0.75); } }
 @keyframes hero-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); } 35% { opacity: 1; transform: scale(1) rotate(25deg); } 60% { opacity: 0; transform: scale(0.6) rotate(45deg); } }
@@ -133,7 +120,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-play *, .hero-play .hero-layer { animation: none !important; }
+  .hero-play * { animation: none !important; }
   .hero-spark { opacity: 0; }
-  .hero-teta-scroll, .hero-recv-scroll, .hero-copy, .hero-arch { transform: none !important; }
+  .hero-copy, .hero-arch { transform: none !important; }
 }

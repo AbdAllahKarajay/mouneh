@@ -33,7 +33,7 @@ import { handlers } from "@/mocks/handlers"
 import { orders, payments } from "@/mocks/support"
 import { ProductGallery } from "@/components/shared/product-detail/ProductGallery"
 
-import { availableSchedule, checkoutCartSignature, checkoutFormName, checkoutScopeMatches, readCheckoutDraft, restoredCheckoutStep, saveCheckoutDraft } from "@/features/checkout/lib/checkout-draft"
+import { availableSchedule, checkoutCartSignature, checkoutFormName, checkoutScopeMatches, readCheckoutDraft, restoredCheckoutStep, restoredForms, saveCheckoutDraft } from "@/features/checkout/lib/checkout-draft"
 import { requiresPriceConsent } from "@/features/checkout/lib/checkout-pricing"
 import { EMPTY_DRAFT } from "@/features/checkout/lib/checkout-request"
 import { toCartItem } from "@/shared/cart/cart-rules"
@@ -329,13 +329,20 @@ await test("client methods, authorization, payloads and response shapes through 
     assert.equal(readCheckoutDraft({ ...saved, step: 6 }, cart), null)
     assert.equal(readCheckoutDraft(saved, otherCart), null)
     assert.equal(Object.hasOwn(saved, "customerNotes"), false)
-    assert.equal(restoredCheckoutStep("regular", saved, false, true, true), 1)
-    assert.equal(restoredCheckoutStep("regular", saved, true, false, true), 2)
-    assert.equal(restoredCheckoutStep("regular", { ...saved, giftSelected: true }, true, true, true), 3)
-    assert.equal(restoredCheckoutStep("regular", saved, true, true, false), 4)
-    assert.equal(restoredCheckoutStep("regular", saved, true, true, true), 5)
-    assert.equal(restoredCheckoutStep("shipping", saved, true, true, true), 1)
-    assert.equal(restoredCheckoutStep("event", saved, true, true, true), 1)
+    assert.equal(restoredCheckoutStep("regular", saved, { first: false, second: true, gift: false, payment: true }), 1)
+    assert.equal(restoredCheckoutStep("regular", saved, { first: true, second: false, gift: false, payment: true }), 2)
+    assert.equal(restoredCheckoutStep("regular", { ...saved, giftSelected: true }, { first: true, second: true, gift: false, payment: true }), 3)
+    assert.equal(restoredCheckoutStep("regular", saved, { first: true, second: true, gift: false, payment: false }), 4)
+    assert.equal(restoredCheckoutStep("regular", saved, { first: true, second: true, gift: false, payment: true }), 5)
+    assert.equal(restoredCheckoutStep("shipping", saved, { first: true, second: true, gift: false, payment: true }), 5)
+    assert.equal(restoredCheckoutStep("event", saved, { first: true, second: true, gift: false, payment: true }), 5)
+    assert.equal(restoredCheckoutStep("shipping", saved, { first: false, second: true, gift: false, payment: true }), 1)
+    assert.equal(restoredCheckoutStep("event", saved, { first: true, second: false, gift: false, payment: true }), 2)
+    const eventInfo = { event_type: "wedding", guests_count: "40", contact_phone: "0991234567", city_id: "1", delivery_zone_id: "1", event_address: "x", address_place: "دمشق", special_notes: "" }
+    const eventSaved = saveCheckoutDraft(cart, 5, { ...EMPTY_DRAFT, eventInfo: eventInfo as never, eventDate: { event_date: "2000-01-01", event_time: "18:00" } }, 100)
+    const eventForms = restoredForms("event", eventSaved, undefined, null)
+    assert.equal(eventForms.eventInfo?.delivery_zone_id, "1")
+    assert.equal(eventForms.eventDate, null)
     assert.deepEqual(draftScalars({
       guests_count: "12", is_default: true, password: "example password",
       contact_phone: "example phone", access_details: "example notes", payment: { token: "example" },

@@ -1,3 +1,14 @@
+/**
+ * @hook useCheckout
+ * @feature checkout
+ * @purpose The checkout state of every order type: steps, draft, preview, popups and order creation.
+ * @rules - Where the customer got to is saved (lib/checkout-draft) and restored for every type (regular, scheduled,
+ *          shipping, event) after a refresh or a trip to the cart, while the cart is unchanged. Restored values are
+ *          checked again (address still saved, slot still open, dates not past, payment method active) and priced
+ *          again before the summary steps open; the flow resumes at the first step that is no longer valid.
+ *        - The payment card is never restored: the review step asks for it again.
+ * @used-by components/CheckoutFlow
+ */
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { QUERY_POLICY, queryKeys, toApiError } from "@/shared/api"
@@ -5,13 +16,13 @@ import { addressApi } from "@/shared/address/address-api"
 import { useAuthStore } from "@/shared/auth"
 import { refreshNotifications } from "@/shared/notifications/refresh-notifications"
 import { useCart, type CartItem, type CartSchedule } from "@/shared/cart"
-import type { Order, OrderPreview, OrderType } from "@/shared/types/api"
+import type { Address, Order, OrderPreview, OrderType } from "@/shared/types/api"
 import { clearDraft, clearDraftGroup, draftKey, readDraft, writeDraft } from "@/shared/lib/form-draft"
 import { checkoutApi } from "../api"
 import { getCart, useCartStore } from "@/shared/cart/cart-store"
 import { getScheduling } from "@/shared/cart/cart-rules"
 import { CHECKOUT_LABELS } from "../labels"
-import { availableSchedule, checkoutCartSignature, checkoutFormName, checkoutScopeMatches, readCheckoutDraft, restoredCheckoutStep, saveCheckoutDraft } from "../lib/checkout-draft"
+import { availableSchedule, checkoutCartSignature, checkoutFormName, checkoutScopeMatches, readCheckoutDraft, restoredCheckoutStep, restoredForms, saveCheckoutDraft } from "../lib/checkout-draft"
 import { buildCheckoutRequest, EMPTY_DRAFT, GIFT_ALLOWED, type CheckoutDraft } from "../lib/checkout-request"
 import { requiresPriceConsent, type PriceChange } from "../lib/checkout-pricing"
 import { staleReferences, toCheckoutProblem } from "../lib/checkout-errors"
@@ -36,7 +47,7 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
   const savedKey = draftKey(scope.owner, "checkout.state")
   const [restored] = useState(() => readCheckoutDraft(readDraft(savedKey), scope.cart))
   const lastQuotedTotal = useRef(restored?.quotedTotal ?? null)
-  const [restoring, setRestoring] = useState(Boolean(restored && restored.step > 1 && orderType === "regular"))
+  const [restoring, setRestoring] = useState(Boolean(restored && restored.step > 1))
   const started = useRef(false)
   const placed = useRef(false)
   const [draft, setDraft] = useState<CheckoutDraft>(() => {
@@ -157,26 +168,43 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
 
     async function restore() {
       if (!restored || !isCurrent()) return
-      const addresses = await client.fetchQuery({
-        ...QUERY_POLICY.account, queryKey: queryKeys.addresses(owner), staleTime: 0,
-        queryFn: ({ signal }) => addressApi.list(signal),
-      })
-      if (!isCurrent()) return
-      const address = addresses.find((entry) => String(entry.id) === restored.addressId) ?? null
-      const shouldCheckSlot = Boolean(address && (restored.schedulePicked || cart.schedule || scheduling === "required"))
+      let address: Address | null = null
       let schedule: CartSchedule | null = null
-      if (shouldCheckSlot) {
-        const productIds = items.map((item) => item.productId)
-        const availability = await client.fetchQuery({
-          ...QUERY_POLICY.availability, queryKey: queryKeys.availability(productIds), staleTime: 0,
-          queryFn: ({ signal }) => checkoutApi.availability(productIds, signal),
+      let first = false
+      let second = false
+      if (orderType === "regular") {
+        const addresses = await client.fetchQuery({
+          ...QUERY_POLICY.account, queryKey: queryKeys.addresses(owner), staleTime: 0,
+          queryFn: ({ signal }) => addressApi.list(signal),
         })
         if (!isCurrent()) return
-        schedule = availableSchedule(cart.schedule ?? null, availability)
-        if (!schedule) clearSchedule()
+        address = addresses.find((entry) => String(entry.id) === restored.addressId) ?? null
+        if (address && (restored.schedulePicked || cart.schedule || scheduling === "required")) {
+          const productIds = items.map((item) => item.productId)
+          const availability = await client.fetchQuery({
+            ...QUERY_POLICY.availability, queryKey: queryKeys.availability(productIds), staleTime: 0,
+            queryFn: ({ signal }) => checkoutApi.availability(productIds, signal),
+          })
+          if (!isCurrent()) return
+          schedule = availableSchedule(cart.schedule ?? null, availability)
+          if (!schedule) clearSchedule()
+        }
+        first = Boolean(address)
+        second = (!restored.schedulePicked && scheduling !== "required" && !cart.schedule) || (scheduling !== "unavailable" && Boolean(schedule))
       }
-      const hasValidSchedule = (!restored.schedulePicked && scheduling !== "required" && !cart.schedule) || (scheduling !== "unavailable" && Boolean(schedule))
-      const methods = address && hasValidSchedule && !restored.giftSelected && restored.step === 5 && restored.paymentId
+      const forms = restoredForms(
+        orderType, restored, useCartStore.getState().shippingCountryId ?? undefined,
+        address ? String(address.delivery_zone_id) : null,
+      )
+      if (orderType === "shipping") {
+        first = Boolean(forms.shippingInfo)
+        second = Boolean(forms.shippingDate)
+      } else if (orderType === "event") {
+        first = Boolean(forms.eventInfo)
+        second = Boolean(forms.eventDate)
+      }
+      const giftDone = !restored.giftSelected || forms.gift !== null
+      const methods = first && second && giftDone && restored.step === 5 && restored.paymentId
         ? await client.fetchQuery({
           ...QUERY_POLICY.reference, queryKey: queryKeys.paymentMethods, staleTime: 0,
           queryFn: ({ signal }) => checkoutApi.paymentMethods(signal),
@@ -184,10 +212,20 @@ export function useCheckout({ orderType, items, onPlaced }: Options) {
         : []
       if (!isCurrent()) return
       const paymentMethod = methods.find((entry) => entry.is_active && String(entry.id) === restored.paymentId) ?? null
-      const next = { ...EMPTY_DRAFT, address, schedule, paymentMethod }
-      const target = restoredCheckoutStep(orderType, restored, Boolean(address), hasValidSchedule, Boolean(paymentMethod))
+      const next: CheckoutDraft = {
+        ...EMPTY_DRAFT,
+        address,
+        schedule,
+        paymentMethod,
+        shippingInfo: forms.shippingInfo ?? draft.shippingInfo,
+        shippingDate: forms.shippingDate,
+        eventInfo: forms.eventInfo,
+        eventDate: forms.eventDate,
+        gift: forms.gift,
+      }
+      const target = restoredCheckoutStep(orderType, restored, { first, second, gift: giftDone, payment: Boolean(paymentMethod) })
       setDraft(next)
-      if (target >= 3 && !restored.giftSelected) {
+      if (target >= 3) {
         setStep(2)
         const fresh = await priceDraft(next, target, restored.quotedTotal)
         if (!fresh) return

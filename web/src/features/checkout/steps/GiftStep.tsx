@@ -5,8 +5,8 @@
  * @rules - Regular: recipient name, phone, zone and address are required (the API needs the zone; Figma has one address
  *          field, ك5) and a live card preview is shown. Shipping: the recipient is the shipping recipient.
  *        - Regular, contract 3.6.0 (Farah 2026-12-06): the recipient's zone is the zone of the address picked in step 1
- *          (shown, not chosen again), and the address field starts with that zone, fixed (PrefixedField); its rest starts
- *          with the street and access details of that address and can be changed. Picking another address in step 1
+ *          (not chosen again, no extra note: the Figma fields stay as drawn), and the address field starts with that zone,
+ *          fixed (PrefixedField); its rest starts with the street and access details of that address and can be changed. Picking another address in step 1
  *          starts the recipient address again.
  *        - Wrapping options are the three Figma ones, sent as text (س12). Hiding the sender drops sender_name.
  *        - Wrapping and sender visibility survive a refresh; a gift being
@@ -21,7 +21,6 @@ import { clearDraft, draftKey, readDraft } from "@/shared/lib/form-draft"
 import { useCheckoutFormDraft, useCheckoutFormName } from "../lib/checkout-draft"
 import { useForm, useWatch } from "react-hook-form"
 import { useAuth } from "@/shared/auth"
-import { formatMoney } from "@/shared/lib/format"
 import type { Address, DeliveryZone } from "@/shared/types/api"
 import { Field, PhoneField, PrefixedField, Switch, TextArea, TextField } from "@/shared/ui/form"
 import { Notice } from "@/shared/ui/Notice"
@@ -167,13 +166,7 @@ function GiftForm({ value, address, shippingRecipient, busy, onSubmit, zones }: 
               <Field label={L.phone} error={errors.recipient_phone?.message}>
                 {(ids) => <PhoneField {...ids} {...register("recipient_phone")} />}
               </Field>
-              <Notice tone="sand">{zone ? L.fromAddress(zone.name, formatMoney(zone.fee)) : L.noAddress}</Notice>
-              {errors.recipient_delivery_zone_id && (
-                <p role="alert" className="-mt-2 text-sm leading-tight font-light text-brand-burgundy">
-                  {L.noAddress}
-                </p>
-              )}
-              <Field label={L.address} error={errors.recipient_address?.message}>
+              <Field label={L.address} error={errors.recipient_address?.message ?? (errors.recipient_delivery_zone_id && L.noAddress)}>
                 {(ids) => <PrefixedField prefix={place} placeholder={CHECKOUT_LABELS.event.addressDetail} {...ids} {...register("recipient_address")} />}
               </Field>
               {cardFields}

@@ -121,7 +121,6 @@ export const CHECKOUT_LABELS = {
     phone: "رقم هاتف المستلم",
     zone: "منطقة المستلم",
     address: "عنوان المستلم",
-    fromAddress: (zone: string, fee: string) => `منطقة المستلم من العنوان المختار بالخطوة الأولى: ${zone} · رسوم التوصيل ${fee}.`,
     noAddress: "اختر عنوان التوصيل بالخطوة الأولى أولاً.",
     wrapping: "نوع التغليف",
     message: "رسالة البطاقة",
